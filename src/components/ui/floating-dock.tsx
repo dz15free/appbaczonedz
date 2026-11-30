@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faRobot, faXmark, faHeadset } from "@fortawesome/free-solid-svg-icons";
 import { useAuth } from "@/features/auth/auth-provider";
@@ -21,21 +22,38 @@ import { SupportChatSheet } from "@/features/support/support-chat";
 const MSG_PRIMARY = "كِشما تحتاج، راني هنا! 👋";
 const MSG_SECONDARY = "الخبّاشة — متحصّلة على معدّل 18 في الباك 🎓";
 
+/* 🐛 الفقاعة كانت تظهر في كلّ تحميل صفحة لسبع ثوانٍ، فوق ما تحتها: في مؤقّت التركيز
+   غطّت العدّاد «25:00» نفسه على الهاتف. الآن: لا تظهر أبداً في الصفحات التي يكون
+   محتواها هو ما يُنظر إليه طوال الوقت، وتظهر مرّة واحدة في الجلسة في غيرها. */
+const NO_BUBBLE_PATHS = ["/tools/pomodoro"];
+const SEEN_KEY = "bz-dock-bubble-seen";
+
+function bubbleAlreadySeen(): boolean {
+  try { return sessionStorage.getItem(SEEN_KEY) === "1"; } catch { return false; }
+}
+function markBubbleSeen() {
+  try { sessionStorage.setItem(SEEN_KEY, "1"); } catch { /* تصفّح خاصّ أو تخزين محجوب: لا بأس */ }
+}
+
 export function FloatingDock() {
   const { user } = useAuth();
+  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
   const [showSecondary, setShowSecondary] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [animKey, setAnimKey] = useState(0);
   const [supportOpen, setSupportOpen] = useState(false);
 
+  const blockedHere = NO_BUBBLE_PATHS.some((p) => pathname === p || pathname?.startsWith(`${p}/`));
+
   useEffect(() => {
-    if (dismissed) return;
-    const t1 = setTimeout(() => { setVisible(true); setShowSecondary(false); setAnimKey((k) => k + 1); }, 1200);
+    if (dismissed || blockedHere || bubbleAlreadySeen()) return;
+    const t1 = setTimeout(() => { setVisible(true); setShowSecondary(false); setAnimKey((k) => k + 1); markBubbleSeen(); }, 1200);
     const t2 = setTimeout(() => { setShowSecondary(true); setAnimKey((k) => k + 1); }, 4700);
     const t3 = setTimeout(() => { setShowSecondary(false); setAnimKey((k) => k + 1); }, 8200);
-    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
-  }, [dismissed]);
+    const t4 = setTimeout(() => setVisible(false), 11700);
+    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); clearTimeout(t4); };
+  }, [dismissed, blockedHere]);
 
   return (
     <>
@@ -45,7 +63,7 @@ export function FloatingDock() {
         {/* ── الخبّاشة (الشات بوت) — الأبرز، وفوقه الفقاعة ── */}
         <div className="relative flex flex-col items-center gap-1.5">
           {/* الفقاعة التعريفية — ملتصقة بزر الخبّاشة */}
-          {visible && !dismissed && (
+          {visible && !dismissed && !blockedHere && (
             <div
               key={animKey}
               /* كانت الفقاعة مُوسَّطة على زرّ يبعد ١٦px عن حافّة الشاشة، فيخرج
@@ -54,7 +72,7 @@ export function FloatingDock() {
               className="animate-bubble-in absolute bottom-full left-0 mb-2 w-max max-w-[min(220px,calc(100vw-3.5rem))] rounded-2xl rounded-bl-sm border border-border bg-surface px-3 py-1.5 shadow-glass"
             >
               <button
-                onClick={(e) => { e.preventDefault(); setDismissed(true); }}
+                onClick={(e) => { e.preventDefault(); setDismissed(true); markBubbleSeen(); }}
                 aria-label="إغلاق"
                 className="absolute -right-1.5 -top-1.5 grid h-4 w-4 place-items-center rounded-full border border-border bg-background text-text-muted transition hover:text-danger"
               >
