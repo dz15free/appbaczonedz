@@ -1033,6 +1033,12 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
 .bz-author-about p { margin: 0 0 14px; font-size: 15.5px; line-height: 2.05; color: var(--bz-ink); }
 .bz-author-link { padding: 7px 13px; border-radius: 999px; border: 1px solid var(--bz-line); background: var(--bz-surface); font-size: 12.5px; font-weight: 700; color: var(--bz-blue); }
 .bz-author-go { color: var(--bz-ink-3); flex-shrink: 0; }
+/* قائمة مقالات الكاتب — تستعير بطاقة الغرفة (bz-roomcard)، وعنوانها مصمَّم لاسم غرفة قصير:
+   سطر واحد بلا التفاف. 🐛 عنوان مقال طويل بلا التفاف وسّع خليّة الشبكة إلى طول العنوان
+   (688px)، فصارت الصفحة كلّها 704px على هاتف 375px: البطاقات مقصوصة بحافّة الشاشة،
+   والترويسة منزاحة. الآن الخليّة لا تتجاوز العمود، والعنوان يظهر كاملاً ملتفّاً. */
+.bz-author-posts > li { min-width: 0; }
+.bz-author-posts .bz-roomcard-title { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.6; }
 
 /* ── صفحات الميزات ── */
 .bz-feature-hero { margin-top: 22px; padding-bottom: 24px; border-bottom: 1px solid var(--bz-line); }

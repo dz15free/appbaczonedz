@@ -906,7 +906,13 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
 .bz-drawer .bz-menu-ic { border-radius: 12px; }
 
 /* ═══ ١٥ — معادلات المقالات (KaTeX) ═══ */
-.bz-article .bz-math { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+/* 🐛 كانت `white-space: nowrap`: معادلة سطرية أعرض من الشاشة (مقال الأعداد المركّبة:
+   421px على هاتف 360px، وثنائي القطب RC: 358px) كانت تُعرّض الصفحة كلّها، فتنزاح
+   الترويسة ويخرج شعارها عن الشاشة. KaTeX يقسم المعادلة إلى قطع (.base) يجوز الالتفاف
+   بينها — بعد = و+ — فنتركه يلتفّ كما يلتفّ النصّ. مُقاس: 0 قطعة خارج الشاشة على 320px. */
+.bz-article .bz-math { direction: ltr; unicode-bidi: isolate; white-space: normal; }
+.bz-article .bz-math .katex { white-space: normal; }
+.bz-article .bz-math .katex .base { max-width: 100%; }
 .bz-article .bz-math .katex { font-size: 1.08em; }
 .bz-article .bz-math-display {
   direction: ltr; margin: 1.1em 0; padding: 14px 16px; overflow-x: auto; overflow-y: hidden;

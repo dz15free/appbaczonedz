@@ -93,7 +93,7 @@ export default async function AuthorPage({ params }: { params: Promise<{ slug: s
             <h2 className="m-0 font-display text-[20px] font-bold text-text">
               مقالاته <span className="text-[14px] font-normal text-text-muted">({posts.length})</span>
             </h2>
-            <ul className="mt-4 grid gap-3">
+            <ul className="bz-author-posts mt-4 grid gap-3">
               {posts.map((p) => (
                 <li key={p.id}>
                   <Link href={`/blog/${p.slug}`} className="bz-roomcard group">
