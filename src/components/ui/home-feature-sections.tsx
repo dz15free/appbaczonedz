@@ -198,14 +198,13 @@ export function SponsorSpot({ className = "" }: { className?: string }) {
   if (settings.advertiseEnabled === false) return null;
   return (
     <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={`bz-spot ${className}`} aria-label="أعلن هنا — تواصل معنا عبر واتساب">
-      <span className="bz-spot-in">
+      <div className="bz-spot-in">
         <span className="bz-spot-tag">مساحة إعلانية</span>
-        <span className="bz-spot-size">1200 × 400</span>
         <span className="bz-spot-icon"><FontAwesomeIcon icon={faBullhorn} className="h-6 w-6" /></span>
         <h3>إعلانك <span>هنا</span></h3>
         <p>هذه المساحة متاحة لعلامتك أو مدرستك أو دروسك.</p>
         <span className="bz-spot-go">احجزها الآن <FontAwesomeIcon icon={faArrowLeft} className="h-3 w-3" /></span>
-      </span>
+      </div>
     </a>
   );
 }
