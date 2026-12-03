@@ -9,6 +9,7 @@ import { BRANCHES, totalCoef } from "@/features/calculator/branches";
 import { absUrl } from "@/features/guide/site-url";
 import { BAC_YEAR, CALC_UPDATED, COEF_LAW, MENTIONS, avg, coefMatrix, exampleFor, num } from "@/features/calculator/seo";
 import { OG_CALC } from "@/lib/seo";
+import { AppPromoCard } from "@/components/ui/app-promo-card";
 
 /* 🐛 كان العنوان يقول «2026» بعد انتهاء دورتها (صفحات الشعب «2027»)،
    وطوله 87 حرفاً فيُقطَع في نتيجة البحث قبل اسم المنصّة. السنة الآن من
@@ -169,6 +170,8 @@ export default function CalculateHub() {
               <div className="bz-calc-directory-explain-main"><span className="bz-calc-directory-eyebrow">تجربة واضحة</span><h2>من العلامة إلى قرار مفهوم</h2><p>النتيجة ليست رقماً فقط. ستعرف مجموع نقاطك، مجموع المعاملات، والمواد التي تستحق وقتك الأكبر قبل أن ترتّب رغباتك.</p><div className="bz-calc-directory-mini-steps"><div><b>01</b><span>اختر الشعبة التي تدرس فيها.</span></div><div><b>02</b><span>أدخل العلامات بين 0 و20.</span></div><div><b>03</b><span>راجع النتيجة وخطوتك التالية.</span></div></div></div>
               <div className="bz-calc-directory-formula"><span>الصيغة المعتمدة</span><strong>المعدل</strong><b>مجموع (العلامة × المعامل)</b><i>÷ مجموع المعاملات</i></div>
             </section>
+
+            <AppPromoCard className="mt-6" />
 
             <section className="bz-calc-directory-content" aria-label="معلومات عن حساب معدل البكالوريا">
               <article><span className="bz-calc-directory-content-icon"><FontAwesomeIcon icon={faCalculator} /></span><div><h2>كيف يتم حساب معدل البكالوريا؟</h2><p>يعتمد حساب معدل شهادة البكالوريا في الجزائر على نظام المعاملات. كل مادة لها معامل يعكس وزنها في المعدل النهائي، وكلما ارتفع المعامل زاد تأثير المادة على معدلك.</p><p className="bz-calc-directory-inline-formula">المعدل = مجموع (العلامة × المعامل) ÷ مجموع المعاملات</p><p>لذلك يُنصح بالتركيز أكثر على المواد ذات المعاملات العالية في شعبتك، واستعمال الحاسبة بعد الفروض أو الاختبارات التجريبية لمعرفة موقعك الحقيقي.</p></div></article>

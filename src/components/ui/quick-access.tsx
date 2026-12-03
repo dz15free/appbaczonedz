@@ -42,7 +42,6 @@ const SECTIONS = [
 const JUMPS: { id: string; label: string; icon: IconDefinition; studentOnly: boolean }[] = [
   { id: "bz-res", label: "مصادر إضافية", icon: faCompass, studentOnly: false },
   { id: "bz-tools", label: "أدوات الباكلوريا", icon: faListCheck, studentOnly: true },
-  { id: "bz-home-articles", label: "مقالات قد تفيدك", icon: faBookOpen, studentOnly: false },
   { id: "bz-social", label: "تابعنا", icon: faShareNodes, studentOnly: false },
   { id: "bz-ads", label: "أعلن معنا", icon: faBullhorn, studentOnly: false },
 ];

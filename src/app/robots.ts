@@ -13,8 +13,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        /* الصفحات القانونية والتعريفية مسموحة صراحةً: مراجعة AdSense
-           تبحث عن سياسة الخصوصية أوّلاً، ومنعُها بالخطأ يُوجب الرفض. */
+        /* الصفحات القانونية والتعريفية مسموحة صراحةً: محرّكات البحث
+           والزوّار يبحثون عن سياسة الخصوصية، فلا تُمنع بالخطأ. */
         allow: [
           "/", "/specialties", "/specialties/", "/calculate", "/calculate/",
           /* `/blog` تأتي ضمن LEGAL_PATHS — فلا تُكرَّر هنا */

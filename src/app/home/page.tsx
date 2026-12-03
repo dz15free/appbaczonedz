@@ -16,10 +16,9 @@ import { useProfile } from "@/features/auth/use-profile";
 import { useSiteSettings } from "@/features/settings/use-site-settings";
 import { AppShell } from "@/components/app-shell";
 import { HomeHeroSlider } from "@/components/ui/home-hero-slider";
-import { SocialLinks, AdvertiseCard, YoutubeSourceCard, NotificationToggle } from "@/components/ui/home-feature-sections";
+import { SocialLinks, AdvertiseCard, SponsorSpot, YoutubeSourceCard, NotificationToggle } from "@/components/ui/home-feature-sections";
 import { QuickAccess } from "@/components/ui/quick-access";
-import { HomeArticles } from "@/components/ui/home-articles";
-import { AdSlot } from "@/components/ui/ad-slot";
+import { AppPromoCard } from "@/components/ui/app-promo-card";
 import { HomeCourses } from "@/components/ui/home-courses";
 import { TeacherTools } from "@/components/ui/teacher-tools";
 import { StudyFeed } from "@/features/feed/study-feed";
@@ -255,7 +254,6 @@ export default function HomePage() {
               «الوصول السريع» أعلى الصفحة: كانتا قسمين منفصلين بتصميمين
               مختلفين لشيء واحد، وفي موضع لا يصله التلميذ بعد أن تكثر
               المنشورات. */}
-          <AdSlot placement="home" />
           <div>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-display text-lg font-extrabold">آخر المنشورات</h2>
@@ -275,6 +273,7 @@ export default function HomePage() {
         {/* العمود الجانبي */}
         <aside className="space-y-6">
           <MiniLeaderboard />
+          {!isTeacher && <AppPromoCard variant="compact" />}
           <SocialLinks />
           {settings.advertiseEnabled !== false && <AdvertiseCard />}
           {/* أدوات الباكلوريا — للتلميذ: مراجعته لا تدريس الأستاذ */}
@@ -341,7 +340,8 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
-          <HomeArticles title={settings.homeArticlesTitle} slugs={settings.homeArticleSlugs} />
+          {/* المقالات صارت في القائمة الرئيسية؛ مكانها هنا موضع إعلاني */}
+          <SponsorSpot />
         </aside>
       </div>
 
@@ -363,6 +363,9 @@ export default function HomePage() {
 
         {/* مساحة الدراسة */}
         {!isTeacher && <StudyFeed uid={user.uid} track={track} limit={4} />}
+
+        {/* تطبيق حساب المعدّل */}
+        {!isTeacher && <AppPromoCard />}
 
         {/* من يراجع الآن؟ */}
         <RoomDiscovery uid={user.uid} track={track} />
@@ -440,11 +443,8 @@ export default function HomePage() {
           </div>
         </div>
 
-        <HomeArticles
-          title={settings.homeArticlesTitle}
-          slugs={settings.homeArticleSlugs}
-          anchor
-        />
+        {/* المقالات صارت في القائمة الرئيسية؛ مكانها هنا موضع إعلاني */}
+        <SponsorSpot />
 
         {/* أدوات الباكلوريا — للتلميذ وحده (كما على الحاسوب) */}
         {!isTeacher && (

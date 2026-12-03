@@ -1,10 +1,12 @@
 "use client";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCalculator, faFileLines, faArrowLeft, faChartLine, faScaleBalanced, faCalendarDays, faBullhorn, faBookOpen, faBell, faBellSlash, faGraduationCap, faCheck, faClipboardCheck, faPlay } from "@fortawesome/free-solid-svg-icons";
+import { faCalculator, faFileLines, faArrowLeft, faChartLine, faScaleBalanced, faCalendarDays, faBullhorn, faBookOpen, faBell, faBellSlash, faGraduationCap, faCheck, faClipboardCheck, faPlay, faEnvelope, faCommentDots } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSiteSettings } from "@/features/settings/use-site-settings";
+import { AdSlot, useHasAd } from "@/components/ui/ad-slot";
+import "./promo-cards.css";
 import { isPushSupported, subscribePush, unsubscribePush } from "@/lib/push";
 import { useAuth } from "@/features/auth/auth-provider";
 
@@ -148,38 +150,63 @@ export function SocialLinks() {
   );
 }
 
-/* بطاقة "أعلن معنا" */
-export function AdvertiseCard() {
+function useAdContacts() {
   const { settings } = useSiteSettings();
-  if (settings.advertiseEnabled === false) return null;
   const email = settings.adsEmail || "saidaouina22@gmail.com";
   const wa = (settings.adsWhatsapp || "+213657498876").replace(/[^\d]/g, "");
+  return {
+    mail: `mailto:${email}?subject=${encodeURIComponent("طلب إعلان على BacZone")}`,
+    whatsapp: `https://wa.me/${wa}?text=${encodeURIComponent("مرحباً، أريد الإعلان على BacZone")}`,
+  };
+}
+
+/* بطاقة "أعلن معنا" — داخل المنصّة وحدها (بعد تسجيل الدخول) */
+export function AdvertiseCard() {
+  const { settings } = useSiteSettings();
+  const { mail, whatsapp } = useAdContacts();
+  if (settings.advertiseEnabled === false) return null;
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-amber-400/30 bg-gradient-to-l from-amber-400/10 to-orange-400/5 p-5">
-      <div className="pointer-events-none absolute -left-8 -top-8 h-28 w-28 rounded-full bg-amber-400/15 blur-2xl" />
-      <div className="relative">
-        <div className="flex items-center gap-3">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-lg">
-            <FontAwesomeIcon icon={faBullhorn} className="h-6 w-6" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h3 className="font-display text-base font-extrabold">أعلن معنا 📢</h3>
-            <p className="mt-0.5 text-xs leading-relaxed text-text-muted">وصّل رسالتك إلى تلاميذ البكالوريا المهتمين بالتعلّم</p>
-          </div>
-        </div>
-        <div className="mt-3 flex gap-2">
-          <a href={`mailto:${email}?subject=${encodeURIComponent("طلب إعلان على BacZone")}`}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 py-2.5 text-xs font-bold text-white transition hover:opacity-90">
-            ✉️ راسلنا بالإيميل
-          </a>
-          <a href={`https://wa.me/${wa}?text=${encodeURIComponent("مرحباً، أريد الإعلان على BacZone")}`} target="_blank" rel="noopener noreferrer"
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-green-600 py-2.5 text-xs font-bold text-white transition hover:opacity-90">
-            💬 واتساب
-          </a>
+    <section className="bz-adv" aria-labelledby="bz-adv-title">
+      <div className="bz-adv-head">
+        <span className="bz-adv-icon"><FontAwesomeIcon icon={faBullhorn} className="h-5 w-5" /></span>
+        <div className="min-w-0">
+          <h3 id="bz-adv-title">أعلن معنا</h3>
+          <p>رسالتك أمام تلاميذ البكالوريا وأساتذتهم، في المكان الذي يدرسون فيه.</p>
         </div>
       </div>
-    </div>
+      <ul>
+        <li><FontAwesomeIcon icon={faCheck} className="h-3 w-3" />جمهور واحد مهتمّ: تلاميذ الباك وأساتذتهم في الجزائر.</li>
+        <li><FontAwesomeIcon icon={faCheck} className="h-3 w-3" />إعلانك صورة برابط مباشر، يظهر داخل المنصّة بوسم «إعلان».</li>
+        <li><FontAwesomeIcon icon={faCheck} className="h-3 w-3" />مناسب للمدارس الخاصّة، الدروس، الكتب والتطبيقات التعليمية.</li>
+      </ul>
+      <div className="bz-adv-btns">
+        <a href={mail} className="is-mail"><FontAwesomeIcon icon={faEnvelope} className="h-3.5 w-3.5" />راسلنا</a>
+        <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="is-wa"><FontAwesomeIcon icon={faCommentDots} className="h-3.5 w-3.5" />واتساب</a>
+      </div>
+    </section>
+  );
+}
+
+/* موضع الإعلان في رئيسية المنصّة: إعلان الأدمن إن وُجد، وإلّا لوحة
+   «أعلن هنا» تقود إلى التواصل. */
+export function SponsorSpot({ className = "" }: { className?: string }) {
+  const hasAd = useHasAd("home");
+  const { settings } = useSiteSettings();
+  const { whatsapp } = useAdContacts();
+  if (hasAd) return <AdSlot placement="home" className={className} />;
+  if (settings.advertiseEnabled === false) return null;
+  return (
+    <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={`bz-spot ${className}`} aria-label="أعلن هنا — تواصل معنا عبر واتساب">
+      <span className="bz-spot-in">
+        <span className="bz-spot-tag">مساحة إعلانية</span>
+        <span className="bz-spot-size">1200 × 400</span>
+        <span className="bz-spot-icon"><FontAwesomeIcon icon={faBullhorn} className="h-6 w-6" /></span>
+        <h3>إعلانك <span>هنا</span></h3>
+        <p>هذه المساحة متاحة لعلامتك أو مدرستك أو دروسك.</p>
+        <span className="bz-spot-go">احجزها الآن <FontAwesomeIcon icon={faArrowLeft} className="h-3 w-3" /></span>
+      </span>
+    </a>
   );
 }
 

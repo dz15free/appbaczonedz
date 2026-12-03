@@ -110,8 +110,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly" as const,
       priority: 0.9,
     })),
-    /* الصفحات القانونية والتعريفية — مراجعة AdSense تبحث عن سياسة
-       الخصوصية أوّلاً، وغيابها عن الخريطة يُبطئ فهرستها.
+    /* الصفحات القانونية والتعريفية — غيابها عن الخريطة
+       يُبطئ فهرستها.
        و`/blog` ليست هنا: لها خريطتها الخاصّة `/blog/sitemap.xml` لأنّها
        تتغيّر مع كل مقال، فلا يُبطَل تخزين هذه الخريطة معها. */
     ...LEGAL_PATHS.filter((path) => path !== "/blog").map((path) => ({

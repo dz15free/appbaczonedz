@@ -778,9 +778,9 @@ export default function AdminPage() {
             <Card icon={faLink} title="الروابط القانونية (ثابتة)">
               <p className="text-[12.5px] leading-[1.9] text-text-muted">
                 هذه الروابط تظهر في الفوتر <b>تلقائياً في كل صفحات الموقع</b>،
-                ولا تُضاف من الأعلى ولا تُحذف من هنا. وذلك مقصود: وجود سياسة
-                الخصوصية شرطٌ في سياسات Google AdSense، فلا يصحّ أن يتعلّق قبول
-                الموقع بألّا يُحذف صفٌّ سهواً.
+                ولا تُضاف من الأعلى ولا تُحذف من هنا. وذلك مقصود: سياسة الخصوصية
+                والشروط يجب أن تبقى ظاهرة دائماً، فلا يصحّ أن تختفي لأنّ صفّاً
+                حُذف سهواً.
               </p>
               <div className="mt-2.5 flex flex-wrap gap-2">
                 {LEGAL_LINKS.map((l) => (
@@ -977,7 +977,7 @@ export default function AdminPage() {
           <div className="space-y-3">
             <div className="rounded-2xl border border-border bg-surface p-4">
               <p className="text-sm font-bold">📢 إدارة الإعلانات</p>
-              <p className="mt-1 text-xs text-text-muted">أضف إعلاناً (كود HTML/AdSense أو صورة برابط) في المواضع المختلفة. فعّل/عطّل كل موضع حسب الحاجة.</p>
+              <p className="mt-1 text-xs text-text-muted">أضف إعلاناً مباشراً (صورة برابط أو كود HTML) في المواضع المختلفة. فعّل/عطّل كل موضع حسب الحاجة.</p>
             </div>
             {AD_PLACEMENTS.map((p) => {
               const cur = adsDraft[p.id] ?? { enabled: false, type: "html" as const, html: "", imageUrl: "", linkUrl: "" };
@@ -995,7 +995,7 @@ export default function AdminPage() {
                       <div className="flex gap-2">
                         <button onClick={() => upd({ type: "html" })}
                           className={`flex-1 rounded-lg border py-2 text-xs font-bold ${cur.type === "html" ? "border-primary bg-primary/5 text-primary" : "border-border text-text-muted"}`}>
-                          كود HTML / AdSense
+                          كود HTML
                         </button>
                         <button onClick={() => upd({ type: "image" })}
                           className={`flex-1 rounded-lg border py-2 text-xs font-bold ${cur.type === "image" ? "border-primary bg-primary/5 text-primary" : "border-border text-text-muted"}`}>

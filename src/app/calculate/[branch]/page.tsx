@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { BRANCHES, getBranch, totalCoef } from "@/features/calculator/branches";
 import { BRANCH_CONTENT } from "@/features/calculator/content";
 import { Calculator } from "@/features/calculator/calculator";
+import { AppPromoCard } from "@/components/ui/app-promo-card";
 import { absUrl } from "@/features/guide/site-url";
 import { BAC_YEAR, CALC_UPDATED, COEF_LAW, avg, exampleFor, num, topSubjects } from "@/features/calculator/seo";
 import { OG_CALC } from "@/lib/seo";
@@ -170,6 +171,7 @@ export default async function BranchCalculatorPage(
           <span><b>3</b><em>افهم نتيجتك</em></span>
         </div>
         <Calculator branch={b} />
+        <AppPromoCard className="mt-6" />
 
         {c && (
           <article className="mt-8">

@@ -194,7 +194,7 @@ export interface SiteSettings {
 export interface AdSlotConfig {
   enabled: boolean;
   type: "html" | "image";
-  html?: string;        // كود HTML/AdSense
+  html?: string;        // كود HTML
   imageUrl?: string;    // رابط الصورة
   linkUrl?: string;     // رابط عند الضغط (للصورة)
 }

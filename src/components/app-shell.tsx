@@ -51,6 +51,7 @@ const NAV = [
   { href: "/rooms", label: "الغرف", icon: faUsers, wide: false },
   { href: "/library", label: "المكتبة", icon: faBookOpen, wide: false },
   { href: "/community", label: "المجتمع", icon: faGlobe, wide: false },
+  { href: "/blog", label: "المقالات", icon: faFileLines, wide: false },
   { href: "/leaderboard", label: "الترتيب", icon: faTrophy, wide: true },
 ];
 
@@ -125,7 +126,6 @@ const NAV_FA: Record<string, typeof faLink> = {
 
 const MORE_DROPDOWN_BASE = [
   { href: "/specialties", label: "التخصصات الجامعية", icon: faGraduationCap, external: false },
-  { href: "/blog", label: "مقالات BacZone", icon: faFileLines, external: false },
   { href: "/guides", label: "أدلة المراجعة", icon: faBookOpen, external: false },
   /* دليل استعمال المنصّة نفسها — غير «أدلة المراجعة» (تلك للموادّ) */
   { href: "/help", label: "دليل المنصّة", icon: faCircleQuestion, external: false },
