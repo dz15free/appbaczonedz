@@ -87,7 +87,36 @@ export async function createAccessCode(input: {
     createdAt: Date.now(),
   };
   await set(r, data);
+  /* فهرس الكود ← معرّفه: الطريق الوحيد ليجد التلميذ كوده. السجلّ نفسه
+     لم يعد قابلاً للسرد، فلا يرى أحد أكواد غيره غير المستعملة. */
+  /* لا نُفشل التوليد إن رُفض الفهرس (قواعد لم تُنشر بعد): لوحة الأدمن
+     تُكمل الفهرس الناقص تلقائياً عند فتحها. */
+  await set(ref(rtdb, `accessCodeLookup/${code}`), r.key).catch(() => {});
   return code;
+}
+
+/* ════════════════════════════════════════════
+   🔒 لماذا الفهرس
+
+   كانت `accessCodes` مقروءة لكلّ مستخدم مسجّل، ومعها الأكواد التي لم
+   تُستعمل بعد. أيّ حساب كان يستطيع سردها واستبدال كود اشتراه غيره،
+   فيأخذ الملخّص أو الغرفة مجّاناً ويفقده صاحبه.
+
+   الآن: السجلّ يُقرأ عنصراً عنصراً بمعرّفه، والسرد للأدمن ولصاحب
+   الأكواد فقط. ويُوصَل إلى المعرّف من الكود نفسه عبر
+   `accessCodeLookup/<الكود>`، وهذا الفهرس لا يُسرد أيضاً: من لا يملك
+   الكود لا يجد شيئاً.
+════════════════════════════════════════════ */
+
+/** يُنشئ مدخل الفهرس للأكواد القديمة التي سبقته (الأدمن أو صاحب الكود) */
+export async function ensureCodeLookups(codes: AccessCode[]) {
+  for (const c of codes) {
+    if (!c.code || c.redeemedBy) continue;
+    try {
+      const snap = await get(ref(rtdb, `accessCodeLookup/${c.code}`));
+      if (!snap.exists()) await set(ref(rtdb, `accessCodeLookup/${c.code}`), c.id);
+    } catch { /* القاعدة ترفض ما ليس لك — نتجاوزه */ }
+  }
 }
 
 /** أكواد ولّدها مستخدم معيّن (أستاذ/أدمن) */
@@ -114,8 +143,9 @@ export function listenAllCodes(cb: (codes: AccessCode[]) => void) {
   });
 }
 
-export async function deleteAccessCode(codeId: string) {
+export async function deleteAccessCode(codeId: string, code?: string) {
   await remove(ref(rtdb, `accessCodes/${codeId}`));
+  if (code) await remove(ref(rtdb, `accessCodeLookup/${code}`)).catch(() => {});
 }
 
 /** تعليم عملية بأنها سُوّيت (الأدمن دفع للأستاذ حصّته) */
@@ -136,14 +166,18 @@ export async function redeemCode(code: string, uid: string, name: string): Promi
   const trimmed = code.trim().toUpperCase();
   if (!trimmed) return "أدخل الكود.";
 
-  // ابحث عن الكود
-  const snap = await get(query(ref(rtdb, "accessCodes"), orderByChild("code"), equalTo(trimmed)));
-  const val = snap.val() as Record<string, Omit<AccessCode, "id">> | null;
-  if (!val) return "الكود غير صحيح.";
+  // الكود ← معرّفه عبر الفهرس (السجلّ لم يعد قابلاً للبحث المفتوح)
+  if (!/^[A-Z0-9-]{4,40}$/.test(trimmed)) return "الكود غير صحيح.";
+  let codeId: string | null = null;
+  try {
+    const idSnap = await get(ref(rtdb, `accessCodeLookup/${trimmed}`));
+    codeId = typeof idSnap.val() === "string" ? (idSnap.val() as string) : null;
+  } catch { codeId = null; }
+  if (!codeId) return "الكود غير صحيح.";
 
-  const entry = Object.entries(val)[0];
-  if (!entry) return "الكود غير صحيح.";
-  const [codeId, data] = entry;
+  const snap = await get(ref(rtdb, `accessCodes/${codeId}`));
+  const data = snap.val() as Omit<AccessCode, "id"> | null;
+  if (!data || data.code !== trimmed) return "الكود غير صحيح.";
 
   if (data.redeemedBy) {
     if (data.redeemedBy === uid) {

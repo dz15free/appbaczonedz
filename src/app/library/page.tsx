@@ -15,6 +15,7 @@ import { AppShell } from "@/components/app-shell";
 import { AdSlot } from "@/components/ui/ad-slot";
 import { useSiteSettings } from "@/features/settings/use-site-settings";
 import { listenHasAccess, redeemCode, createAccessCode } from "@/features/paid/paid-access";
+import { setPaidFileUrl, removePaidFileUrl, listenPaidFileUrl } from "@/features/paid/library-private";
 import { ContentRatingBadge, ContentRatingSheet } from "@/features/community/content-rating";
 import { SupportChatSheet } from "@/features/support/support-chat";
 import { loginHrefFor, useQueryParam } from "@/features/auth/use-require-auth";
@@ -119,11 +120,14 @@ export default function LibraryPage() {
     try {
       const entry: Record<string, unknown> = {
         title: form.title, subject: form.subject, chapter: form.chapter,
-        description: form.description, fileUrl: form.fileUrl,
+        /* 🔒 رابط المدفوع لا يُكتب في السجلّ العامّ (يقرؤه الجميع) بل في
+           العقدة المحميّة بعد إنشائه — والقاعدة ترفض العكس. */
+        description: form.description, fileUrl: paid ? "" : form.fileUrl.trim(),
         fileType: guessType(form.fileUrl), uploaderId: uid, uploaderName: uname, createdAt: Date.now(),
       };
       if (paid) { entry.isPaid = true; entry.price = priceNum; }
-      await push(ref(rtdb, "library"), entry);
+      const created = await push(ref(rtdb, "library"), entry);
+      if (paid && created.key) await setPaidFileUrl(created.key, form.fileUrl.trim());
       setForm({ title: "", subject: "math", chapter: "", description: "", fileUrl: "", isPaid: false, price: "" }); setShowAdd(false);
     } catch { setFormErr("حدث خطأ."); } finally { setAdding(false); }
   }
@@ -173,7 +177,7 @@ export default function LibraryPage() {
             {filtered.map((e) => (
               <LibEntryCard key={e.id} e={e} highlighted={e.id === sharedId} uid={user.uid} isAdmin={profile?.role === "admin"}
                 isTeacher={profile?.role === "teacher"} myUid={user.uid} myName={user.displayName || "تلميذ"}
-                onDelete={() => confirm("حذف؟") && remove(ref(rtdb, `library/${e.id}`))} />
+                onDelete={() => { if (confirm("حذف؟")) { void remove(ref(rtdb, `library/${e.id}`)); if (e.isPaid) void removePaidFileUrl(e.id); } }} />
             ))}
           </div>
         )}
@@ -274,6 +278,10 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
   const [draft, setDraft] = useState({ title: e.title, chapter: e.chapter, description: e.description ?? "", fileUrl: e.fileUrl });
   const [saving, setSaving] = useState(false);
   const [editErr, setEditErr] = useState("");
+  /* رابط المدفوع من العقدة المحميّة — لا يصل إلّا لمن يحقّ له. والسجلّات
+     القديمة التي لم تُنقل بعد تبقى على رابطها حتى ينقلها الأدمن. */
+  const [privUrl, setPrivUrl] = useState<string | null>(null);
+  const fileUrl = e.isPaid ? (privUrl || e.fileUrl || "") : e.fileUrl;
 
   async function saveEdit() {
     const t = draft.title.trim(), u = draft.fileUrl.trim();
@@ -286,10 +294,11 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
         title: t.slice(0, 200),
         chapter: draft.chapter.trim().slice(0, 120),
         description: draft.description.trim().slice(0, 600),
-        fileUrl: u,
+        fileUrl: e.isPaid ? "" : u,
         fileType: guessType(u),
         updatedAt: Date.now(),
       });
+      if (e.isPaid) await setPaidFileUrl(e.id, u);
       setEditing(false);
     } catch {
       setEditErr("تعذّر الحفظ — راجع صلاحيات قاعدة البيانات.");
@@ -312,6 +321,12 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
     const unsub = listenHasAccess(uid, "library", e.id, setHasAccess);
     return () => { if (typeof unsub === "function") unsub(); };
   }, [uid, e.id, e.isPaid]);
+
+  useEffect(() => {
+    if (!e.isPaid || locked) { setPrivUrl(null); return; }
+    const unsub = listenPaidFileUrl(e.id, setPrivUrl);
+    return () => { if (typeof unsub === "function") unsub(); };
+  }, [e.id, e.isPaid, locked]);
 
   const icon = e.fileType === "pdf" ? faFilePdf : e.fileType === "link" ? faLink : faFileLines;
   const color = e.fileType === "pdf" ? "text-danger" : e.fileType === "link" ? "text-primary" : "text-text-muted";
@@ -360,7 +375,7 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
               · {timeAgo(e.createdAt)}
             </p>
             {e.isPaid && <ContentRatingBadge itemId={e.id} showEmpty />}
-            <ReportLinkButton itemId={e.id} itemTitle={e.title} url={e.fileUrl} subject={subjectLabel(SUBJECTS, e.subject)} />
+            <ReportLinkButton itemId={e.id} itemTitle={e.title} url={locked ? "" : fileUrl} subject={subjectLabel(SUBJECTS, e.subject)} />
           </div>
         </div>
         <div className="flex shrink-0 flex-col gap-1.5">
@@ -400,10 +415,16 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
               <FontAwesomeIcon icon={faLock} className="h-3 w-3" /> فتح
             </button>
           ) : (
-            <a href={e.fileUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 rounded-lg bg-gradient-primary px-3 py-2 text-xs font-bold text-white hover:opacity-90">فتح</a>
+            fileUrl ? (
+              <a href={fileUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 rounded-lg bg-gradient-primary px-3 py-2 text-xs font-bold text-white hover:opacity-90">فتح</a>
+            ) : (
+              <span className="flex items-center gap-1.5 rounded-lg bg-border px-3 py-2 text-xs font-bold text-text-muted">
+                <FontAwesomeIcon icon={faSpinner} className="h-3 w-3 animate-spin" />
+              </span>
+            )
           )}
           {isOwnerOrAdmin && (
-            <button onClick={() => { setEditing((v) => !v); setEditErr(""); }}
+            <button onClick={() => { setEditing((v) => !v); setEditErr(""); setDraft((d) => ({ ...d, fileUrl: fileUrl })); }}
               title="تعديل الملخّص"
               className="grid h-8 w-full place-items-center rounded-lg text-text-muted hover:bg-primary/10 hover:text-primary">
               <FontAwesomeIcon icon={faPen} className="h-3.5 w-3.5" />

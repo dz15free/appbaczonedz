@@ -26,7 +26,8 @@ import { AppShell } from "@/components/app-shell";
 import { useSiteSettings, saveSetting, saveSiteSettings, type FooterLink, type AdSlotConfig } from "@/features/settings/use-site-settings";
 import { AD_PLACEMENTS } from "@/components/ui/ad-slot";
 import { LEGAL_LINKS } from "@/features/settings/legal-links";
-import { listenCommissionPct, setCommissionPct as setCommissionPctFn, listenAllCodes, deleteAccessCode, splitAmount, markSettled, type AccessCode } from "@/features/paid/paid-access";
+import { listenCommissionPct, setCommissionPct as setCommissionPctFn, listenAllCodes, deleteAccessCode, splitAmount, markSettled, ensureCodeLookups, type AccessCode } from "@/features/paid/paid-access";
+import { migratePaidLibraryLinks } from "@/features/paid/library-private";
 import { LandingEditor } from "@/features/admin/landing-editor";
 import { WelcomeEditor } from "@/features/admin/welcome-editor";
 import { createPost, deletePost, setPostLocked, type Post } from "@/features/community/social";
@@ -266,7 +267,13 @@ export default function AdminPage() {
     return () => { if (typeof unsub === "function") unsub(); };
   }, []);
   useEffect(() => {
-    const unsub = listenAllCodes(setCodes);
+    /* 🔒 مرّة في الجلسة: فهرس الأكواد القديمة ونقل روابط الملخّصات
+       المدفوعة إلى العقدة المحميّة. تعيد المحاولة بأمان ولا تكرّر شيئاً. */
+    let migrated = false;
+    const unsub = listenAllCodes((all) => {
+      setCodes(all);
+      if (!migrated) { migrated = true; void ensureCodeLookups(all); void migratePaidLibraryLinks(); }
+    });
     return () => { if (typeof unsub === "function") unsub(); };
   }, []);
 
@@ -509,6 +516,7 @@ export default function AdminPage() {
   async function deleteLibraryEntry(id: string) {
     if (!confirm("حذف هذا المصدر؟")) return;
     await remove(ref(rtdb, `library/${id}`));
+    await remove(ref(rtdb, `libraryPrivate/${id}`)).catch(() => {});
   }
 
   /* ════════════════════════════════════════════════════════════
@@ -934,7 +942,7 @@ export default function AdminPage() {
                                   }`}>
                                   {c.settled ? "✓ سُوّيت — تراجع" : "وسم كـ«سُوّيت»"}
                                 </button>
-                                <button onClick={() => { if (confirm("حذف هذه المعاملة نهائياً؟ لا يمكن التراجع.")) deleteAccessCode(c.id); }}
+                                <button onClick={() => { if (confirm("حذف هذه المعاملة نهائياً؟ لا يمكن التراجع.")) deleteAccessCode(c.id, c.code); }}
                                   title="حذف المعاملة"
                                   className="grid w-9 shrink-0 place-items-center rounded-md bg-danger/10 text-danger transition hover:bg-danger/20">
                                   <FontAwesomeIcon icon={faTrash} className="h-3 w-3" />
@@ -1207,7 +1215,7 @@ export default function AdminPage() {
                   <p className="text-xs text-text-muted">{e.uploaderName} · {timeAgo(e.createdAt)}</p>
                 </div>
                 <div className="flex shrink-0 gap-1.5">
-                  <a href={e.fileUrl} target="_blank" rel="noopener noreferrer"
+                  <a href={e.fileUrl || `/library?item=${e.id}`} target="_blank" rel="noopener noreferrer"
                     className="rounded-md bg-primary/10 px-2 py-1.5 text-[11px] font-bold text-primary hover:bg-primary/20">فتح</a>
                   <button onClick={() => deleteLibraryEntry(e.id)}
                     className="grid h-8 w-8 place-items-center rounded-md text-text-muted hover:bg-danger/10 hover:text-danger">

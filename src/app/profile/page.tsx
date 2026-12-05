@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useEffect, useRef, useState } from "react";
 import { TeacherContactEditor } from "@/features/paid/teacher-contact";
 import { listenTeacherSales, summarize, type TeacherSale } from "@/features/paid/teacher-sales";
@@ -11,7 +13,7 @@ import {
   faPen, faXmark, faCamera, faFire, faComments, faUsers, faFileLines, faChartLine,
 
 } from "@fortawesome/free-solid-svg-icons";
-import { listenOwnerCodes, splitAmount, type AccessCode } from "@/features/paid/paid-access";
+import { listenOwnerCodes, splitAmount, ensureCodeLookups, type AccessCode } from "@/features/paid/paid-access";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useProfile } from "@/features/auth/use-profile";
 import { logoutUser, updateAccount, updateAvatar } from "@/lib/firebase/auth";
@@ -219,6 +221,13 @@ export default function ProfilePage() {
           تسجيل الخروج
         </Button>
 
+        {/* حذف الحساب — شرط Google Play، وحقّ للمستخدم */}
+        {profile?.role !== "admin" && (
+          <Link href="/delete-account" className="mt-3 block text-center text-xs font-semibold text-text-muted underline hover:text-danger">
+            حذف الحساب نهائياً
+          </Link>
+        )}
+
         {profile?.role === "admin" && (
           <a
             href="/admin"
@@ -320,7 +329,11 @@ function TeacherEarnings({ uid }: { uid: string }) {
   const [sales, setSales] = useState<TeacherSale[]>([]);
 
   useEffect(() => {
-    const unsub = listenOwnerCodes(uid, setCodes);
+    let indexed = false;
+    const unsub = listenOwnerCodes(uid, (all) => {
+      setCodes(all);
+      if (!indexed) { indexed = true; void ensureCodeLookups(all.filter((c) => c.createdBy === uid)); }
+    });
     return () => { if (typeof unsub === "function") unsub(); };
   }, [uid]);
 

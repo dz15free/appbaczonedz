@@ -64,3 +64,13 @@ export async function dbPush(path: string, value: unknown): Promise<string> {
   const data = (await res.json()) as { name?: string };
   return data.name ?? "";
 }
+
+/** مفاتيح السجلّات التي يساوي حقلُها قيمةً (يحتاج `.indexOn` على الحقل) */
+export async function dbQueryKeys(path: string, child: string, value: string): Promise<string[]> {
+  const clean = path.replace(/^\/+/, "");
+  const q = `orderBy=${encodeURIComponent(JSON.stringify(child))}&equalTo=${encodeURIComponent(JSON.stringify(value))}`;
+  const res = await fetch(`${DB}/${clean}.json?${q}&auth=${encodeURIComponent(SECRET)}`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`db query ${path}: ${res.status}`);
+  const data = (await res.json()) as Record<string, unknown> | null;
+  return data ? Object.keys(data) : [];
+}

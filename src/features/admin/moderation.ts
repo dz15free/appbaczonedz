@@ -2,6 +2,7 @@
 
 import { ref, onValue, set, remove, get } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
+import { ACCOUNT_PATHS } from "@/features/auth/account-paths";
 
 /* ════════════════════════════════════════════════════════════
    إجراءات الإدارة على المستخدمين
@@ -26,21 +27,8 @@ export async function setLeaderboardExcluded(uid: string, excluded: boolean) {
   else await remove(r);
 }
 
-/* المسارات التي يملكها المستخدم — تُمسح عند الحذف النهائي.
-   نُعدّدها صراحةً بدل مسح عشوائي: مسار منسيّ يعني بيانات يتيمة تبقى
-   في قاعدة البيانات إلى الأبد. */
-const OWNED_PATHS = (uid: string) => [
-  `users/${uid}`,
-  `flashcards/${uid}`,
-  `studyProgress/${uid}`,
-  `studyTasks/${uid}`,
-  `notifications/${uid}`,
-  `friends/${uid}`,
-  `friendRequests/${uid}`,
-  `userGroups/${uid}`,
-  `presence/${uid}`,
-  `${EXCLUDED}/${uid}`,
-];
+/* المسارات التي يملكها المستخدم — مصدر واحد مع الحذف الذاتي */
+const OWNED_PATHS = ACCOUNT_PATHS;
 
 export interface DeleteResult {
   removed: string[];
