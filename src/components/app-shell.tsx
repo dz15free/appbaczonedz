@@ -376,6 +376,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="bz-shell-pad min-h-[100dvh] lg:pb-0">
       {/* ═══════ الشريط العلوي ═══════ */}
       <header
+        data-app-hide
         className={`bz-header sticky top-0 z-40 ${scrolled ? "is-scrolled" : ""}`}
       >
         {/* ثلاثة أعمدة: [أدوات] [العلامة] [حساب].
@@ -679,15 +680,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           نسخة صفحة الهبوط، وكانت تفتح الروابط الداخلية في تبويب جديد).
           ولا يُشترط `footerText` بعد الآن: الروابط القانونية يجب أن
           تظهر دائماً وإن أفرغ الأدمن نصّ الفوتر. */}
-      <SiteFooter />
+      <div data-app-hide><SiteFooter /></div>
 
       {searchOpen && <SearchModal onClose={() => setSearchOpen(false)} />}
 
       {/* زر الخباشة العائم مع نص منبثق (كل الصفحات) */}
-      {pathname !== "/aibot" && <FloatingDock />}
+      {pathname !== "/aibot" && <div data-app-hide><FloatingDock /></div>}
 
       {/* ═══════ شريط التنقّل السفلي (هاتف) ═══════ */}
       <nav
+        data-app-hide
         className="fixed inset-x-0 bottom-0 z-40 lg:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >

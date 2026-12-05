@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useAppMode } from "@/lib/app-mode";
 import { Icon } from "@/components/ui/icon";
 
 /* ════════════════════════════════════════════════════════════
@@ -27,6 +28,9 @@ export function ChargilyPayButton({
 }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  /* داخل تطبيق Android: لا شراء لمحتوى رقمي (سياسة الدفع في Google Play).
+     الشراء من الموقع، والتطبيق يفتح ما اشتُري. */
+  const appMode = useAppMode();
 
   async function pay() {
     if (busy) return;
@@ -52,6 +56,7 @@ export function ChargilyPayButton({
     }
   }
 
+  if (appMode) return null;
   return (
     <div className={className}>
       {/* 🐛 كان النصّ يظهر مقلوباً: القفل يميناً والسعر ملتصقاً بحافّة

@@ -200,7 +200,7 @@ export function PublicHeader({ variant = "default" }: { variant?: "default" | "l
   }, [variant]);
 
   return (
-    <header className={`bz-pubheader ${variant === "landing" ? "is-landing" : ""} ${scrolled ? "is-scrolled" : ""}`} data-variant={variant} data-scrolled={scrolled ? "true" : "false"}>
+    <header data-app-hide className={`bz-pubheader ${variant === "landing" ? "is-landing" : ""} ${scrolled ? "is-scrolled" : ""}`} data-variant={variant} data-scrolled={scrolled ? "true" : "false"}>
       <div className="bz-pubheader-inner mx-auto flex min-h-[58px] max-w-6xl items-center gap-2 px-3 sm:min-h-16 sm:px-4">
         <Brand href="/" size="sm" beta={false} className="bz-public-brand" />
 

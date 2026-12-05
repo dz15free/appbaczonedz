@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { APP_MODE_SCRIPT } from "@/lib/app-mode";
 import { Suspense } from "react";
 import { config } from "@fortawesome/fontawesome-svg-core";
 import "@fortawesome/fontawesome-svg-core/styles.css";
@@ -145,6 +146,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ar" dir="rtl" className="bz-font-fallbacks">
       <head>
         <script dangerouslySetInnerHTML={{ __html: noFlashScript }} />
+        {/* وضع التطبيق قبل الرسم — انظر src/lib/app-mode.ts */}
+        <script dangerouslySetInnerHTML={{ __html: APP_MODE_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: installCaptureScript }} />
         {/* الوزنان الأكثر استعمالاً يُطلبان مع الصفحة لا بعد قراءة CSS —
             فلا يرمش النصّ من خطّ النظام إلى الخطّ الحقيقي. */}
@@ -186,7 +189,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Preloader />
           {children}
           <PublicSiteFooter />
-          <InstallPrompt />
+          {/* لا معنى لعرض «ثبّت التطبيق» داخل التطبيق */}
+          <div data-app-hide><InstallPrompt /></div>
           <Toaster />
           <NavProgress />
         </Providers>

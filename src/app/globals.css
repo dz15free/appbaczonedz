@@ -6712,3 +6712,11 @@ html.bz-exam-mode .bz-exam-running { min-height: 100dvh; border: 0; border-radiu
 /* تنبيه الصفحات غير الموثّقة في رأس صفحة التخصّص */
 .bz-spec-unverified-note { border: 1px solid rgba(251,191,36,.55); background: rgba(251,191,36,.14); color: #fff; border-radius: 14px; padding: 10px 14px; font-size: 13px; line-height: 1.9; }
 .bz-spec-unverified-note b { color: #FCD34D; }
+
+/* ════════════════════════════════════════════════════════════
+   وضع التطبيق (داخل تطبيق BacZone) — src/lib/app-mode.ts
+   التطبيق يوفّر الرأس والتنقّل بنفسه، فتختفي نسخ الموقع منها.
+   ════════════════════════════════════════════════════════════ */
+html[data-app="1"] [data-app-hide] { display: none !important; }
+html[data-app="1"] .bz-shell-pad { padding-bottom: env(safe-area-inset-bottom, 0px) !important; }
+html[data-app="1"] body { overscroll-behavior-y: none; }

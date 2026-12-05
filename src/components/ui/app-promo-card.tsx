@@ -21,7 +21,7 @@ function PlayMark() {
 
 export function AppPromoCard({ variant = "wide", className = "" }: { variant?: "wide" | "compact"; className?: string }) {
   return (
-    <aside className={`bz-app is-${variant} ${className}`} aria-labelledby={`bz-app-title-${variant}`}>
+    <aside data-app-hide className={`bz-app is-${variant} ${className}`} aria-labelledby={`bz-app-title-${variant}`}>
       <div className="min-w-0">
         <span className="bz-app-kicker"><i aria-hidden="true" />تطبيق أندرويد مجّاني</span>
         <h3 id={`bz-app-title-${variant}`}>حاسبة معدّل البكالوريا <em>في جيبك</em></h3>

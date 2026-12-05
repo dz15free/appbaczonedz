@@ -297,7 +297,7 @@ export function InstallAppButton({ className = "", onClick, children }: {
   useEffect(() => { setVisible(!isStandalone()); }, []);
   if (!visible) return null;
   return (
-    <button type="button" className={className}
+    <button type="button" data-app-hide className={className}
       onClick={() => { onClick?.(); window.dispatchEvent(new Event(OPEN_EVENT)); }}>
       {children}
     </button>
