@@ -36,6 +36,13 @@ export default function RoomsPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [subjectFilter, setSubjectFilter] = useState("");
 
+  /* `/rooms?new=1` يفتح نافذة الإنشاء مباشرة — زرّ «غرفة جديدة» في تطبيق
+     Android يصل من هنا. يُقرأ من location لا من useSearchParams: هذا
+     الأخير يفرض حدّ Suspense على الصفحة كلّها من أجل علامة واحدة. */
+  useEffect(() => {
+    if (user && new URLSearchParams(window.location.search).get("new") === "1") setShowCreate(true);
+  }, [user]);
+
   useEffect(() => {
     if (!loading && !user) router.replace(loginHrefFor(window.location.pathname, window.location.search));
   }, [loading, user, router]);
