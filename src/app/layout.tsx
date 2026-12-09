@@ -17,6 +17,7 @@ import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { Toaster } from "@/components/ui/toast";
 import { NavProgress } from "@/components/ui/nav-progress";
 import { VersionGuard } from "@/components/version-guard";
+import { AppModeKeeper } from "@/components/app-mode-keeper";
 import { SITE_URL } from "@/lib/site-url";
 import { OG_DEFAULT } from "@/lib/seo";
 
@@ -144,7 +145,7 @@ window.addEventListener('appinstalled',function(){window.__bzInstallEvt=null;try
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl" className="bz-font-fallbacks">
+    <html lang="ar" dir="rtl" className="bz-font-fallbacks" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: noFlashScript }} />
         {/* وضع التطبيق قبل الرسم — انظر src/lib/app-mode.ts */}
@@ -157,6 +158,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-screen font-sans">
         <VersionGuard />
+        <AppModeKeeper />
         {/* بيانات منظّمة على مستوى الموقع: تُعرّف المنصّة لمحرّكات
             البحث وتُفعّل مربّع البحث داخل نتيجة Google. */}
         <script
