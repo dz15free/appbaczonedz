@@ -50,10 +50,39 @@ const looksLikeLink = (s: string) => /^(https?:\/\/|www\.|youtu)/i.test(s.trim()
 
 const SUGGEST = ["شرح الدوال الأسية بكالوريا", "الفيزياء بكالوريا 2026", "المتتاليات العددية", "علوم طبيعية بكالوريا", "منهجية المقالة الفلسفية"];
 
-const TABS: { id: Kind; label: string; icon: string }[] = [
-  { id: "youtube", label: "YouTube", icon: "▶" },
-  { id: "gdrive", label: "Drive", icon: "🔗" },
-  { id: "direct", label: "MP4", icon: "🎬" },
+/* شعارات المصادر — رسوم بسيطة بألوان كلّ خدمة، لا صور خارجية */
+function SourceMark({ kind }: { kind: Kind }) {
+  if (kind === "youtube")
+    return (
+      <svg viewBox="0 0 28 20" className="h-7 w-10" aria-hidden="true">
+        <rect width="28" height="20" rx="6" fill="#FF0033" />
+        <path d="M11.3 6v8l7-4z" fill="#fff" />
+      </svg>
+    );
+  if (kind === "gdrive")
+    return (
+      <svg viewBox="0 0 87.3 78" className="h-7 w-8" aria-hidden="true">
+        <path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8H0c0 1.55.4 3.1 1.2 4.5z" fill="#0066da" />
+        <path d="M43.65 25 29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3L1.2 48.5A9 9 0 0 0 0 53h27.5z" fill="#00ac47" />
+        <path d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5H59.8l5.85 11.5z" fill="#ea4335" />
+        <path d="M43.65 25 57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d" />
+        <path d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc" />
+        <path d="M73.4 26.5 60.7 4.5c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00" />
+      </svg>
+    );
+  return (
+    <svg viewBox="0 0 28 28" className="h-7 w-7" aria-hidden="true">
+      <rect width="28" height="28" rx="8" fill="url(#bzmp4)" />
+      <defs><linearGradient id="bzmp4" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#4F5FF2" /><stop offset="1" stopColor="#7C3AED" /></linearGradient></defs>
+      <path d="M8 9h12v10H8zM8 12h12M8 16h12M11 9v3M17 9v3M11 16v3M17 16v3" stroke="#fff" strokeWidth="1.4" fill="none" />
+    </svg>
+  );
+}
+
+const SOURCES: { id: Kind; label: string; sub: string }[] = [
+  { id: "youtube", label: "YouTube", sub: "ابحث وشغّل" },
+  { id: "gdrive", label: "Google Drive", sub: "رابط ملفّ" },
+  { id: "direct", label: "رابط MP4", sub: "رابط مباشر" },
 ];
 
 async function authHeader(): Promise<Record<string, string>> {
@@ -113,41 +142,48 @@ export function VideoPicker({ onPick, onCancel }: { onPick: (url: string) => voi
   const showSearch = tab === "youtube" && !searchOff;
 
   return (
-    <div className="absolute inset-0 z-30 flex flex-col overflow-hidden bg-[#0b0d14] text-white">
-      {/* الرأس: العلامات الثلاث + إلغاء */}
-      <div className="flex shrink-0 items-center gap-2 border-b border-white/10 px-3 py-2.5">
-        <div className="flex flex-1 gap-1 rounded-full bg-white/[.07] p-1" role="tablist">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => { setTab(t.id); setClipFailed(false); }}
-              className={`flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full text-[13px] font-bold transition ${
-                tab === t.id ? "bg-white text-[#0b0d14] shadow" : "text-white/70 hover:text-white"}`}
-            >
-              <span aria-hidden="true" className={t.id === "youtube" && tab === t.id ? "text-[#ff0033]" : ""}>{t.icon}</span>
-              {t.label}
+    /* يتبع مظهر الغرفة (فاتح/داكن) بدل صندوق أسود ثابت */
+    <div className="absolute inset-0 z-30 overflow-y-auto bg-background text-text-primary">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 pb-6 pt-5">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-extrabold leading-tight">ماذا ستشاهدون معاً؟</h2>
+            <p className="mt-0.5 text-xs text-text-muted">يبدأ عند الجميع في اللحظة نفسها</p>
+          </div>
+          {onCancel && (
+            <button type="button" onClick={onCancel} className="shrink-0 rounded-full border border-border px-3.5 py-1.5 text-xs font-bold text-text-muted transition hover:text-text-primary">
+              إلغاء
             </button>
-          ))}
+          )}
         </div>
-        {onCancel && (
-          <button type="button" onClick={onCancel} className="h-9 shrink-0 rounded-full px-3 text-xs font-bold text-white/60 hover:bg-white/10 hover:text-white">
-            إلغاء
-          </button>
-        )}
-      </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-3">
+        {/* المصادر: بطاقات كبيرة بألوان كلّ خدمة */}
+        <div className="grid grid-cols-3 gap-2" role="tablist">
+          {SOURCES.map((src) => {
+            const on = tab === src.id;
+            return (
+              <button
+                key={src.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => { setTab(src.id); setClipFailed(false); }}
+                className={`flex flex-col items-center gap-1.5 rounded-2xl border px-2 py-3 transition active:scale-[.98] ${
+                  on ? "border-primary bg-primary/[.07] shadow-sm ring-1 ring-primary" : "border-border bg-surface hover:border-primary/40"}`}
+              >
+                <SourceMark kind={src.id} />
+                <span className="text-[13px] font-extrabold leading-none">{src.label}</span>
+                <span className="text-[10.5px] text-text-muted">{src.sub}</span>
+              </button>
+            );
+          })}
+        </div>
+
         {showSearch ? (
           <>
-            <form
-              onSubmit={(e) => { e.preventDefault(); void search(q); }}
-              className="sticky top-0 z-10 -mx-3 mb-3 bg-[#0b0d14] px-3 pb-2"
-            >
-              <div className="flex h-12 items-center gap-2 rounded-2xl border border-white/10 bg-white/[.08] pe-1.5 ps-4 focus-within:border-white/30">
-                <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-white/50" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <form onSubmit={(e) => { e.preventDefault(); void search(q); }} className="sticky top-0 z-10 -mx-4 bg-background px-4 py-1">
+              <div className="flex h-12 items-center gap-2 rounded-full border border-border bg-surface pe-1.5 ps-4 shadow-sm focus-within:border-primary">
+                <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-text-muted" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
                 <input
                   value={q}
                   onChange={(e) => {
@@ -158,48 +194,47 @@ export function VideoPicker({ onPick, onCancel }: { onPick: (url: string) => voi
                   }}
                   enterKeyHint="search"
                   placeholder="ابحث في YouTube أو الصق رابطاً"
-                  className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-white placeholder:text-white/40 focus:outline-none"
+                  className="h-full min-w-0 flex-1 bg-transparent text-[15px] placeholder:text-text-muted focus:outline-none"
                 />
                 <button
                   type="submit"
+                  aria-label="بحث"
                   disabled={!q.trim() || loading}
-                  className="h-9 shrink-0 rounded-xl bg-[#ff0033] px-4 text-[13px] font-extrabold text-white transition disabled:opacity-40"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#FF0033] text-white transition disabled:opacity-35"
                 >
-                  بحث
+                  <svg viewBox="0 0 24 24" className="h-4 w-4 rotate-180" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
                 </button>
               </div>
             </form>
 
             {loading && <ResultSkeleton />}
-            {!loading && searchErr && <p className="py-6 text-center text-sm text-white/60">{searchErr}</p>}
+            {!loading && searchErr && <p className="py-6 text-center text-sm text-text-muted">{searchErr}</p>}
 
             {!loading && !searchErr && results && (
               results.length === 0 ? (
-                <p className="py-6 text-center text-sm text-white/60">لا نتائج — جرّب كلمات أخرى.</p>
+                <p className="py-6 text-center text-sm text-text-muted">لا نتائج — جرّب كلمات أخرى.</p>
               ) : (
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {results.map((r) => (
                     <button
                       key={r.id}
                       type="button"
                       onClick={() => onPick(`https://www.youtube.com/watch?v=${r.id}`)}
-                      className="group flex gap-3 rounded-2xl p-1.5 text-start transition hover:bg-white/[.06] active:scale-[.99] sm:flex-col sm:gap-2"
+                      className="group text-start"
                       title="شغّل للجميع"
                     >
-                      <span className="relative aspect-video w-40 shrink-0 overflow-hidden rounded-xl bg-white/5 sm:w-full">
+                      <span className="relative block aspect-video w-full overflow-hidden rounded-2xl bg-surface shadow-sm">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={r.thumb} alt="" loading="lazy" className="h-full w-full object-cover transition group-hover:scale-[1.03]" />
+                        <img src={r.thumb} alt="" loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
                         {r.duration && (
-                          <span className="absolute bottom-1 end-1 rounded-md bg-black/80 px-1.5 py-0.5 text-[10.5px] font-bold tabular-nums" dir="ltr">{r.duration}</span>
+                          <span className="absolute bottom-2 end-2 rounded-md bg-black/80 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-white" dir="ltr">{r.duration}</span>
                         )}
-                        <span className="absolute inset-0 grid place-items-center bg-black/30 opacity-0 transition group-hover:opacity-100">
-                          <span className="grid h-10 w-10 place-items-center rounded-full bg-white/90 text-[#0b0d14]">▶</span>
+                        <span className="absolute inset-0 grid place-items-center bg-black/0 transition group-hover:bg-black/25 group-active:bg-black/25">
+                          <span className="grid h-12 w-12 scale-90 place-items-center rounded-full bg-white/95 text-[#0b0d14] opacity-0 shadow-lg transition group-hover:scale-100 group-hover:opacity-100">▶</span>
                         </span>
                       </span>
-                      <span className="min-w-0 flex-1 py-0.5">
-                        <span className="line-clamp-2 text-[13.5px] font-bold leading-snug">{r.title}</span>
-                        <span className="mt-1 block truncate text-[11.5px] text-white/50">{r.channel}</span>
-                      </span>
+                      <span className="mt-2 line-clamp-2 block text-[14px] font-bold leading-snug">{r.title}</span>
+                      <span className="mt-0.5 block truncate text-[12px] text-text-muted">{r.channel}</span>
                     </button>
                   ))}
                 </div>
@@ -208,17 +243,20 @@ export function VideoPicker({ onPick, onCancel }: { onPick: (url: string) => voi
 
             {!loading && !results && !searchErr && (
               <>
-                <div className="mb-4 flex flex-wrap gap-1.5">
-                  {SUGGEST.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => { setQ(s); void search(s); }}
-                      className="rounded-full border border-white/10 bg-white/[.06] px-3 py-1.5 text-[12px] font-semibold text-white/80 transition hover:bg-white/[.12]"
-                    >
-                      {s}
-                    </button>
-                  ))}
+                <div>
+                  <div className="mb-2 text-xs font-bold text-text-muted">اقتراحات</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {SUGGEST.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => { setQ(s); void search(s); }}
+                        className="rounded-full border border-border bg-surface px-3 py-1.5 text-[12.5px] font-semibold transition hover:border-primary hover:text-primary"
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <RecentRow recent={recent} onPick={onPick} />
               </>
@@ -246,46 +284,48 @@ function LinkTab({ kind, link, setLink, onPick, pasteAndPlay, clipFailed, recent
 }) {
   const hint =
     kind === "gdrive"
-      ? "شارك الملفّ في Drive بخيار «أيّ شخص لديه الرابط» ثمّ انسخ الرابط."
+      ? "في Drive: مشاركة ← «أيّ شخص لديه الرابط» ← نسخ الرابط."
       : kind === "direct"
         ? "رابط مباشر ينتهي بـ ‎.mp4‎ — قد يكون أبطأ من YouTube حسب الاستضافة."
         : "الصق رابط فيديو YouTube.";
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-2.5 pt-4">
-      <button
-        type="button"
-        onClick={pasteAndPlay}
-        className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-[var(--bz-blue,#2563eb)] text-sm font-extrabold text-white shadow-lg transition active:scale-[.98]"
-      >
-        📋 الصق الرابط وشغّل
-      </button>
-      <div className="flex gap-2">
-        <input
-          id="bz-video-url"
-          value={link}
-          dir="ltr"
-          onChange={(e) => {
-            const v = e.target.value;
-            if (v.length - link.length > 8 && looksLikeLink(v)) { onPick(v.trim()); return; }
-            setLink(v);
-          }}
-          onKeyDown={(e) => e.key === "Enter" && link.trim() && onPick(link.trim())}
-          placeholder={kind === "gdrive" ? "https://drive.google.com/…" : kind === "direct" ? "https://…/video.mp4" : "https://youtube.com/…"}
-          className="h-11 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/10 px-3 text-sm text-white placeholder:text-white/40 focus:border-white/40 focus:outline-none"
-        />
+    <div className="flex flex-col gap-4">
+      <div className="rounded-2xl border border-border bg-surface p-3">
+        <div className="flex gap-2">
+          <input
+            id="bz-video-url"
+            value={link}
+            dir="ltr"
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v.length - link.length > 8 && looksLikeLink(v)) { onPick(v.trim()); return; }
+              setLink(v);
+            }}
+            onKeyDown={(e) => e.key === "Enter" && link.trim() && onPick(link.trim())}
+            placeholder={kind === "gdrive" ? "https://drive.google.com/…" : kind === "direct" ? "https://…/video.mp4" : "https://youtube.com/…"}
+            className="h-12 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-sm placeholder:text-text-muted focus:border-primary focus:outline-none"
+          />
+          <button
+            type="button"
+            disabled={!link.trim()}
+            onClick={() => onPick(link.trim())}
+            className="h-12 shrink-0 rounded-xl bg-primary px-5 text-sm font-extrabold text-white disabled:opacity-40"
+          >
+            تشغيل
+          </button>
+        </div>
         <button
           type="button"
-          disabled={!link.trim()}
-          onClick={() => onPick(link.trim())}
-          className="h-11 shrink-0 rounded-xl bg-white/15 px-4 text-sm font-bold disabled:opacity-40"
+          onClick={pasteAndPlay}
+          className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border text-[13px] font-bold text-text-muted transition hover:border-primary hover:text-primary"
         >
-          تشغيل
+          📋 الصق من الحافظة وشغّل
         </button>
+        <p className="mt-2 text-center text-[11.5px] leading-relaxed text-text-muted">
+          {clipFailed ? "الصق الرابط في الحقل (ضغطة مطوّلة ← لصق) ويبدأ وحده." : hint}
+        </p>
       </div>
-      <p className="text-center text-[11.5px] leading-relaxed text-white/55">
-        {clipFailed ? "الصق الرابط في الحقل (ضغطة مطوّلة ← لصق) ويبدأ وحده." : hint}
-      </p>
-      <div className="pt-3"><RecentRow recent={recent} onPick={onPick} /></div>
+      <RecentRow recent={recent} onPick={onPick} />
     </div>
   );
 }
@@ -294,26 +334,26 @@ function RecentRow({ recent, onPick }: { recent: Recent[]; onPick: (u: string) =
   if (!recent.length) return null;
   return (
     <div>
-      <div className="mb-2 text-xs font-bold text-white/55">شوهدت مؤخّراً</div>
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="mb-2 text-xs font-bold text-text-muted">شوهدت مؤخّراً</div>
+      <div className="flex gap-2.5 overflow-x-auto pb-1">
         {recent.map((r) => (
           <button
             key={r.url}
             type="button"
             onClick={() => onPick(r.url)}
-            className="relative aspect-video w-36 shrink-0 overflow-hidden rounded-xl ring-1 ring-white/10 transition active:scale-95"
+            className="relative aspect-video w-40 shrink-0 overflow-hidden rounded-xl border border-border bg-surface transition active:scale-95"
             title="شغّل للجميع"
           >
             {r.kind === "youtube" && r.id ? (
               <>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`https://i.ytimg.com/vi/${r.id}/mqdefault.jpg`} alt="" className="h-full w-full object-cover" loading="lazy" />
-                <span className="absolute inset-0 grid place-items-center bg-black/25 text-2xl">▶</span>
+                <span className="absolute inset-0 grid place-items-center bg-black/20 text-xl text-white">▶</span>
               </>
             ) : (
-              <span className="flex h-full w-full flex-col items-center justify-center gap-1 bg-white/10 p-2 text-center">
-                <span className="text-2xl">{r.kind === "gdrive" ? "🔗" : "🎬"}</span>
-                <span dir="ltr" className="w-full truncate text-[10px] text-white/70">{shortName(r)}</span>
+              <span className="flex h-full w-full flex-col items-center justify-center gap-1.5 p-2 text-center">
+                <SourceMark kind={r.kind} />
+                <span dir="ltr" className="w-full truncate text-[10px] text-text-muted">{shortName(r)}</span>
               </span>
             )}
           </button>
@@ -325,14 +365,12 @@ function RecentRow({ recent, onPick }: { recent: Recent[]; onPick: (u: string) =
 
 function ResultSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3" aria-label="جارٍ البحث">
-      {Array.from({ length: 4 }).map((_, i) => (
-        <div key={i} className="flex gap-3 p-1.5 sm:flex-col sm:gap-2">
-          <div className="aspect-video w-40 shrink-0 animate-pulse rounded-xl bg-white/[.07] sm:w-full" />
-          <div className="flex-1 space-y-2 py-1">
-            <div className="h-3 w-11/12 animate-pulse rounded bg-white/[.07]" />
-            <div className="h-3 w-2/3 animate-pulse rounded bg-white/[.07]" />
-          </div>
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="جارٍ البحث">
+      {Array.from({ length: 3 }).map((_, i) => (
+        <div key={i}>
+          <div className="aspect-video w-full animate-pulse rounded-2xl bg-surface" />
+          <div className="mt-2 h-3 w-11/12 animate-pulse rounded bg-surface" />
+          <div className="mt-1.5 h-3 w-1/2 animate-pulse rounded bg-surface" />
         </div>
       ))}
     </div>
