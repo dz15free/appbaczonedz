@@ -658,6 +658,17 @@ export function subjectOfLesson(lesson: Lesson): string {
   return TRACK_BY_ID.get(lesson.track)?.subject ?? "";
 }
 
+/**
+ * الجزء داخل مادّة مركّبة: «التاريخ» أو «الجغرافيا» في التاريخ والجغرافيا.
+ * يُعرف من المعرّف (`_HIS_` / `_GEO_`) فلا يتغيّر شيء في البيانات؛
+ * ودروس الأدمن بلا جزء فتُعرض كما هي.
+ */
+export function partOf(lesson: Lesson): string | null {
+  if (lesson.id.includes("_HIS_")) return "التاريخ";
+  if (lesson.id.includes("_GEO_")) return "الجغرافيا";
+  return null;
+}
+
 /** هل يخصّ هذا الدرس هذه الشعبة؟ */
 export function inStream(lesson: Lesson, stream: string): boolean {
   return TRACK_BY_ID.get(lesson.track)?.streams.includes(stream) ?? false;

@@ -9,7 +9,7 @@ import { useAuth } from "@/features/auth/auth-provider";
 import { loginHrefFor } from "@/features/auth/use-require-auth";
 import { AppShell } from "@/components/app-shell";
 import { Icon } from "@/components/ui/icon";
-import { OFFICIAL_STREAMS, STREAMS, subjectsOf, unitsOf, type Lesson, inStream, subjectOfLesson, byPosition } from "@/features/study/curriculum";
+import { OFFICIAL_STREAMS, STREAMS, subjectsOf, unitsOf, type Lesson, inStream, subjectOfLesson, byPosition, partOf } from "@/features/study/curriculum";
 import { listenCustomLessons, mergeLessons, listenHiddenSubjects, isSubjectHidden, listenStreamMeta, isStreamHidden, type CustomLesson } from "@/features/study/curriculum-store";
 
 /* ════════════════════════════════════════════════════════════
@@ -238,8 +238,20 @@ export default function TrackerPage() {
 
               {/* الوحدات — المنهج مبنيّ على وحدات لا دروس مسطّحة */}
               <div className="space-y-3">
-                {units.map(({ unit, lessons }) => (
+                {units.map(({ unit, lessons }, i) => {
+                  /* التاريخ ثمّ برنامجه، ثمّ الجغرافيا ثمّ برنامجها */
+                  const part = partOf(lessons[0]);
+                  const newPart = part && part !== (i > 0 ? partOf(units[i - 1].lessons[0]) : null);
+                  const partLessons = newPart ? units.flatMap((u) => u.lessons).filter((l) => partOf(l) === part) : [];
+                  return (
                   <div key={unit}>
+                    {newPart && (
+                      <div className={`mb-2 flex items-center gap-2 border-b border-border pb-1.5 ${i > 0 ? "mt-5" : ""}`}>
+                        <span className="text-sm font-extrabold">{part}</span>
+                        <span className="text-[10.5px] text-text-muted">{partLessons.length} درساً</span>
+                        <span className="ms-auto font-mono text-[11px] font-bold text-primary">{percentOf(partLessons)}%</span>
+                      </div>
+                    )}
                     <div className="mb-1 flex items-center gap-1.5">
                       <Icon name="layers" size={12} className="text-text-muted" />
                       <span className="text-[11.5px] font-bold text-text-muted">{unit}</span>
@@ -266,7 +278,8 @@ export default function TrackerPage() {
                       })}
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </>
