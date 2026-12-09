@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { sendWebPush, type PushSubscription } from "@/lib/webpush-native";
+import { isFcmReady, sendAppPush } from "@/lib/firebase/fcm";
 
 export const runtime = "nodejs";
 
@@ -16,6 +17,7 @@ export const runtime = "nodejs";
      • لا يمرّر اشتراكاً — يمرّر معرّف المستلم فقط، والخادم يجلبه
      • النصوص محدودة الطول، والرابط داخلي إجبارياً
      • حدّ للمعدّل لكل مُرسِل
+     • والإشعار نفسه يصل تطبيق Android (FCM) إن كان المستلم مسجّلاً فيه
 ════════════════════════════════════════════════════════════ */
 
 const MAX_TITLE = 80;
@@ -68,6 +70,22 @@ async function fetchSubscription(toUid: string, idToken: string): Promise<PushSu
   } catch { return null; }
 }
 
+/** رموز أجهزة المستلم في التطبيق (users/<uid>/fcm)، بصلاحية المُرسِل نفسه */
+async function fetchAppTokens(toUid: string, idToken: string): Promise<string[]> {
+  const dbUrl = process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL;
+  if (!dbUrl) return [];
+  try {
+    const res = await fetch(
+      `${dbUrl}/users/${encodeURIComponent(toUid)}/fcm.json?auth=${encodeURIComponent(idToken)}`
+    );
+    if (!res.ok) return [];
+    const data = (await res.json()) as Record<string, { t?: unknown }> | null;
+    return Object.values(data ?? {})
+      .map((v) => (typeof v?.t === "string" ? v.t : ""))
+      .filter((t) => t.length > 20 && t.length < 4096);
+  } catch { return []; }
+}
+
 function safeLink(raw: unknown): string {
   const s = typeof raw === "string" ? raw : "";
   if (!s.startsWith("/") || s.startsWith("//")) return "/notifications";
@@ -79,8 +97,9 @@ export async function POST(req: NextRequest) {
   const vapidPrivate = process.env.VAPID_PRIVATE_KEY;
   const vapidEmail = process.env.VAPID_EMAIL || "mailto:admin@baczonedz.com";
 
-  if (!vapidPublic || !vapidPrivate) {
-    return Response.json({ ok: false, error: "VAPID keys not configured" });
+  const webReady = Boolean(vapidPublic && vapidPrivate);
+  if (!webReady && !isFcmReady()) {
+    return Response.json({ ok: false, error: "push not configured" });
   }
 
   let body: { idToken?: string; toUid?: string; title?: string; body?: string; link?: string };
@@ -96,8 +115,12 @@ export async function POST(req: NextRequest) {
     return Response.json({ ok: false, error: "rate limited" }, { status: 429 });
   }
 
-  const subscription = await fetchSubscription(toUid, idToken);
-  if (!subscription?.endpoint || !subscription?.keys?.p256dh) {
+  const [subscription, appTokens] = await Promise.all([
+    webReady ? fetchSubscription(toUid, idToken) : Promise.resolve(null),
+    isFcmReady() ? fetchAppTokens(toUid, idToken) : Promise.resolve([]),
+  ]);
+  const hasWeb = Boolean(subscription?.endpoint && subscription?.keys?.p256dh);
+  if (!hasWeb && !appTokens.length) {
     return Response.json({ ok: false, error: "no subscription" });
   }
 
@@ -107,14 +130,24 @@ export async function POST(req: NextRequest) {
     link: safeLink(body.link),
   };
 
-  try {
-    await sendWebPush(subscription, payload, vapidPublic, vapidPrivate, vapidEmail);
-    return Response.json({ ok: true });
-  } catch (err) {
-    const e = err as { statusCode?: number; message?: string };
-    // 410 = اشتراك منتهٍ (المستخدم أزال الإذن). صاحبه وحده يملك حذفه.
-    if (e?.statusCode === 410) return Response.json({ ok: false, gone: true });
-    console.error("[BacZone push]", e?.message);
-    return Response.json({ ok: false });
-  }
+  const [web, app] = await Promise.all([
+    (async () => {
+      if (!hasWeb) return { ok: false, gone: false };
+      try {
+        await sendWebPush(subscription!, payload, vapidPublic!, vapidPrivate!, vapidEmail);
+        return { ok: true, gone: false };
+      } catch (err) {
+        const e = err as { statusCode?: number; message?: string };
+        // 410 = اشتراك منتهٍ (المستخدم أزال الإذن). صاحبه وحده يملك حذفه.
+        if (e?.statusCode !== 410) console.error("[BacZone push]", e?.message);
+        return { ok: false, gone: e?.statusCode === 410 };
+      }
+    })(),
+    sendAppPush(appTokens, payload).catch((err) => {
+      console.error("[BacZone fcm]", String(err));
+      return 0;
+    }),
+  ]);
+
+  return Response.json({ ok: web.ok || app > 0, app, ...(web.gone ? { gone: true } : {}) });
 }

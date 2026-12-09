@@ -38,6 +38,13 @@ function signingKey(): Promise<CryptoKey> {
   return keyPromise;
 }
 
+/** يوقّع JWT بمفتاح حساب الخدمة (RS256). يستعمله أيضاً إرسال FCM (fcm.ts). */
+export async function signServiceJwt(payload: Record<string, unknown>): Promise<string> {
+  const data = `${b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }))}.${b64url(JSON.stringify(payload))}`;
+  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", await signingKey(), new TextEncoder().encode(data));
+  return `${data}.${b64url(sig)}`;
+}
+
 /** رمز صالح ساعة واحدة (أقصى ما يسمح به Firebase) لهذا المستخدم وحده */
 export async function createCustomToken(uid: string): Promise<string> {
   const email = String(process.env.FIREBASE_SA_CLIENT_EMAIL || "");
