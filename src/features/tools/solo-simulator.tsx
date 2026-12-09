@@ -29,6 +29,7 @@ import {
   primeAudio,
   useExamGuard,
 } from "@/features/rooms/exam-sim/exam-guard";
+import { archiveExams } from "@/features/rooms/exam-sim/bac-archive";
 import { isFullscreen, toggleFullscreen, onFullscreenChange } from "@/lib/fullscreen";
 
 type Phase = "setup" | "lobby" | "running" | "done";
@@ -97,7 +98,21 @@ export function SoloSimulator() {
   const spec = useMemo(() => specialty(specKey), [specKey]);
   const subjects = useMemo(() => subjectsOf(specKey), [specKey]);
   const subject = subjects[subjectIdx] ?? getInitialSubject(specKey);
-  const pool = useMemo(() => examPool(subject), [subject]);
+  /* حوليات البكالوريا الرسمية من أرشيفنا — بعد الموضوع الأساسي وقبل
+     مواضيع التدريب، كما في محاكاة الغرفة. تُحمَّل عند اختيار المادّة. */
+  const [archive, setArchive] = useState<SimExam[]>([]);
+  useEffect(() => {
+    setArchive([]);
+    if (!subject) return;
+    let live = true;
+    archiveExams(specKey, subject.name).then((a) => { if (live) setArchive(a); }).catch(() => {});
+    return () => { live = false; };
+  }, [specKey, subject]);
+  const pool = useMemo(() => {
+    const base = examPool(subject);
+    const main = base.filter((e) => e.source === "main");
+    return [...main, ...archive, ...base.filter((e) => e.source !== "main")];
+  }, [subject, archive]);
   const selectedExam = customExam ?? pool[examIdx] ?? pool[0];
   const examMinutes = selectedExam?.duration ?? subject?.duration ?? 120;
   const setupProgress = phase === "setup" ? setupStep : 4;
