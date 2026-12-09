@@ -163,7 +163,7 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
                       aria-pressed={selected}
                       className={`relative flex min-h-[78px] items-center gap-3 rounded-2xl border p-3 text-right transition active:scale-[.98] min-[420px]:block min-[420px]:text-center ${
                         selected
-                          ? "border-primary bg-primary/10 text-primary shadow-sm"
+                          ? "border-primary bg-primary/10 text-primary shadow-sm dark:bg-primary/25 dark:text-white"
                           : "border-border bg-background text-text-primary hover:border-primary/40 hover:bg-primary/5"
                       }`}
                     >
@@ -172,7 +172,7 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
                       </span>
                       <span className="min-w-0 flex-1 min-[420px]:mt-2">
                         <span className="block text-sm font-extrabold">{t.label}</span>
-                        <span className={`mt-0.5 block text-[10px] leading-tight ${selected ? "text-primary/80" : "text-text-muted"}`}>{t.description}</span>
+                        <span className={`mt-0.5 block text-[10px] leading-tight ${selected ? "text-primary/80 dark:text-white/75" : "text-text-muted"}`}>{t.description}</span>
                       </span>
                       {selected && (
                         <span className="absolute right-2 top-2 grid h-5 w-5 place-items-center rounded-full bg-primary text-white min-[420px]:right-2">

@@ -726,6 +726,18 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
 }
 @keyframes bz7-spin { to { transform: rotate(360deg); } }
 
+.bz-vc[data-state="opening"] .bz-vc-mic {
+  background: var(--bz-blue);
+  color: #fff;
+  opacity: .9;
+}
+.bz-vc[data-state="opening"] .bz-vc-ring {
+  opacity: 1;
+  inset: -4px;
+  border: 2px dashed rgb(var(--bz-primary) / .7);
+  animation: bz7-spin 1.1s linear infinite;
+}
+
 .bz-vc[data-state="error"] .bz-vc-mic { color: var(--bz-red); }
 
 .bz-vc-status {

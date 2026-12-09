@@ -322,15 +322,20 @@ export function RoomVoiceBar({
   /* «متوقّف» بالأحمر فقط حين يوجد عطلٌ مُعلَن فعلاً. قبل `ready` (الغرفة
      تُحمَّل) وبين محاولات إعادة الاتصال، الحالة «جارٍ الاتصال» — لا
      إنذار كاذب لثانية يُربك التلميذ عند كل دخول. */
-  const state: "connecting" | "error" | "live" | "ready" | "listen" =
+  /* «opening»: بين الضغطة وفتح الميكروفون فعلاً قد تمرّ ثوانٍ (إذن النظام،
+     التفاوض، تجديد جلسة منتهية). بلا علامة يظنّ التلميذ أنّ الزرّ معطوب
+     فيضغط ثانيةً — لقطة من هاتف حقيقي: 8 ثوانٍ بلا أيّ أثر. */
+  const state: "connecting" | "error" | "live" | "ready" | "listen" | "opening" =
     connecting || !ready || (!listening && !notice) ? "connecting"
       : !listening ? "error"
+        : micBusy && !micOn ? "opening"
         : micOn ? "live"
           : canTalk ? "ready"
             : "listen";
 
   const label = {
     connecting: { t: "جارٍ الاتصال", s: "بخادم الصوت…" },
+    opening: { t: "جارٍ فتح الميكروفون", s: "لحظة…" },
     error: { t: "الصوت متوقّف", s: "اضغط للتفاصيل" },
     live: { t: "يسمعونك الآن", s: speaking[user?.uid ?? ""] ? "صوتك يصل" : "تكلّم براحتك" },
     ready: isOwner ? { t: "افتح ميكروفونك", s: "ليسمعك الصفّ" } : { t: "لك الكلمة", s: "اضغط لتتكلّم" },
