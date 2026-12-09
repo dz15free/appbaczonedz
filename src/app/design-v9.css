@@ -1255,6 +1255,10 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
    المشاهدة الجماعية حين يُدار الهاتف. */
 @media (max-height: 560px) and (orientation: landscape) {
   .bz-room[data-cinema] .bz-room-body { position: relative; }
+  /* الفيديو يملأ الشاشة: الرأس وصفّ «تغيير الفيديو» يعودان حين يُعاد
+     الهاتف عمودياً؛ شريط الميكروفون والأدوات يبقى في الأسفل. */
+  .bz-room[data-cinema] .bz-topbar,
+  .bz-room[data-cinema] .bz-video-edit { display: none !important; }
   .bz-room[data-cinema] .bz-room-body > aside,
   .bz-room[data-cinema] .bz-phone-chat {
     position: absolute;
@@ -1277,5 +1281,20 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
   .bz-room[data-cinema] .bz-phone-chat .bg-surface,
   .bz-room[data-cinema] .bz-phone-chat .bg-background {
     background-color: transparent !important;
+  }
+}
+
+/* ── رأس الغرفة على الهاتف: الاسم لا يُقصّ إلى «فيديو مع z…» ──
+   الأزرار تأخذ أغلب العرض، فتُخفى شارة الحرف الأوّل (الاسم نفسه يكفي)،
+   ويلتفّ الاسم على سطرين بخطّ أصغر بدل أن يُقطع بعد كلمتين. */
+@media (max-width: 639px) {
+  .bz-room .bz-room-mark { display: none; }
+  .bz-room .bz-room-title {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    font-size: 13px;
+    line-height: 1.25;
   }
 }

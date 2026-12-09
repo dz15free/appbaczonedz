@@ -769,7 +769,8 @@ export default function RoomPage() {
             <span className="bz-room-title truncate">
               {room?.name ?? "..."}
             </span>
-            {room?.type === "private" && (
+            {/* المالك يرى زرّ القفل في الشريط نفسه، فلا شارة ثانية تزاحم الاسم */}
+            {room?.type === "private" && !canToggleVisibility && (
               <span
                 className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[var(--bz-canvas)] px-1.5 text-[9.5px] font-bold text-[var(--bz-ink-2)]"
                 title="غرفة خاصّة: لا تظهر في القوائم ولا في البحث، ويُدخَل إليها بالرابط"
