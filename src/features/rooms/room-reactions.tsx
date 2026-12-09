@@ -117,7 +117,7 @@ export function ReactionButton({ roomId, uid }: { roomId: string; uid?: string }
         😊
       </button>
       {open && (
-        <div className="absolute bottom-11 end-0 z-50 flex gap-1 rounded-2xl border border-border bg-surface p-1.5 shadow-xl">
+        <div className="absolute bottom-11 left-1/2 z-50 flex -translate-x-1/2 gap-1 rounded-2xl border border-border bg-surface p-1.5 shadow-xl">
           {REACTIONS.map((r) => (
             <button
               key={r.e}
