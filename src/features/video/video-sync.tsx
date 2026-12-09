@@ -361,11 +361,13 @@ export function VideoSync({ roomId, isOwner }: { roomId: string; isOwner: boolea
     if (src === "youtube") {
       const id = extractYouTubeId(url);
       if (!id) { toast.error("رابط YouTube غير صالح"); return; }
-      rememberVideo(id);
+      rememberVideo(url, "youtube", id);
       set(ref(rtdb, statePath), { sourceType: "youtube", videoId: id, isPlaying: true, currentTime: 0, updatedAt: Date.now() });
     } else if (src === "gdrive") {
+      rememberVideo(url, "gdrive");
       set(ref(rtdb, statePath), { sourceType: "gdrive", videoUrl: gdriveEmbed(url), isPlaying: true, currentTime: 0, updatedAt: Date.now() });
     } else {
+      rememberVideo(url, "direct");
       set(ref(rtdb, statePath), { sourceType: "direct", videoUrl: url, isPlaying: true, currentTime: 0, updatedAt: Date.now() });
     }
   }

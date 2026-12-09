@@ -120,8 +120,6 @@ export interface RoomControlBarProps {
   onPickTool: (t: RoomTool) => void;
   /** شريط الصوت نفسه — يُدمَج هنا فلا يبقى شريطاً ثانياً أسفل الشاشة */
   voiceSlot: React.ReactNode;
-  /** زرّ التفاعلات السريعة بجانب الصوت (على الحاسوب؛ الهاتف يضعه في شريط الدردشة) */
-  reactSlot?: React.ReactNode;
   /* الصفّ والتواصل */
   memberCount: number;
   handsCount: number;
@@ -388,7 +386,6 @@ export function RoomControlBar(p: RoomControlBarProps) {
             وحدها لا تحمي من فيض الحاوية كلّها، والقياس أعلاه هو ما
             يمنع الفيض من أصله. */}
         <div className="shrink-0">{p.voiceSlot}</div>
-        {p.reactSlot && <div className="flex shrink-0 items-center">{p.reactSlot}</div>}
         <span className="bz-dock-sep" aria-hidden="true" />
 
         {/* 🐛 كان `overflow-hidden` هنا يقصّ **شارة العدد** على زرّ

@@ -1,6 +1,5 @@
 "use client";
 
-import { ReactionLayer, ReactionButton } from "@/features/rooms/room-reactions";
 import { StageFaces } from "@/features/rooms/stage-faces";
 import { bzPrompt } from "@/components/ui/confirm";
 import { toast } from "@/components/ui/toast";
@@ -1073,7 +1072,6 @@ export default function RoomPage() {
           {/* منطقة المحتوى — في الشاشة الكاملة بالهاتف تأخذ الجزء العلوي فقط */}
           <div className="relative flex flex-1 flex-col overflow-hidden">
             {/* التفاعلات السريعة تطفو هنا فوق السبورة أو الفيديو للجميع */}
-            {!exam && <ReactionLayer roomId={roomId} myUid={user?.uid} />}
             {/* شريط يشرح الحالة غير الافتراضية.
                 الحالة تُغيّر ما يراه التلميذ، فلا يجوز أن تتغيّر الشاشة
                 تحته دون تفسير — وإلّا بدت الغرفة معطوبة. */}
@@ -1243,7 +1241,6 @@ export default function RoomPage() {
                 )}
               </button>
               <span className="flex-1" />
-              {!exam && <ReactionButton roomId={roomId} uid={user?.uid} />}
               <StageFaces
                 roomId={roomId}
                 members={members}
@@ -1329,7 +1326,6 @@ export default function RoomPage() {
               embedded
             />
           }
-          reactSlot={hasSideDock && !exam ? <ReactionButton roomId={roomId} uid={user?.uid} /> : undefined}
           memberCount={members.length}
           handsCount={handsQueue.length}
           myHand={myHand}

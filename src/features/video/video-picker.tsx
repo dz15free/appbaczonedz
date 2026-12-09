@@ -8,8 +8,8 @@
    نفسه هو المنتقي —
    • «الصق وشغّل»: يقرأ الحافظة ويشغّل في ضغطة (إن سمح المتصفّح).
    • لصق رابط صالح في الحقل يشغّله فوراً، بلا زرّ.
-   • «شوهدت مؤخّراً»: صور مصغّرة لآخر فيديوهات YouTube شُغّلت من هذا
-     الجهاز، ضغطة واحدة تعيد تشغيلها (محفوظة في الجهاز وحده).
+   • «شوهدت مؤخّراً»: آخر الفيديوهات التي شُغّلت من هذا الجهاز — YouTube
+     بصورته، وDrive وMP4 ببطاقة — ضغطة واحدة تعيد تشغيلها (في الجهاز وحده).
    ════════════════════════════════════════════════════════════════ */
 
 import { useEffect, useState } from "react";
@@ -17,14 +17,32 @@ import { useEffect, useState } from "react";
 const KEY = "bz-recent-videos";
 const MAX = 8;
 
-type Recent = { id: string; t: number };
+type Kind = "youtube" | "gdrive" | "direct";
+/** `id` لـYouTube (للصورة المصغّرة)، و`url` للرابط الذي يُعاد تشغيله. */
+type Recent = { url: string; kind: Kind; id?: string; t: number };
 
-export function rememberVideo(id: string) {
+function readRecent(): Recent[] {
   try {
-    const list: Recent[] = JSON.parse(localStorage.getItem(KEY) || "[]");
-    const next = [{ id, t: Date.now() }, ...list.filter((r) => r.id !== id)].slice(0, MAX);
+    const raw = JSON.parse(localStorage.getItem(KEY) || "[]") as Partial<Recent>[];
+    return raw
+      .map((r) => (r.url ? r : r.id ? { ...r, kind: "youtube" as const, url: `https://www.youtube.com/watch?v=${r.id}` } : null))
+      .filter(Boolean) as Recent[];
+  } catch { return []; }
+}
+
+export function rememberVideo(url: string, kind: Kind, id?: string) {
+  try {
+    const next = [{ url, kind, id, t: Date.now() }, ...readRecent().filter((r) => r.url !== url && (!id || r.id !== id))].slice(0, MAX);
     localStorage.setItem(KEY, JSON.stringify(next));
   } catch {}
+}
+
+function shortName(r: Recent) {
+  try {
+    const u = new URL(r.url);
+    const file = decodeURIComponent(u.pathname.split("/").pop() || "");
+    return r.kind === "gdrive" ? "فيديو Drive" : file || u.hostname;
+  } catch { return r.url; }
 }
 
 const looksLikeLink = (s: string) => /^(https?:\/\/|www\.|youtu)/i.test(s.trim());
@@ -35,7 +53,7 @@ export function VideoPicker({ onPick, onCancel }: { onPick: (url: string) => voi
   const [clipFailed, setClipFailed] = useState(false);
 
   useEffect(() => {
-    try { setRecent(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch {}
+    setRecent(readRecent());
   }, []);
 
   async function pasteAndPlay() {
@@ -52,7 +70,12 @@ export function VideoPicker({ onPick, onCancel }: { onPick: (url: string) => voi
     <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 overflow-y-auto bg-black p-4 text-white">
       <div className="text-center">
         <div className="text-base font-extrabold">ماذا ستشاهدون معاً؟</div>
-        <div className="mt-1 text-xs text-white/60">رابط YouTube أو Google Drive أو MP4 — يبدأ عند الجميع في اللحظة نفسها</div>
+        <div className="mt-2 flex flex-wrap justify-center gap-1.5 text-[11px] font-bold">
+          <span className="rounded-full bg-white/10 px-2.5 py-1">▶ YouTube</span>
+          <span className="rounded-full bg-white/10 px-2.5 py-1">🔗 Google Drive</span>
+          <span className="rounded-full bg-white/10 px-2.5 py-1">🎬 رابط MP4</span>
+        </div>
+        <div className="mt-1.5 text-xs text-white/60">يبدأ عند الجميع في اللحظة نفسها</div>
       </div>
 
       <div className="flex w-full max-w-md flex-col gap-2">
@@ -75,7 +98,7 @@ export function VideoPicker({ onPick, onCancel }: { onPick: (url: string) => voi
               if (v.length - url.length > 8 && looksLikeLink(v)) onPick(v.trim());
             }}
             onKeyDown={(e) => e.key === "Enter" && url.trim() && onPick(url.trim())}
-            placeholder="https://youtube.com/…"
+            placeholder="رابط YouTube أو Drive أو MP4"
             className="h-11 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/10 px-3 text-sm text-white placeholder:text-white/40 focus:border-white/40 focus:outline-none"
           />
           <button
@@ -111,15 +134,24 @@ export function VideoPicker({ onPick, onCancel }: { onPick: (url: string) => voi
           <div className="flex gap-2 overflow-x-auto pb-1">
             {recent.map((r) => (
               <button
-                key={r.id}
+                key={r.url}
                 type="button"
-                onClick={() => onPick(`https://www.youtube.com/watch?v=${r.id}`)}
+                onClick={() => onPick(r.url)}
                 className="relative aspect-video w-36 shrink-0 overflow-hidden rounded-xl ring-1 ring-white/10 transition active:scale-95"
                 title="شغّل للجميع"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`https://i.ytimg.com/vi/${r.id}/mqdefault.jpg`} alt="" className="h-full w-full object-cover" loading="lazy" />
-                <span className="absolute inset-0 grid place-items-center bg-black/25 text-2xl">▶</span>
+                {r.kind === "youtube" && r.id ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`https://i.ytimg.com/vi/${r.id}/mqdefault.jpg`} alt="" className="h-full w-full object-cover" loading="lazy" />
+                    <span className="absolute inset-0 grid place-items-center bg-black/25 text-2xl">▶</span>
+                  </>
+                ) : (
+                  <span className="flex h-full w-full flex-col items-center justify-center gap-1 bg-white/10 p-2 text-center">
+                    <span className="text-2xl">{r.kind === "gdrive" ? "🔗" : "🎬"}</span>
+                    <span dir="ltr" className="w-full truncate text-[10px] text-white/70">{shortName(r)}</span>
+                  </span>
+                )}
               </button>
             ))}
           </div>

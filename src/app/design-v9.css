@@ -1238,15 +1238,6 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
   .bz-face[data-talking], .bz-rail-chip[data-talking] { animation: none; }
 }
 
-/* ── التفاعلات السريعة تصعد فوق المسرح وتتلاشى (room-reactions.tsx) ── */
-@keyframes bz-react-rise {
-  0%   { transform: translateY(0) scale(.6); opacity: 0; }
-  12%  { transform: translateY(-12px) scale(1.1); opacity: 1; }
-  80%  { opacity: 1; }
-  100% { transform: translateY(-190px) scale(1); opacity: 0; }
-}
-.bz-react-float { animation: bz-react-rise 2.5s ease-out forwards; }
-@media (prefers-reduced-motion: reduce) { .bz-react-float { animation-duration: 1.2s; } }
 
 /* ── الهاتف أفقياً: المسرح يملأ الشاشة والدردشة تطفو فوقه ──
    لكلّ الأدوات (الفيديو والسبورة خاصّة) عدا المحاكاة.
