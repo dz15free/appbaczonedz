@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faChevronLeft, faShuffle, faLink, faListUl, faGraduationCap,
@@ -14,6 +14,7 @@ import {
 } from "@/features/rooms/exam-sim/exam-data";
 import { startExam, type ExamGuardOpts } from "@/features/rooms/exam-sim/exam-session";
 import { primeAudio } from "@/features/rooms/exam-sim/exam-guard";
+import { archiveExams } from "@/features/rooms/exam-sim/bac-archive";
 
 /* ════════════════════════════════════════════════════════════
    إعداد المحاكاة — للأستاذ
@@ -50,7 +51,22 @@ export function ExamSetupSheet({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
-  const pool = useMemo(() => examPool(subject), [subject]);
+  /* حوليات البكالوريا الرسمية (2008–2025) من أرشيفنا: تُضاف بعد الموضوع
+     الأساسي وقبل المواضيع الإضافية، وتدخل في السحب العشوائي أيضاً. */
+  const [archive, setArchive] = useState<SimExam[]>([]);
+  useEffect(() => {
+    setArchive([]);
+    if (!subject || !specKey) return;
+    let live = true;
+    archiveExams(specKey, subject.name).then((a) => { if (live) setArchive(a); }).catch(() => {});
+    return () => { live = false; };
+  }, [specKey, subject]);
+
+  const pool = useMemo(() => {
+    const base = examPool(subject);
+    const main = base.filter((e) => e.source === "main");
+    return [...main, ...archive, ...base.filter((e) => e.source !== "main")];
+  }, [subject, archive]);
 
   function reset() {
     setStep("spec"); setSpecKey(""); setSubject(null); setExam(null);
@@ -238,8 +254,13 @@ export function ExamSetupSheet({
         {step === "list" && (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {pool.map((e, i) => (
+              <div key={`${e.label}-${i}`} className="contents">
+              {(i === 0 || pool[i - 1].source !== e.source) && (
+                <p className="col-span-full mt-1 text-[12px] font-extrabold text-text-muted">
+                  {e.source === "main" ? "موضوع هذه السنة" : e.source === "bac" ? "حوليات البكالوريا الرسمية" : `مواضيع ${SOURCE_LABEL[e.source ?? ""] ?? "إضافية"} للتدريب`}
+                </p>
+              )}
               <button
-                key={`${e.label}-${i}`}
                 onClick={() => pickExam(e)}
                 className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-3.5 text-right transition hover:border-primary hover:bg-primary/5 active:scale-[0.99]"
               >
@@ -250,7 +271,11 @@ export function ExamSetupSheet({
                   <FontAwesomeIcon icon={faChevronLeft} className="h-3 w-3 text-text-muted" />
                 </span>
                 <span className="text-[13px] font-extrabold leading-snug text-text-primary">{e.label}</span>
+                {e.solutionUrl && e.solutionUrl !== e.examUrl && (
+                  <span className="text-[11px] font-bold text-text-muted">الحلّ متوفّر</span>
+                )}
               </button>
+              </div>
             ))}
           </div>
         )}

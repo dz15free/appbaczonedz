@@ -166,6 +166,12 @@ export function useTimerLabel(roomId: string): string | null {
 export function RoomTimerDisplay({ roomId, isOwner, hidden = false }: { roomId: string; isOwner: boolean; hidden?: boolean }) {
   const { timer, remaining } = useTimerState(roomId);
   const [portalEl, setPortalEl] = useState<HTMLElement | null>(null);
+  /* على الهاتف كان المؤقّت (٣٠٠×١٥٠) يغطّي رأس المسرح: عنوان الملاحظات،
+     وحقل رابط الفيديو. يبدأ هناك حبّةً صغيرة في الزاوية تتّسع بلمسة. */
+  const [mini, setMini] = useState(false);
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 768) setMini(true);
+  }, []);
 
   // حاوية العرض: مسرح الغرفة (ليظهر داخل الشاشة الكاملة) وإلا body
   useEffect(() => {
@@ -188,8 +194,24 @@ export function RoomTimerDisplay({ roomId, isOwner, hidden = false }: { roomId: 
   async function resume() { if (timer) await setRoomTimer(roomId, { ...timer, active: true, startedAt: Date.now() }); }
   async function reset() { await setRoomTimer(roomId, null); }
 
+  if (mini) {
+    return createPortal(
+      <button
+        type="button"
+        onClick={() => setMini(false)}
+        aria-label="مؤقّت الدرس — اضغط للتفاصيل"
+        className={`pointer-events-auto fixed end-3 top-[4.5rem] z-[10050] flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-bold tabular-nums text-white shadow-lg backdrop-blur-md ${
+          done ? "border-secondary bg-secondary/80" : danger ? "border-danger bg-danger/85" : "border-white/10 bg-black/70"}`}
+      >
+        <span aria-hidden="true">⏱</span>
+        {done ? "انتهى" : fmt(remaining)}
+      </button>,
+      portalEl
+    );
+  }
+
   return createPortal(
-    <div className={`pointer-events-auto fixed left-1/2 top-16 z-[10050] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-3 rounded-2xl border px-3 py-2 shadow-xl backdrop-blur-md sm:top-20 ${
+    <div onClick={(e) => { if (e.target === e.currentTarget && typeof window !== "undefined" && window.innerWidth < 768) setMini(true); }} className={`pointer-events-auto fixed left-1/2 top-16 z-[10050] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-3 rounded-2xl border px-3 py-2 shadow-xl backdrop-blur-md sm:top-20 ${
       done ? "border-secondary bg-secondary/20" : danger ? "border-danger bg-danger/15" : "border-white/10 bg-black/70"}`}>
       <svg width="56" height="56" viewBox="0 0 64 64" className="shrink-0">
         <circle cx="32" cy="32" r={R} fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="5" />
@@ -200,7 +222,7 @@ export function RoomTimerDisplay({ roomId, isOwner, hidden = false }: { roomId: 
       </svg>
       <div className="min-w-0">
         {timer.label && <p className="truncate text-xs font-semibold text-white/90 max-w-[120px]">{timer.label}</p>}
-        <p className={`text-[11px] font-bold ${done ? "text-secondary" : "text-white/60"}`}>
+        <p onClick={() => { if (typeof window !== "undefined" && window.innerWidth < 768) setMini(true); }} className={`text-[11px] font-bold ${done ? "text-secondary" : "text-white/60"}`}>
           {done ? "انتهى الوقت!" : danger ? "الوقت ينفد!" : "مؤقّت الدرس"}
         </p>
         {isOwner && (

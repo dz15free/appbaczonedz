@@ -1,5 +1,6 @@
 "use client";
 
+import { bzConfirm } from "@/components/ui/confirm";
 import { toast, errorText } from "@/components/ui/toast";
 import { useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -382,7 +383,7 @@ function FileListPane({
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      if (confirm("حذف الملف؟")) deleteRoomFile(roomId, f);
+                      void bzConfirm({ title: "حذف الملف؟", confirmLabel: "حذف", danger: true }).then((ok) => { if (ok) deleteRoomFile(roomId, f); });
                     }}
                     aria-label="حذف"
                     className="hidden h-7 w-7 place-items-center rounded text-text-muted hover:bg-danger/10 hover:text-danger group-hover:grid"

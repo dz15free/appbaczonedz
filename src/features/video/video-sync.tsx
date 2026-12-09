@@ -53,6 +53,9 @@ import { DEFAULT_LOGO } from "@/lib/brand-assets";
 
 export function VideoSync({ roomId, isOwner }: { roomId: string; isOwner: boolean }) {
   const [urlInput, setUrlInput] = useState("");
+  /* بعد تشغيل فيديو يُطوى حقل الرابط إلى سطر واحد: على الهاتف كان الحقل
+     والزرّ والنصيحة يأخذون المسرح كلّه فلا يظهر من الفيديو إلّا أزراره. */
+  const [editingUrl, setEditingUrl] = useState(false);
   const [state, setState] = useState<VideoState | null>(null);
   const [needsTap, setNeedsTap] = useState(false);
   const [buffering, setBuffering] = useState(false);
@@ -376,7 +379,28 @@ export function VideoSync({ roomId, isOwner }: { roomId: string; isOwner: boolea
 
   return (
     <div className="flex h-full flex-col">
-      {isOwner && (
+      {isOwner && hasVideo && !editingUrl && (
+        <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
+          <button
+            type="button"
+            onClick={() => setEditingUrl(true)}
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-md border border-border px-3 py-2 text-start text-sm font-semibold text-text-muted hover:bg-primary/10 hover:text-primary"
+          >
+            <span className="truncate">تغيير الفيديو</span>
+          </button>
+          <button
+            onClick={toggleMuteForAll}
+            title={state?.muted ? "تفعيل الصوت للجميع" : "كتم الصوت للجميع"}
+            className={`flex shrink-0 items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-sm font-semibold transition ${
+              state?.muted ? "border-danger/40 bg-danger/10 text-danger" : "border-border text-text-muted hover:bg-primary/10 hover:text-primary"
+            }`}
+          >
+            <FontAwesomeIcon icon={state?.muted ? faVolumeXmark : faVolumeHigh} className="h-4 w-4" />
+            <span>{state?.muted ? "مكتوم" : "كتم للكل"}</span>
+          </button>
+        </div>
+      )}
+      {isOwner && (!hasVideo || editingUrl) && (
         <div className="border-b border-border p-3">
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
@@ -386,7 +410,10 @@ export function VideoSync({ roomId, isOwner }: { roomId: string; isOwner: boolea
               placeholder="YouTube / Google Drive / رابط MP4 مباشر..."
               className="flex-1"
             />
-            <Button onClick={loadNewVideo} disabled={!urlInput.trim()}>تشغيل للجميع</Button>
+            <Button onClick={() => { loadNewVideo(); setEditingUrl(false); }} disabled={!urlInput.trim()}>تشغيل للجميع</Button>
+            {hasVideo && (
+              <Button variant="ghost" onClick={() => setEditingUrl(false)}>إلغاء</Button>
+            )}
             {hasVideo && (
               <button
                 onClick={toggleMuteForAll}
@@ -400,9 +427,9 @@ export function VideoSync({ roomId, isOwner }: { roomId: string; isOwner: boolea
               </button>
             )}
           </div>
-          <p className="mt-1.5 text-[11px] text-text-muted">
+          {!hasVideo && <p className="mt-1.5 text-[11px] text-text-muted">
             💡 للأداء الأفضل استخدم <span className="font-bold">YouTube</span>. روابط MP4 المباشرة قد تكون بطيئة حسب سرعة الاستضافة.
-          </p>
+          </p>}
         </div>
       )}
 

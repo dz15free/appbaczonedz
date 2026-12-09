@@ -1,5 +1,6 @@
 "use client";
 
+import { bzConfirm } from "@/components/ui/confirm";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { useRouter } from "next/navigation";
@@ -91,7 +92,7 @@ export function UpcomingSessions() {
               <div className="flex shrink-0 items-center gap-1.5">
                 {isMine && (
                   <button
-                    onClick={() => { if (confirm("حذف هذه الجلسة المجدولة؟")) deleteScheduledSession(s.id); }}
+                    onClick={async () => { if (await bzConfirm({ title: "حذف هذه الجلسة المجدولة؟", confirmLabel: "حذف", danger: true })) deleteScheduledSession(s.id); }}
                     aria-label="حذف"
                     className="grid h-9 w-9 place-items-center rounded-md text-text-muted hover:bg-danger/10 hover:text-danger"
                   >

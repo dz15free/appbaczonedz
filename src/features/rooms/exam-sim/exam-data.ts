@@ -366,6 +366,7 @@ export function examPool(sub: SimSubject | null | undefined): SimExam[] {
 
 export const SOURCE_LABEL: Record<string, string> = {
   main: "أساسي",
+  bac: "رسمي",
   nafi: "نافع",
   tamayoz: "تميز",
   fergani: "فرقاني",

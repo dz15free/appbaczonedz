@@ -1,5 +1,6 @@
 "use client";
 
+import { bzPrompt } from "@/components/ui/confirm";
 import { toast } from "@/components/ui/toast";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -621,9 +622,15 @@ export function RoomNotes({
     sync();
   }
 
-  function insertLink() {
-    const url = prompt("رابط:");
+  async function insertLink() {
+    // النافذة تأخذ التركيز، فنحفظ التحديد ونعيده قبل إنشاء الرابط
+    rememberRange();
+    const range = savedRange.current;
+    const url = await bzPrompt({ title: "إضافة رابط", placeholder: "https://…", confirmLabel: "إضافة" });
+    savedRange.current = null;
     if (!url) return;
+    edRef.current?.focus();
+    if (range) { const sel = window.getSelection(); sel?.removeAllRanges(); sel?.addRange(range); }
     cmd("createLink", url);
   }
 

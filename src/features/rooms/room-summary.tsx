@@ -1,5 +1,6 @@
 "use client";
 
+import { bzConfirm } from "@/components/ui/confirm";
 import { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -171,7 +172,7 @@ export function TeacherSummarySheet({
                     {new Date(s.at).toLocaleString("ar-DZ")}
                   </span>
                   <button
-                    onClick={() => { if (confirm("حذف هذا الملخّص؟")) deleteSummary(roomId, s.id); }}
+                    onClick={async () => { if (await bzConfirm({ title: "حذف هذا الملخّص؟", confirmLabel: "حذف", danger: true })) deleteSummary(roomId, s.id); }}
                     aria-label="حذف"
                     className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-text-muted hover:text-danger"
                   >

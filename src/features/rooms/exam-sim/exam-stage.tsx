@@ -1,5 +1,6 @@
 "use client";
 
+import { bzConfirm } from "@/components/ui/confirm";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -751,8 +752,8 @@ function TeacherExamView({
             onClick={() => act("sol", () => releaseSolution(roomId, !session.solutionReleased))}
           />
           <CtrlBtn icon={faXmark} label="إنهاء المحاكاة" tone="bad" busy={busy === "close"}
-            onClick={() => {
-              if (!confirm("إنهاء المحاكاة وإعادة الغرفة إلى وضعها الطبيعي؟\n\nالأوراق والعلامات تبقى محفوظة، وتستطيع التصحيح لاحقاً.")) return;
+            onClick={async () => {
+              if (!(await bzConfirm({ title: "إنهاء المحاكاة؟", body: "تعود الغرفة إلى وضعها الطبيعي. الأوراق والعلامات تبقى محفوظة، وتستطيع التصحيح لاحقاً.", confirmLabel: "إنهاء المحاكاة", danger: true }))) return;
               void act("close", () => closeExam(roomId));
             }} />
         </div>

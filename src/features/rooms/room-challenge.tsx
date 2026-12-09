@@ -1,5 +1,6 @@
 "use client";
 
+import { bzConfirm } from "@/components/ui/confirm";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -423,7 +424,7 @@ export function CreateChallengeSheet({ roomId, open, onClose }: {
           ref={qRef}
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="مثال: احسب $\\lim_{x \\to 1} \\frac{x^{2}-1}{x-1}$ مع تبرير كل خطوة."
+          placeholder="مثال: احسب نهاية (x²−1)/(x−1) لمّا x يؤول إلى 1، مع تبرير كل خطوة. للمعادلات اكتبها بين $…$"
           rows={5}
           dir="auto"
           autoFocus
@@ -566,7 +567,7 @@ export function TeacherChallengePanel({ roomId, memberCount }: {
             </button>
           ) : null}
           <button
-            onClick={() => { if (confirm("إنهاء التحدي وحذف كل الحلول؟")) endChallenge(roomId); }}
+            onClick={async () => { if (await bzConfirm({ title: "إنهاء التحدي؟", body: "تُحذف كل حلول التلاميذ.", confirmLabel: "إنهاء", danger: true })) endChallenge(roomId); }}
             className="rounded-lg bg-danger/10 px-3 py-1.5 text-xs font-bold text-danger active:scale-95"
           >
             إنهاء التحدي

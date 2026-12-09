@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faXmark, faChartBar, faCheck } from "@fortawesome/free-solid-svg-icons";
+import { faXmark, faCheck } from "@fortawesome/free-solid-svg-icons";
 import { getRoomOverlayRoot } from "@/features/rooms/room-overlay";
 import { closePoll, castVote, type RoomPoll } from "@/features/rooms/rooms";
 
@@ -33,14 +33,12 @@ export function RoomPollPanel({ roomId, poll, isOwner, myUid }: Props) {
   }
 
   return (
-    <div className="flex h-full flex-col items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-2xl border border-primary/30 bg-surface p-5 shadow-glass">
-        {/* رأس الاستفتاء */}
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <FontAwesomeIcon icon={faChartBar} className="h-5 w-5 text-primary" />
-            <span className="text-xs font-bold text-primary uppercase">استفتاء مباشر</span>
-          </div>
+    /* الإطار وعنوان «استفتاء مباشر» يرسمهما مسرح الغرفة حول اللوحة؛
+       كانا هنا أيضاً فظهر الاستفتاء بإطارين وعنوانين. */
+    <div className="p-4">
+      <div className="w-full">
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <h2 className="text-lg font-bold leading-snug">{poll.question}</h2>
           {isOwner && (
             <button
               onClick={() => closePoll(roomId)}
@@ -51,8 +49,6 @@ export function RoomPollPanel({ roomId, poll, isOwner, myUid }: Props) {
             </button>
           )}
         </div>
-
-        <h2 className="mb-4 text-lg font-bold">{poll.question}</h2>
 
         {/* الخيارات */}
         <div className="space-y-2.5">

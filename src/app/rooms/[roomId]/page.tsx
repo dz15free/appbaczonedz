@@ -1,5 +1,6 @@
 "use client";
 
+import { bzPrompt } from "@/components/ui/confirm";
 import { toast } from "@/components/ui/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChargilyPayButton } from "@/features/paid/chargily-button";
@@ -647,7 +648,7 @@ export default function RoomPage() {
     const url = window.location.href;
     navigator.clipboard?.writeText(url)
       .then(() => toast.success("تم نسخ رابط الغرفة"))
-      .catch(() => prompt("انسخ الرابط:", url));
+      .catch(() => bzPrompt({ title: "انسخ رابط الغرفة", defaultValue: url, readOnly: true }));
   }
 
   // توليد كود وصول لغرفة مدفوعة
@@ -657,7 +658,7 @@ export default function RoomPage() {
       itemType: "room", itemId: roomId, itemTitle: room.name,
       price: room.price ?? 0, ownerId: room.ownerId, ownerName: room.ownerName, createdBy: user.uid,
     });
-    prompt("كود الوصول (أعطِه للتلميذ بعد الدفع):", c);
+    void bzPrompt({ title: "كود الوصول", body: "أعطِه للتلميذ بعد الدفع.", defaultValue: c, readOnly: true });
   }
 
   function submitAnonQuestion(q: string) {
@@ -1176,7 +1177,7 @@ export default function RoomPage() {
             شاشته متّسعاً واسعاً. يظهر الآن من 768px بعرض متدرّج. */}
         {phoneChatShown && (
           <div
-            className="bz-phone-chat flex shrink-0 flex-col border-t border-border bg-card"
+            className="bz-phone-chat flex shrink-0 flex-col border-t border-border bg-surface"
             data-open={phoneChatOpen ? "1" : "0"}
           >
             <button
@@ -1186,17 +1187,17 @@ export default function RoomPage() {
               className="flex h-10 shrink-0 items-center gap-2 px-4 text-start"
             >
               <Icon name="chat" size={15} className="text-[var(--bz-blue)]" />
-              <span className="text-[13px] font-bold text-foreground">دردشة الغرفة</span>
+              <span className="text-[13px] font-bold text-text-primary">دردشة الغرفة</span>
               {!phoneChatOpen && unreadChat > 0 && (
                 <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--bz-blue)] px-1.5 text-[11px] font-bold text-white">
                   {unreadChat > 99 ? "99+" : unreadChat}
                 </span>
               )}
               <span className="flex-1" />
-              <span className="text-[11.5px] font-semibold text-muted-foreground">
+              <span className="text-[11.5px] font-semibold text-text-muted">
                 {phoneChatOpen ? "طيّ" : "افتح"}
               </span>
-              <Icon name="chevDown" size={14} className={`text-muted-foreground transition-transform ${phoneChatOpen ? "" : "rotate-180"}`} />
+              <Icon name="chevDown" size={14} className={`text-text-muted transition-transform ${phoneChatOpen ? "" : "rotate-180"}`} />
             </button>
             {phoneChatOpen && (
               <div className="min-h-0 flex-1">
