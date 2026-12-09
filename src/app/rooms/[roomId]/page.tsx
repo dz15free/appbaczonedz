@@ -434,6 +434,17 @@ export default function RoomPage() {
     return !o;
   });
   const cinema = tool === "video" && !exam && roomState === "study";
+  /* 🌙 مظهر الغرفة: داكن افتراضياً لكلّ الأدوات (كغرف المشاهدة الجماعية)،
+     ويختار كلّ مستخدم الفاتح إن شاء من زرّ الشمس/القمر — يُحفظ في جهازه،
+     ولا يمسّ مظهر بقيّة الموقع. */
+  const [roomDark, setRoomDark] = useState(true);
+  useEffect(() => {
+    try { if (localStorage.getItem("bz-room-theme") === "light") setRoomDark(false); } catch {}
+  }, []);
+  const toggleRoomTheme = () => setRoomDark((d) => {
+    try { localStorage.setItem("bz-room-theme", d ? "light" : "dark"); } catch {}
+    return !d;
+  });
   const phoneChatShown = !hasSideDock && !focusMode && !stateHidesSidePanels && !stateHidesChat;
   useEffect(() => {
     setChatOpen((participantsOpen && dockTab === "chat") || (phoneChatShown && phoneChatOpen));
@@ -722,12 +733,11 @@ export default function RoomPage() {
          المالك الآن واحد: الوحدة تكتبها للبديل، والمتصفّح يتكفّل
          بالحقيقي عبر `:fullscreen` في التنسيق. و`focusMode` تبقى
          لما هي له: أيّ اللوحات تُطوى. */
-      /* 🎬 وضع السينما: ما دام فيديو على المسرح تصير الغرفة كلّها داكنة
-         (الصنف `dark` يقلب متغيّرات الألوان لهذه الشجرة وحدها)، فيبرز
-         الفيديو كما في غرف المشاهدة الجماعية. السبورة والملاحظات تبقى
-         على وضع التطبيق: الكتابة على لوح أبيض أوضح. */
+      /* 🌙 الصنف `dark` يقلب متغيّرات الألوان لهذه الشجرة وحدها (انظر
+         `roomDark`). و`data-cinema` (فيديو على المسرح) يجعل الدردشة تطفو
+         فوق الفيديو حين يُدار الهاتف. */
       data-cinema={cinema ? "1" : undefined}
-      className={`bz-room flex w-full flex-col overflow-x-hidden bg-background text-text-primary ${cinema ? "dark" : ""}`}
+      className={`bz-room flex w-full flex-col overflow-x-hidden bg-background text-text-primary ${roomDark ? "dark" : ""}`}
     >
       {/* ══════════ شريط الغرفة الموحّد ══════════
           كان هنا شريطان فوق بعضهما: رأس الغرفة القديم ثم شريط مساحة
@@ -843,6 +853,12 @@ export default function RoomPage() {
             onClick={() => (fullscreen ? exitFullscreen() : enterFullscreen())}
           />
         )}
+
+        <BarButton
+          icon={roomDark ? "sun" : "moon"}
+          title={roomDark ? "المظهر الفاتح" : "المظهر الداكن"}
+          onClick={toggleRoomTheme}
+        />
 
         <BarButton
           icon={focusMode ? "collapse" : "expand"}

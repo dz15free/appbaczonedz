@@ -24,13 +24,17 @@ export type IconName =
   | "target" | "star" | "book" | "ai" | "timer" | "lock" | "search" | "share"
   | "copy" | "trash" | "check" | "close" | "download" | "expand" | "collapse"
   | "eye" | "exit" | "send" | "clip" | "grid" | "home" | "compass" | "warn"
-  | "graduation" | "split" | "pause" | "play";
+  | "graduation" | "split" | "pause" | "play" | "sun" | "moon";
 
 /** مسارات الأيقونات — كلّها على شبكة 24×24 */
 const PATHS: Record<IconName, string[]> = {
   // شاشتان جنباً إلى جنب — تقسيم مسرح الغرفة
   split: ["M4.6 5.5h4.6a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H4.6a1.5 1.5 0 0 1-1.5-1.5V7a1.5 1.5 0 0 1 1.5-1.5z",
           "M14.8 5.5h4.6A1.5 1.5 0 0 1 20.9 7v10a1.5 1.5 0 0 1-1.5 1.5h-4.6a1.5 1.5 0 0 1-1.5-1.5V7a1.5 1.5 0 0 1 1.5-1.5z"],
+  // مظهر الغرفة: فاتح / داكن
+  sun: ["M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z",
+        "M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"],
+  moon: ["M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5a7.8 7.8 0 1 0 10.1 10.1z"],
   // إيقاف مؤقّت — توقيف زمن المحاكاة
   pause: ["M9.3 5v14M14.7 5v14"],
   // استئناف
