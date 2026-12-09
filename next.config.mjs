@@ -1,10 +1,22 @@
+import { execSync } from "node:child_process";
+
+/* 🐛 كانت `Date.now()`: Next يقرأ هذا الملف أكثر من مرّة في البناء، فاختلفت
+   بصمة الخادم عن بصمة المتصفّح وصار كلّ انتقال إعادة تحميل. البصمة الآن
+   ثابتة للبناء كلّه: معرّف الإيداع في git. إن تعذّر معرفته تبقى فارغة،
+   والحارس يتوقّف بدل أن يخطئ. */
+function buildId() {
+  const env = process.env.WORKERS_CI_COMMIT_SHA || process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA;
+  if (env) return env.slice(0, 12);
+  try { return execSync("git rev-parse --short=12 HEAD").toString().trim(); } catch { return ""; }
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
   /* بصمة هذا البناء: تُخبَز في الخادم والمتصفّح معاً. `VersionGuard` يقارن
      بصمة الصفحة المفتوحة ببصمة الخادم الحاليّة، فإن نُشر إصدار جديد أعاد
      التحميل عند أوّل انتقال — بدل أن يبقى التطبيق على شيفرة قديمة لساعات. */
-  env: { BZ_BUILD: String(Date.now()) },
+  env: { BZ_BUILD: buildId() },
   // تحسين الأداء: ضغط، إزالة console في الإنتاج، تحسين الحزم
   compress: true,
   poweredByHeader: false,
