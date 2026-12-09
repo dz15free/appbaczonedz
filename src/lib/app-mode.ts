@@ -15,6 +15,9 @@ import { useEffect, useState } from "react";
    وتفعيل الأكواد يبقى متاحاً.
 
    `?app=1` بديل للاختبار من متصفّح عادي، ويبقى للجلسة وحدها.
+
+   والتطبيق يضيف `theme/dark` أو `theme/light` إلى الهويّة نفسها، فتتبع
+   الصفحات وضعه بدل أن ينتقل التلميذ من تطبيق داكن إلى صفحة بيضاء.
    ════════════════════════════════════════════════════════════ */
 
 export const APP_UA_MARK = "BacZoneApp";
@@ -24,6 +27,8 @@ export const APP_MODE_SCRIPT = `
 if(q.get('app')==='1')sessionStorage.setItem('bz-app','1');
 if(q.get('app')==='0')sessionStorage.removeItem('bz-app');
 if(navigator.userAgent.indexOf('${APP_UA_MARK}')>-1||sessionStorage.getItem('bz-app')==='1'){document.documentElement.setAttribute('data-app','1');}
+var m=new RegExp(' theme.(dark|light)').exec(navigator.userAgent);
+if(m&&navigator.userAgent.indexOf('${APP_UA_MARK}')>-1){localStorage.setItem('bz-theme',m[1]);document.documentElement.classList.toggle('dark',m[1]==='dark');}
 }catch(e){}})();
 `;
 

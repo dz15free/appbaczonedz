@@ -6720,3 +6720,10 @@ html.bz-exam-mode .bz-exam-running { min-height: 100dvh; border: 0; border-radiu
 html[data-app="1"] [data-app-hide] { display: none !important; }
 html[data-app="1"] .bz-shell-pad { padding-bottom: env(safe-area-inset-bottom, 0px) !important; }
 html[data-app="1"] body { overscroll-behavior-y: none; }
+/* داخل تطبيق Android تقع الصفحة تحت شريط التطبيق لا تحت الساعة، لكنّ WebView
+   يُبلغ `safe-area-inset-top` بارتفاع شريط الحالة — فظهر شريط أبيض فارغ فوق
+   رأس الغرفة (لقطة من هاتف حقيقي). في وضع التطبيق لا منطقة آمنة علوية. */
+html[data-app="1"] .bz-room .bz-topbar { padding-top: 0 !important; height: 3.25rem !important; }
+html[data-app="1"] .bz-focus-topbar,
+html[data-app="1"] .bz-tfocus-top { padding-top: 0 !important; }
+html[data-app="1"] .bz-tfocus-stage { padding-top: 44px !important; }
