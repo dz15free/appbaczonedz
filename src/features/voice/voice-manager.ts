@@ -356,6 +356,11 @@ export class VoiceManager {
       .catch(async (e) => {
         console.warn("[BacZone voice] تعذّر الاشتراك، ستُعاد المحاولة:", e);
         await this.rollback();
+        /* v9: مستمعٌ دخل غرفة صامتة ثمّ تكلّم أحدٌ بعد دقائق — جلسته انتهت
+           قبل أن تُفاوَض. جلسة جديدة، والإعادة المجدولة أدناه تسحب بها. */
+        if (e instanceof RealtimeError && e.code === "session_error" && !this.pc?.remoteDescription && !this.destroyed) {
+          try { this.sessionId = await newSession(); } catch { /* تُعاد المحاولة */ }
+        }
         const n = this.retries.get(uid) ?? 0;
         if (n < RETRY_DELAYS.length && !this.destroyed) {
           this.retries.set(uid, n + 1);
@@ -466,10 +471,25 @@ export class VoiceManager {
           );
         }
         const name = `mic-${this.uid}-${Date.now()}`;
-        const res = await pushTracks(this.sessionId, {
+        const body = {
           sessionDescription: { type: "offer", sdp },
           tracks: [{ location: "local", mid, trackName: name }],
-        });
+        };
+        let res;
+        try {
+          res = await pushTracks(this.sessionId, body);
+        } catch (e) {
+          /* 🐛 v9: جلسة Cloudflare تُنشأ عند الدخول، ومن لم يُفاوض بعد (المضيف
+             وحده، أو مستمع لم يسحب أحداً) تنتهي جلسته بعد قليل بلا اتصال.
+             فإن ضغط «تحدّث» بعد دقيقة — أو بقيت نافذة إذن الميكروفون مفتوحة
+             على الهاتف — ردّ الخادم `session_error — Session appears to be
+             disconnected`. ولأنّ الاتصال لم يُفاوَض قطّ فلا شيء يعتمد على
+             الجلسة القديمة: نفتح جلسة جديدة ونعيد المحاولة مرّة واحدة. */
+          const stale = e instanceof RealtimeError && e.code === "session_error" && !pc.remoteDescription;
+          if (!stale) throw e;
+          this.sessionId = await newSession();
+          res = await pushTracks(this.sessionId, body);
+        }
         if (!res.sessionDescription) throw new RealtimeError("no answer from SFU");
         await pc.setRemoteDescription(new RTCSessionDescription(res.sessionDescription));
         this.sender = tr.sender;
