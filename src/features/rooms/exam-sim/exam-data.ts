@@ -187,7 +187,7 @@ const examData: Record<string, Specialty> = {
 // ─── NAFI EXTRA EXAMS — 2026 ─────────────────────────────────────────────────
 (function attachNafiExams() {
     const pu = (id: string) => `https://drive.google.com/file/d/${id}/preview`;
-    const ne = (n: number, id: string): SimExam => ({ label: `موضوع ${String(n).padStart(2,'0')}`, source: 'nafi', examUrl: pu(id), solutionUrl: pu(id), duration: null });
+    const ne = (n: number, id: string): SimExam => ({ label: `تدريب نافع ${String(n).padStart(2,'0')}`, source: 'nafi', examUrl: pu(id), solutionUrl: pu(id), duration: null });
 
     const mathMATH = [ne(1,'17uLPDZz5ObEXwXL5La0_5ZLdQJWnrqd0'),ne(2,'15NfJO6AJIkPt7Jc8LHhSliNggvsaZjIF'),ne(3,'1ysLozkt6hDo-7RF3SZ_DfhumhjRI2lOC'),ne(4,'1umWCs3WJOe_YeSdti0C76mLf-lJX53x1'),ne(5,'1ytOyTTUZnsg2WPjssUFuxEFOdwupyN6F'),ne(6,'1_6lew7VqenvwFQjZVfmHwRoutwG3Rt5D'),ne(7,'1ir49WZBT7x0J8L15ns7fduIryVKT6-9J'),ne(8,'1ZhKjoSA9n0riYEfWMMbbDn4oIcKnXrJo'),ne(9,'1QOOX-qufUKtR6B39J1CaWttBgzCMqNMn'),ne(10,'15hDZI585-ZAFzc_kstFHdgrVN26Zd7eH'),ne(11,'18M6kpzcjdROz1GnuJkh6uWg51HqCIN8O'),ne(12,'1IZO_Ju0dIo3BssPxW2zSR-mtWU9k8MFh'),ne(13,'1y3Y1odAJhl-4s7nGZQ-APC_HZ3ILZ4pp'),ne(14,'1QVP2YSXEh4XIiMRJIqorkjP8dAYY9SDm'),ne(15,'17c2u_kxV48CLL0SbyxAsu3S65Bsm2Lhx'),ne(16,'1aCUeu5utGCugux_SjMxGehTOAzwm9gTq'),ne(17,'1QNGyImW6l2b0A96x_xJyOQpdS3kVzdGh'),ne(18,'1ziKFqfGnu5HZBCZX8qgnG3pVC_gosS8L'),ne(19,'1YtvPdc5iu456P9_ykpVWcRaU3tDweGWc')];
     const mathTR = [ne(1,'1U5RpE4yFCVgqDsodQTxK7GD53FWlflZD'),ne(2,'1ZEmbT-Kcax_XP6CJwVkXcfkDMxNInVn7'),ne(3,'19KUuS5xOaAwP-AmXnZzWDF0A9zUVjEdL'),ne(4,'1QhY29z0Y9iV-nNN5IazNiXOHNqEZRNgC'),ne(5,'1TyWOfeeWDdL2b1L8tQlvcVa9wbIhxUug'),ne(6,'1I7JSBlPrYN6QKCBEzHA3OCVMzwhRU0mo'),ne(7,'1pDp29dx95EbbVmzm2PEXdkqvlpjSzD6H'),ne(8,'1myvP6ZlfRCEBdjGcAnuFsRjlBZ2hjvlf'),ne(9,'1nvCurR4ZF0nlMECqiiW3-mHsX-0PhpRR'),ne(10,'1VzEcMG8YQgvLnN32_rj5NHN-84PyC6LX')];
@@ -249,8 +249,8 @@ const examData: Record<string, Specialty> = {
 // ─── TAMAYOZ EXTRA EXAMS ────────────────────────────────────
 (function attachTamayozExams() {
     const pu = (id: string) => `https://drive.google.com/file/d/${id}/preview`;
-    const nt = (n: number, id: string): SimExam => ({ label: `موضوع ${String(n).padStart(2,'0')}`, source: 'tamayoz', examUrl: pu(id),  solutionUrl: pu(id),  duration: null });
-    const nts = (n: number, eid: string, sid: string): SimExam => ({ label: `موضوع ${String(n).padStart(2,'0')}`, source: 'tamayoz', examUrl: pu(eid), solutionUrl: pu(sid), duration: null });
+    const nt = (n: number, id: string): SimExam => ({ label: `تدريب تميّز ${String(n).padStart(2,'0')}`, source: 'tamayoz', examUrl: pu(id),  solutionUrl: pu(id),  duration: null });
+    const nts = (n: number, eid: string, sid: string): SimExam => ({ label: `تدريب تميّز ${String(n).padStart(2,'0')}`, source: 'tamayoz', examUrl: pu(eid), solutionUrl: pu(sid), duration: null });
     function gs(spec: string, name: string): SimSubject | null {
     const sp = examData[spec];
     return sp?.subjects?.find((s) => s.name === name) ?? null;
@@ -314,7 +314,7 @@ const examData: Record<string, Specialty> = {
 // ─── FERGHANI EXTRA EXAMS ────────────────────────────────────
 (function attachFerganiExams() {
     const pu = (id: string) => `https://drive.google.com/file/d/${id}/preview`;
-    const fe = (n: number, id: string): SimExam => ({ label: `موضوع للأستاذ فرقاني ${String(n).padStart(2,'0')}`, source: 'fergani', examUrl: pu(id),  solutionUrl: pu(id),  duration: null });
+    const fe = (n: number, id: string): SimExam => ({ label: `الأستاذ فرقاني ${String(n).padStart(2,'0')}`, source: 'fergani', examUrl: pu(id),  solutionUrl: pu(id),  duration: null });
     function gs(spec: string, name: string): SimSubject | null {
     const sp = examData[spec];
     return sp?.subjects?.find((s) => s.name === name) ?? null;

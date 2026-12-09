@@ -1,6 +1,7 @@
 "use client";
 
 import { bzConfirm } from "@/components/ui/confirm";
+import { toast } from "@/components/ui/toast";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -405,13 +406,21 @@ export function CreateChallengeSheet({ roomId, open, onClose }: {
   async function start() {
     if ((!q.trim() && !att) || busy) return;
     setBusy(true);
-    await createChallenge(roomId, q, {
-      attachment: att ?? undefined,
-      minutes: minutes || undefined,
-    });
+    try {
+      await createChallenge(roomId, q, {
+        attachment: att ?? undefined,
+        minutes: minutes || undefined,
+      });
+    } catch {
+      setBusy(false);
+      toast.error("تعذّر إرسال التحدّي — تحقّق من الاتصال وأعد المحاولة");
+      return;
+    }
     setBusy(false);
     setQ(""); setAtt(null); setMinutes(0);
     onClose();
+    // كان الإرسال صامتاً: يُغلق النموذج ولا يدري الأستاذ أوصل أم لا.
+    toast.success(minutes ? `أُرسل التحدّي للجميع — ${minutes} د للإجابة` : "أُرسل التحدّي — يظهر الآن عند كل التلاميذ");
   }
 
   return (
