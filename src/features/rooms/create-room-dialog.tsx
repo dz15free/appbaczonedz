@@ -67,6 +67,11 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
 
   const isTeacher = profile?.role === "teacher" || profile?.role === "admin";
   const availableTypes = TYPES.filter((t) => t.id !== "teacher" || isTeacher);
+  /* الاسم اختياري: بلا اسم تُسمّى الغرفة بما ستفعلونه واسم صاحبها،
+     مثل «فيديو مع سارة» — فتُنشأ في ضغطتين. */
+  const firstName = (user?.displayName || profile?.name || "").trim().split(/\s+/)[0];
+  const startLabel = START_TOOLS.find((t) => t.id === start)?.label ?? "مراجعة";
+  const defaultName = firstName ? `${startLabel} مع ${firstName}` : `${startLabel} — غرفة دراسة`;
 
   async function handleCreate() {
     if (!user) return;
@@ -74,10 +79,6 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
     const priceNum = parseInt(price, 10);
 
     if (loading) return;
-    if (!cleanName) {
-      setNameErr("اكتب اسم الغرفة أوّلاً.");
-      return;
-    }
     if (isPaid && isTeacher && (!priceNum || priceNum <= 0)) {
       setPriceErr("أدخل سعراً صحيحاً بالدينار الجزائري.");
       return;
@@ -87,7 +88,7 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
     setLoading(true);
     try {
       const id = await createRoom({
-        name: cleanName,
+        name: cleanName || defaultName,
         type,
         subject: subject || undefined,
         ownerId: user.uid,
@@ -122,10 +123,10 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
           </span>
           <div className="min-w-0 flex-1">
             <h2 id="create-room-title" className="font-display text-xl font-extrabold tracking-tight sm:text-2xl">
-              إنشاء غرفة دراسة
+              غرفة جديدة
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-text-muted sm:text-sm">
-              جهّز مساحة مناسبة للمراجعة وابدأ مباشرة مع التلاميذ.
+              اختر ما ستفعلونه، والغرفة جاهزة في ضغطة.
             </p>
           </div>
           <button
@@ -141,18 +142,39 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7 sm:py-6">
           <div className="space-y-6">
             <section>
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-sm font-extrabold text-text-primary">بيانات الغرفة</h3>
-                  <p className="mt-0.5 text-[11px] text-text-muted">اختر اسماً واضحاً يساعد التلاميذ على العثور عليها.</p>
-                </div>
-                <span className="text-[10px] font-bold text-text-muted">الخطوة 1</span>
+              <div className="mb-3">
+                <h3 className="text-sm font-extrabold text-text-primary">ماذا ستفعلون؟</h3>
+                <p className="mt-0.5 text-[11px] text-text-muted">تُفتح الغرفة عليها مباشرة، وتبدّلها متى شئت من داخلها.</p>
               </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {START_TOOLS.filter((t) => !t.teacherOnly || isTeacher).map((t) => {
+                  const selected = start === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setStart(t.id)}
+                      aria-pressed={selected}
+                      className={`flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-2xl border p-2.5 text-center transition active:scale-[.98] ${
+                        selected
+                          ? "border-primary bg-primary/10 text-primary dark:bg-primary/25 dark:text-white"
+                          : "border-border bg-background text-text-primary hover:border-primary/40"
+                      }`}
+                    >
+                      <span className="text-xl" aria-hidden="true">{t.emoji}</span>
+                      <span className="text-[13px] font-extrabold leading-tight">{t.label}</span>
+                      <span className={`text-[10px] leading-tight ${selected ? "text-primary/80 dark:text-white/75" : "text-text-muted"}`}>{t.hint}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+            <section>
               <Input
-                label="اسم الغرفة"
+                label="اسم الغرفة (اختياري)"
                 value={name}
                 onChange={(e) => { setName(e.target.value); setError(""); setNameErr(""); }}
-                placeholder="مثال: مراجعة رياضيات بكالوريا"
+                placeholder={defaultName}
                 className="h-12"
                 error={nameErr || undefined}
               />
@@ -164,7 +186,6 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
                   <h3 className="text-sm font-extrabold text-text-primary">نوع الغرفة</h3>
                   <p className="mt-0.5 text-[11px] text-text-muted">يمكنك تغيير طريقة وصول التلاميذ إلى المساحة.</p>
                 </div>
-                <span className="text-[10px] font-bold text-text-muted">الخطوة 2</span>
               </div>
               <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
                 {availableTypes.map((t) => {
@@ -199,35 +220,17 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
               </div>
             </section>
 
-            <section>
-              <div className="mb-3">
-                <h3 className="text-sm font-extrabold text-text-primary">ابدأ بـ</h3>
-                <p className="mt-0.5 text-[11px] text-text-muted">تُفتح الغرفة على هذه الأداة مباشرة، وتغيّرها متى شئت من داخلها.</p>
-              </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                {START_TOOLS.filter((t) => !t.teacherOnly || isTeacher).map((t) => {
-                  const selected = start === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setStart(t.id)}
-                      aria-pressed={selected}
-                      className={`flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-2xl border p-2.5 text-center transition active:scale-[.98] ${
-                        selected
-                          ? "border-primary bg-primary/10 text-primary dark:bg-primary/25 dark:text-white"
-                          : "border-border bg-background text-text-primary hover:border-primary/40"
-                      }`}
-                    >
-                      <span className="text-xl" aria-hidden="true">{t.emoji}</span>
-                      <span className="text-[13px] font-extrabold leading-tight">{t.label}</span>
-                      <span className={`text-[10px] leading-tight ${selected ? "text-primary/80 dark:text-white/75" : "text-text-muted"}`}>{t.hint}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
 
+            {/* الإعدادات الأقلّ استعمالاً مطويّة: الغرفة جاهزة في ضغطتين،
+                ومن يريد مادّة أو شعبة أو دخولاً مدفوعاً يفتحها. */}
+            <details className="group rounded-2xl border border-border bg-background/60 px-4 py-3">
+              <summary className="cursor-pointer list-none text-sm font-extrabold text-text-primary marker:hidden">
+                <span className="flex items-center justify-between gap-2">
+                  <span>خيارات إضافية<span className="ms-2 text-[11px] font-semibold text-text-muted">المادّة · الشعبة{isTeacher ? " · الدفع" : ""}</span></span>
+                  <span className="text-text-muted transition-transform group-open:rotate-180">⌄</span>
+                </span>
+              </summary>
+              <div className="mt-4 space-y-6">
             <section className="grid gap-5 sm:grid-cols-2">
               <div>
                 <div className="mb-2 flex items-center justify-between gap-3">
@@ -235,7 +238,6 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
                     <h3 className="text-sm font-extrabold text-text-primary">المادة</h3>
                     <p className="mt-0.5 text-[11px] text-text-muted">اختيار اختياري لتنظيم الغرفة.</p>
                   </div>
-                  <span className="text-[10px] font-bold text-text-muted">الخطوة 3</span>
                 </div>
                 <select
                   value={subject}
@@ -300,6 +302,9 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
               </section>
             )}
 
+              </div>
+            </details>
+
             {error && (
               <p role="alert" className="rounded-xl border border-danger/20 bg-danger/5 px-3 py-2.5 text-sm font-semibold text-danger">
                 {error}
@@ -315,7 +320,7 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
           <Button
             onClick={handleCreate}
             loading={loading}
-            disabled={!name.trim() || loading}
+            disabled={loading}
             className="order-1 min-h-12 w-full min-w-0 px-4 text-[15px] shadow-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:order-2 sm:h-12 sm:flex-1 sm:w-auto"
           >
             <span>إنشاء ودخول</span>

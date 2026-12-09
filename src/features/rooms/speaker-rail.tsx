@@ -1,5 +1,6 @@
 "use client";
 
+import { useSpeaking } from "@/features/voice/speaking-store";
 import { useEffect, useMemo, useState } from "react";
 import { ref, onValue } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
@@ -89,6 +90,7 @@ export function SpeakerRail({
   const railRef = useInlineStartScroll<HTMLDivElement>();
 
   const [voice, setVoice] = useState<Record<string, VoiceEntry>>({});
+  const speaking = useSpeaking();
   const shownCount = useShownCount();
 
   useEffect(() => {
@@ -148,6 +150,7 @@ export function SpeakerRail({
            الفرق جوهري بعد فصل الإذن عن المفتاح: من له الإذن ولم
            يفتح ميكروفونه ليس متحدّثاً. */
         const live = !!v?.micOn;
+        const talking = live && !!speaking[m.uid];
         return (
           <button
             key={m.uid}
@@ -155,6 +158,7 @@ export function SpeakerRail({
             onClick={onOpenClass}
             title={`${m.name}${order ? ` — رفع يده (${order})` : ""}`}
             data-state={order ? "hand" : live ? "live" : undefined}
+            data-talking={talking || undefined}
             className={`bz-rail-chip flex shrink-0 items-center gap-1.5 rounded-xl border px-1.5 py-1 transition sm:px-2 ${
               order
                 ? "border-[var(--bz-amber)] bg-[var(--bz-amber-050)]"

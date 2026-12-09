@@ -1,5 +1,7 @@
 "use client";
 
+import { ReactionLayer, ReactionButton } from "@/features/rooms/room-reactions";
+import { StageFaces } from "@/features/rooms/stage-faces";
 import { bzPrompt } from "@/components/ui/confirm";
 import { toast } from "@/components/ui/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -431,6 +433,7 @@ export default function RoomPage() {
     try { localStorage.setItem("bz-room-phone-chat", o ? "0" : "1"); } catch {}
     return !o;
   });
+  const cinema = tool === "video" && !exam && roomState === "study";
   const phoneChatShown = !hasSideDock && !focusMode && !stateHidesSidePanels && !stateHidesChat;
   useEffect(() => {
     setChatOpen((participantsOpen && dockTab === "chat") || (phoneChatShown && phoneChatOpen));
@@ -719,7 +722,12 @@ export default function RoomPage() {
          المالك الآن واحد: الوحدة تكتبها للبديل، والمتصفّح يتكفّل
          بالحقيقي عبر `:fullscreen` في التنسيق. و`focusMode` تبقى
          لما هي له: أيّ اللوحات تُطوى. */
-      className="bz-room flex w-full flex-col overflow-x-hidden bg-background text-text-primary"
+      /* 🎬 وضع السينما: ما دام فيديو على المسرح تصير الغرفة كلّها داكنة
+         (الصنف `dark` يقلب متغيّرات الألوان لهذه الشجرة وحدها)، فيبرز
+         الفيديو كما في غرف المشاهدة الجماعية. السبورة والملاحظات تبقى
+         على وضع التطبيق: الكتابة على لوح أبيض أوضح. */
+      data-cinema={cinema ? "1" : undefined}
+      className={`bz-room flex w-full flex-col overflow-x-hidden bg-background text-text-primary ${cinema ? "dark" : ""}`}
     >
       {/* ══════════ شريط الغرفة الموحّد ══════════
           كان هنا شريطان فوق بعضهما: رأس الغرفة القديم ثم شريط مساحة
@@ -1016,7 +1024,8 @@ export default function RoomPage() {
       {/* ══ رفّ الصفّ ══
           الحضور والأيدي المرفوعة وحالة الميكروفون ظاهرة دائماً في 56
           بكسل. قبله كان في الشريط عدد مجرّد، والأيدي خلف ورقة سفلية. */}
-      {!stateHidesSidePanels && !exam && !focusMode && (
+      {/* على الهاتف صفّ الوجوه في شريط الدردشة تحت المسرح، فلا رفّ فوقه */}
+      {!stateHidesSidePanels && !exam && !focusMode && !phoneChatShown && (
         <SpeakerRail
           roomId={roomId}
           members={members}
@@ -1045,6 +1054,8 @@ export default function RoomPage() {
         >
           {/* منطقة المحتوى — في الشاشة الكاملة بالهاتف تأخذ الجزء العلوي فقط */}
           <div className="relative flex flex-1 flex-col overflow-hidden">
+            {/* التفاعلات السريعة تطفو هنا فوق السبورة أو الفيديو للجميع */}
+            {!exam && <ReactionLayer roomId={roomId} myUid={user?.uid} />}
             {/* شريط يشرح الحالة غير الافتراضية.
                 الحالة تُغيّر ما يراه التلميذ، فلا يجوز أن تتغيّر الشاشة
                 تحته دون تفسير — وإلّا بدت الغرفة معطوبة. */}
@@ -1196,25 +1207,42 @@ export default function RoomPage() {
             className="bz-phone-chat flex shrink-0 flex-col border-t border-border bg-surface"
             data-open={phoneChatOpen ? "1" : "0"}
           >
-            <button
-              type="button"
-              onClick={togglePhoneChat}
-              aria-expanded={phoneChatOpen}
-              className="flex h-10 shrink-0 items-center gap-2 px-4 text-start"
-            >
-              <Icon name="chat" size={15} className="text-[var(--bz-blue)]" />
-              <span className="text-[13px] font-bold text-text-primary">دردشة الغرفة</span>
-              {!phoneChatOpen && unreadChat > 0 && (
-                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--bz-blue)] px-1.5 text-[11px] font-bold text-white">
-                  {unreadChat > 99 ? "99+" : unreadChat}
-                </span>
-              )}
+            {/* المحتوى، ثمّ صفّ الوجوه، ثمّ الدردشة — كما في غرف المشاهدة
+                الجماعية. الوجوه تضيء لمن يتكلّم (انظر stage-faces.tsx). */}
+            <div className="flex h-11 shrink-0 items-center gap-2 px-3">
+              <button
+                type="button"
+                onClick={togglePhoneChat}
+                aria-expanded={phoneChatOpen}
+                className="flex min-w-0 items-center gap-2 text-start"
+              >
+                <Icon name="chat" size={15} className="shrink-0 text-[var(--bz-blue)]" />
+                <span className="truncate text-[13px] font-bold text-text-primary">الدردشة</span>
+                {!phoneChatOpen && unreadChat > 0 && (
+                  <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--bz-blue)] px-1.5 text-[11px] font-bold text-white">
+                    {unreadChat > 99 ? "99+" : unreadChat}
+                  </span>
+                )}
+              </button>
               <span className="flex-1" />
-              <span className="text-[11.5px] font-semibold text-text-muted">
-                {phoneChatOpen ? "طيّ" : "افتح"}
-              </span>
-              <Icon name="chevDown" size={14} className={`text-text-muted transition-transform ${phoneChatOpen ? "" : "rotate-180"}`} />
-            </button>
+              {!exam && <ReactionButton roomId={roomId} uid={user?.uid} />}
+              <StageFaces
+                roomId={roomId}
+                members={members}
+                hands={handsQueue}
+                ownerId={room?.ownerId ?? ""}
+                myUid={user?.uid}
+                onOpenClass={() => { setDockTab("class"); setParticipantsOpen(true); }}
+              />
+              <button
+                type="button"
+                onClick={togglePhoneChat}
+                aria-label={phoneChatOpen ? "طيّ الدردشة" : "فتح الدردشة"}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-text-muted hover:bg-primary/10"
+              >
+                <Icon name="chevDown" size={15} className={`transition-transform ${phoneChatOpen ? "" : "rotate-180"}`} />
+              </button>
+            </div>
             {phoneChatOpen && (
               <div className="min-h-0 flex-1">
                 <ChatPanel roomId={roomId} isOwner={isOwner} canModerate={isPrivileged} />
@@ -1283,6 +1311,7 @@ export default function RoomPage() {
               embedded
             />
           }
+          reactSlot={hasSideDock && !exam ? <ReactionButton roomId={roomId} uid={user?.uid} /> : undefined}
           memberCount={members.length}
           handsCount={handsQueue.length}
           myHand={myHand}

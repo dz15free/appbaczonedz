@@ -1222,3 +1222,54 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
    16:9 بعرض الهاتف يحتاج أقلّ من ذلك)؛ مطويّةً سطرٌ واحد. */
 .bz-room .bz-phone-chat[data-open="1"] { height: clamp(200px, 34dvh, 340px); }
 .bz-room .bz-phone-chat[data-open="0"] { height: 40px; }
+
+/* ── من يتكلّم الآن: نبض أخضر حول وجهه (stage-faces · speaker-rail) ── */
+@keyframes bz-talk-pulse {
+  0%   { box-shadow: 0 0 0 0 rgb(34 197 94 / .55); }
+  70%  { box-shadow: 0 0 0 7px rgb(34 197 94 / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(34 197 94 / 0); }
+}
+.bz-face[data-talking] { animation: bz-talk-pulse 1.1s ease-out infinite; }
+.bz-rail-chip[data-talking] {
+  border-color: var(--bz-green) !important;
+  animation: bz-talk-pulse 1.1s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bz-face[data-talking], .bz-rail-chip[data-talking] { animation: none; }
+}
+
+/* ── التفاعلات السريعة تصعد فوق المسرح وتتلاشى (room-reactions.tsx) ── */
+@keyframes bz-react-rise {
+  0%   { transform: translateY(0) scale(.6); opacity: 0; }
+  12%  { transform: translateY(-12px) scale(1.1); opacity: 1; }
+  80%  { opacity: 1; }
+  100% { transform: translateY(-190px) scale(1); opacity: 0; }
+}
+.bz-react-float { animation: bz-react-rise 2.5s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .bz-react-float { animation-duration: 1.2s; } }
+
+/* ── الهاتف أفقياً + فيديو: الدردشة تطفو شفّافة فوق الفيديو ──
+   كان العمود الجانبي يقتطع 240 بكسلاً من فيديو ارتفاعه 390 فقط.
+   في وضع السينما يصير المسرح بعرض الشاشة كلّها، والدردشة طبقة زجاجية
+   فوقه في الطرف — كما في غرف المشاهدة الجماعية حين يُدار الهاتف. */
+@media (max-height: 560px) and (orientation: landscape) {
+  .bz-room[data-cinema] .bz-room-body { position: relative; }
+  .bz-room[data-cinema] .bz-room-body > aside {
+    position: absolute;
+    z-index: 30;
+    top: 6px;
+    bottom: 6px;
+    inset-inline-end: 6px;
+    width: min(260px, 34vw) !important;
+    border: 0 !important;
+    border-radius: 16px;
+    overflow: hidden;
+    background: rgb(8 11 24 / .5);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+  .bz-room[data-cinema] .bz-room-body > aside .bg-surface,
+  .bz-room[data-cinema] .bz-room-body > aside .bg-background {
+    background-color: transparent !important;
+  }
+}

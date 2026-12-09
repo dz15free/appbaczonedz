@@ -1,5 +1,6 @@
 "use client";
 
+import { publishSpeaking } from "@/features/voice/speaking-store";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getFullscreenHost, useFullscreenState } from "@/lib/fullscreen";
@@ -127,6 +128,9 @@ export function RoomVoiceBar({
   const [notice, setNotice] = useState<Notice | null>(null);
   const [participants, setParticipants] = useState<VoiceParticipant[]>([]);
   const [speaking, setSpeaking] = useState<Record<string, boolean>>({});
+  // وجوه المسرح تقرأ من يتكلّم من هنا — انظر speaking-store.ts
+  useEffect(() => { publishSpeaking(speaking); }, [speaking]);
+  useEffect(() => () => publishSpeaking({}), []);
   const [streams, setStreams] = useState<Record<string, MediaStream>>({});
   const [expanded, setExpanded] = useState(false);
   useFullscreenState();
