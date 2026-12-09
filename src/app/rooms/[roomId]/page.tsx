@@ -241,9 +241,7 @@ export default function RoomPage() {
   const [dockTab, setDockTab] = useState<DockTab>("chat");
   /* «الدردشة مفتوحة» صارت حالةً مُشتقّة: تبويب الدردشة في ورقة
      الرصيف على الهاتف. بلا هذا يبقى العدّاد يزيد وأنت تقرأ. */
-  useEffect(() => {
-    setChatOpen(participantsOpen && dockTab === "chat");
-  }, [participantsOpen, dockTab]);
+  /* (تُحسب مع دردشة الهاتف أدناه بعد تعريف وضع التركيز.) */
 
   // وضع تركيز الأستاذ: زر واحد يستبدل "شاشة كاملة" و"إخفاء اللوحات" السابقين
   const [fullscreen, setFullscreen] = useState(false);
@@ -403,6 +401,23 @@ export default function RoomPage() {
   /* الوضعان القديمان (`fullscreen` للأستاذ و`studentFocus` للتلميذ)
      صارا اسماً واحداً في الواجهة: تقلّص الأطراف. */
   const focusMode = fullscreen || studentFocus;
+
+  /* ══ دردشة الهاتف تحت المسرح (على طريقة غرف المشاهدة الجماعية) ══
+     كانت الدردشة على الهاتف خلف زرّ وورقة سفلية، فلا يرى التلميذ ما
+     يُكتب وهو يتابع. الآن شريط دردشة دائم تحت المسرح يُطوى إلى سطر
+     واحد، ويُحفظ اختيار الطيّ. الحاسوب لا يتغيّر: الرصيف الجانبيّ. */
+  const [phoneChatOpen, setPhoneChatOpen] = useState(true);
+  useEffect(() => {
+    try { if (localStorage.getItem("bz-room-phone-chat") === "0") setPhoneChatOpen(false); } catch {}
+  }, []);
+  const togglePhoneChat = () => setPhoneChatOpen((o) => {
+    try { localStorage.setItem("bz-room-phone-chat", o ? "0" : "1"); } catch {}
+    return !o;
+  });
+  const phoneChatShown = !hasSideDock && !focusMode && !stateHidesSidePanels && !stateHidesChat;
+  useEffect(() => {
+    setChatOpen((participantsOpen && dockTab === "chat") || (phoneChatShown && phoneChatOpen));
+  }, [participantsOpen, dockTab, phoneChatShown, phoneChatOpen]);
 
   const isMod = isModEarly;               // حُسبت أعلى مع أهليّة القراءة
   const isPrivileged = isOwner || isMod;
@@ -1002,7 +1017,7 @@ export default function RoomPage() {
 
       {/* المسرح + الرصيف — `bz-room-body`: على اللوح العمودي يصير
           الرصيف **تحت** المسرح لا بجانبه (انظر design-v9 §١٧). */}
-      <div className="bz-room-body flex min-h-0 flex-1 overflow-hidden">
+      <div className={`bz-room-body flex min-h-0 flex-1 overflow-hidden ${phoneChatShown ? "flex-col" : ""}`}>
         {/* ⚠️ ملء الشاشة انتقل إلى `<main>`: كان على هذا القسم وحده
             فيغطّي شريط التحكّم ويخفي الميكروفون، ولهذا وُلدت واجهتا
             «وضع التركيز» المنفصلتان. الآن الهيكل كلّه يملأ الشاشة
@@ -1159,6 +1174,38 @@ export default function RoomPage() {
         {/* 🐛 كان `lg:block` أي 1024px: فاللوح العمودي (iPad 768–820)
             لم يكن يرى الرصيف إطلاقاً — لا دردشة ولا صفّ — مع أنّ في
             شاشته متّسعاً واسعاً. يظهر الآن من 768px بعرض متدرّج. */}
+        {phoneChatShown && (
+          <div
+            className="bz-phone-chat flex shrink-0 flex-col border-t border-border bg-card"
+            data-open={phoneChatOpen ? "1" : "0"}
+          >
+            <button
+              type="button"
+              onClick={togglePhoneChat}
+              aria-expanded={phoneChatOpen}
+              className="flex h-10 shrink-0 items-center gap-2 px-4 text-start"
+            >
+              <Icon name="chat" size={15} className="text-[var(--bz-blue)]" />
+              <span className="text-[13px] font-bold text-foreground">دردشة الغرفة</span>
+              {!phoneChatOpen && unreadChat > 0 && (
+                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[var(--bz-blue)] px-1.5 text-[11px] font-bold text-white">
+                  {unreadChat > 99 ? "99+" : unreadChat}
+                </span>
+              )}
+              <span className="flex-1" />
+              <span className="text-[11.5px] font-semibold text-muted-foreground">
+                {phoneChatOpen ? "طيّ" : "افتح"}
+              </span>
+              <Icon name="chevDown" size={14} className={`text-muted-foreground transition-transform ${phoneChatOpen ? "" : "rotate-180"}`} />
+            </button>
+            {phoneChatOpen && (
+              <div className="min-h-0 flex-1">
+                <ChatPanel roomId={roomId} isOwner={isOwner} canModerate={isPrivileged} />
+              </div>
+            )}
+          </div>
+        )}
+
         {hasSideDock && !focusMode && !stateHidesSidePanels && (
           <aside className="w-[240px] shrink-0 border-s border-border lg:w-[272px] xl:w-[300px] 2xl:w-[320px]">
             <RoomDock

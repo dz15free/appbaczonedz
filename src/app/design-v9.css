@@ -1216,3 +1216,9 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
    يُقرأ أوّلاً بحكم موضعه — لا يحتاج أن يصرخ. */
 .bz-pinned-post { background: linear-gradient(180deg, color-mix(in srgb, var(--bz-blue) 6%, var(--bz-surface)) 0%, var(--bz-surface) 120px); }
 .bz-pinned-tag { color: var(--v9-link, var(--bz-blue)); }
+
+/* ══ دردشة الهاتف تحت المسرح ══
+   مفتوحةً تأخذ نحو ثلث الشاشة (المسرح فوقها يملأ الباقي، واللوح
+   16:9 بعرض الهاتف يحتاج أقلّ من ذلك)؛ مطويّةً سطرٌ واحد. */
+.bz-room .bz-phone-chat[data-open="1"] { height: clamp(200px, 34dvh, 340px); }
+.bz-room .bz-phone-chat[data-open="0"] { height: 40px; }
