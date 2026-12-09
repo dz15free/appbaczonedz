@@ -236,6 +236,22 @@ export default function RoomPage() {
   const [banned, setBanned] = useState<Set<string>>(new Set());
   const [examSetupOpen, setExamSetupOpen] = useState(false);
   const [examGradingOpen, setExamGradingOpen] = useState(false);
+
+  /* `?start=` من نافذة الإنشاء: تُفتح الغرفة على الأداة المختارة مرّة
+     واحدة لصاحبها، ثمّ يُحذف من الرابط فلا يعيدها تحديث الصفحة. */
+  const startApplied = useRef(false);
+  useEffect(() => {
+    if (startApplied.current || !isOwner || !canReadLive || typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    const start = url.searchParams.get("start");
+    if (!start) return;
+    startApplied.current = true;
+    if (start === "exam") setExamSetupOpen(true);
+    else if (start === "whiteboard" || start === "video" || start === "notes" || start === "files") setTool(start);
+    url.searchParams.delete("start");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOwner, canReadLive]);
   const [exam, setExam] = useState<ExamSession | null>(null);
   const [participantsOpen, setParticipantsOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);

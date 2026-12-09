@@ -32,6 +32,19 @@ const TYPES: { id: RoomType; label: string; description: string; icon: typeof fa
    المواد فيتحكّم بها الأدمن. */
 /* نُبقي `label` إلى جانب `name`: مستهلكون آخرون (صفحة الغرف · جدولة
    حصّة · الحصص القادمة) يقرؤون `label`، وتغييرها كان سيكسرهم بلا داعٍ. */
+/* «ابدأ بـ» — مثل غرف المشاهدة الجماعية: تختار ما ستفعله أوّلاً فتُفتح
+   الغرفة عليه مباشرة، بدل شاشة ترحيب ثمّ البحث عن الأداة. الاختيار لا
+   يُحفظ في الغرفة: يُمرَّر في الرابط مرّة واحدة ويطبّقه صاحب الغرفة
+   عند دخوله، بالصلاحيات نفسها التي يغيّر بها الأداة من داخلها. */
+type StartTool = "whiteboard" | "video" | "notes" | "files" | "exam";
+const START_TOOLS: { id: StartTool; label: string; hint: string; emoji: string; teacherOnly?: boolean }[] = [
+  { id: "whiteboard", label: "السبورة", hint: "شرح وحلّ تمارين", emoji: "✏️" },
+  { id: "video", label: "فيديو", hint: "مشاهدة جماعية متزامنة", emoji: "🎬" },
+  { id: "notes", label: "ملاحظات", hint: "ملخّص يُكتب أمام الجميع", emoji: "📝" },
+  { id: "files", label: "ملفّات", hint: "موضوع أو درس PDF", emoji: "📄" },
+  { id: "exam", label: "محاكاة البكالوريا", hint: "امتحان بوقت حقيقي", emoji: "🎓", teacherOnly: true },
+];
+
 export const ROOM_SUBJECTS = ALL_SUBJECTS.map((s) => ({ id: s.id, name: s.name, label: s.name }));
 
 export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
@@ -46,6 +59,7 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
   const [isPaid, setIsPaid] = useState(false);
   const [price, setPrice] = useState("");
   const [branches, setBranches] = useState<BranchMap>({ all: true });
+  const [start, setStart] = useState<StartTool>("whiteboard");
   const [error, setError] = useState("");
   /* أخطاء الحقول تحت حقولها؛ `error` أسفل النافذة لأخطاء الخادم وحدها */
   const [nameErr, setNameErr] = useState("");
@@ -83,7 +97,7 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
         price: isPaid && isTeacher ? priceNum : undefined,
         branches,
       });
-      router.push(`/rooms/${id}`);
+      router.push(`/rooms/${id}?start=${start}`);
     } catch {
       setLoading(false);
       setError("تعذّر إنشاء الغرفة الآن. حاول مرة أخرى.");
@@ -179,6 +193,35 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
                           <FontAwesomeIcon icon={faCheck} className="h-3 w-3" />
                         </span>
                       )}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section>
+              <div className="mb-3">
+                <h3 className="text-sm font-extrabold text-text-primary">ابدأ بـ</h3>
+                <p className="mt-0.5 text-[11px] text-text-muted">تُفتح الغرفة على هذه الأداة مباشرة، وتغيّرها متى شئت من داخلها.</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {START_TOOLS.filter((t) => !t.teacherOnly || isTeacher).map((t) => {
+                  const selected = start === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setStart(t.id)}
+                      aria-pressed={selected}
+                      className={`flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-2xl border p-2.5 text-center transition active:scale-[.98] ${
+                        selected
+                          ? "border-primary bg-primary/10 text-primary dark:bg-primary/25 dark:text-white"
+                          : "border-border bg-background text-text-primary hover:border-primary/40"
+                      }`}
+                    >
+                      <span className="text-xl" aria-hidden="true">{t.emoji}</span>
+                      <span className="text-[13px] font-extrabold leading-tight">{t.label}</span>
+                      <span className={`text-[10px] leading-tight ${selected ? "text-primary/80 dark:text-white/75" : "text-text-muted"}`}>{t.hint}</span>
                     </button>
                   );
                 })}
