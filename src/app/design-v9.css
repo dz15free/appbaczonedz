@@ -1290,6 +1290,9 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
    ويلتفّ الاسم على سطرين بخطّ أصغر بدل أن يُقطع بعد كلمتين. */
 @media (max-width: 639px) {
   .bz-room .bz-room-mark { display: none; }
+  /* أزرار الرأس 34 بدل 40 وفراغ أضيق: ~50 بكسلاً تعود إلى الاسم */
+  .bz-room .bz-topbar { column-gap: 4px !important; padding-inline: 8px !important; }
+  .bz-room .bz-topbar .bz-barbtn { height: 34px; min-width: 34px; padding-inline: 7px; border-radius: 10px; }
   .bz-room .bz-room-title {
     white-space: normal;
     display: -webkit-box;

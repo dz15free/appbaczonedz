@@ -1342,7 +1342,7 @@ function Pop({
         position: "fixed",
         top: pos?.top ?? 0,
         left: pos?.left ?? 0,
-        visibility: pos ? "visible" : "hidden",
+        visibility: pos ? undefined : "hidden",
       }}
       dir="rtl"
     >

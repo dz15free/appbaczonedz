@@ -415,8 +415,12 @@ export function VideoSync({ roomId, isOwner }: { roomId: string; isOwner: boolea
           style={{
             display: showYT ? "block" : "none",
             /* قبل أيّ فيديو يبقى المشغّل مُهيّأً لكن مخفيّاً: كان زرّه الأحمر
-               يظهر فوق عبارة «الصق رابط…» في غرفة جديدة. */
-            visibility: hasVideo ? "visible" : "hidden",
+               يظهر فوق عبارة «الصق رابط…» في غرفة جديدة.
+               🐛 لا `"visible"` صريحة أبداً: اللوحة المخفيّة (حين ينتقل
+               الأستاذ إلى الملفّات مثلاً) تُخفى بـ`visibility: hidden`،
+               والابن الذي يقول `visible` يظهر رغم أبيه — فكان الفيديو يطلّ
+               من تحت الملفّات. `undefined` = يرث ظهور اللوحة. */
+            visibility: hasVideo ? undefined : "hidden",
             /* ════════════════════════════════════════════════
                🐛 **أيّ منضمّ على iPhone كان يوقف الفيديو للجميع.**
 
