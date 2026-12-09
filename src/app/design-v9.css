@@ -1276,7 +1276,16 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
   }
   .bz-room[data-float] .bz-room-body > aside,
   .bz-room[data-float] .bz-phone-chat[data-open="1"] { bottom: 6px; height: auto; }
-  .bz-room[data-float] .bz-phone-chat[data-open="0"] { height: 44px; }
+  /* مطويّة: شريط صغير في الزاوية السفلى المقابلة، بعيداً عن أدوات السبورة
+     (في طرفها) وعن زرّ التكبير (في الأعلى). */
+  .bz-room[data-float] .bz-phone-chat[data-open="0"] {
+    height: 44px;
+    top: auto;
+    bottom: 6px;
+    inset-inline-end: auto;
+    inset-inline-start: 6px;
+    width: 240px !important;
+  }
   .bz-room[data-float] .bz-room-body > aside .bg-surface,
   .bz-room[data-float] .bz-room-body > aside .bg-background,
   .bz-room[data-float] .bz-phone-chat .bg-surface,
