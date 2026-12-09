@@ -314,7 +314,7 @@ export function VideoPicker({ onPick, onCancel }: { onPick: (url: string) => voi
                     <span className="text-xs font-bold text-text-muted">قنوات الأساتذة</span>
                     <span className="text-[10.5px] text-text-muted">اضغط لترى أحدث الفيديوهات</span>
                   </div>
-                  <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+                  <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {CHANNELS.map((c) => (
                       <button key={c.id} type="button" onClick={() => openChannel(c)} className="group flex w-[76px] shrink-0 flex-col items-center gap-1.5 text-center">
                         <Avatar c={c} src={avatars[c.id]} size={60} />
