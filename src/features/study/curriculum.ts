@@ -149,35 +149,35 @@ export const LESSONS: Lesson[] = [
   {"id": "ECO_LAW_N2", "title": "الضريبة على الدخل الإجمالي (IRG)", "unit": "المالية العامة", "track": "law-eco", "order": 9, "trimester": 3},
   {"id": "SCI_HIS_U1_L1", "title": "بروز الصراع وتشكل العالم", "unit": "تطور العالم في ظل الثنائية القطبية (1945-1989)", "track": "hisgeo-common", "order": 1, "trimester": 1},
   {"id": "LIT_HIS_L1", "title": "بروز الصراع وتشكل العالم", "unit": "تطور العالم في ظل الثنائية القطبية (1945-1989)", "track": "hisgeo-lit", "order": 1, "trimester": 1},
-  {"id": "LIT_HIS_N1", "title": "الأزمات الدولية في ظل الصراع بين الشرق والغرب (برلين، كوريا، السويس، كوبا)", "unit": "تطور العالم في ظل الثنائية القطبية (1945-1989)", "track": "hisgeo-lit", "order": 3, "trimester": 1},
-  {"id": "SCI_HIS_U1_L2", "title": "مساعي الانفراج الدولي", "unit": "تطور العالم في ظل الثنائية القطبية (1945-1989)", "track": "hisgeo-common", "order": 3, "trimester": 1},
-  {"id": "LIT_HIS_L2", "title": "مساعي الانفراج الدولي", "unit": "تطور العالم في ظل الثنائية القطبية (1945-1989)", "track": "hisgeo-lit", "order": 4, "trimester": 1},
-  {"id": "SCI_HIS_U1_L3", "title": "من الثنائية إلى الأحادية القطبية", "unit": "تطور العالم في ظل الثنائية القطبية (1945-1989)", "track": "hisgeo-common", "order": 5, "trimester": 1},
-  {"id": "LIT_HIS_L3", "title": "من الثنائية إلى الأحادية القطبية", "unit": "تطور العالم في ظل الثنائية القطبية (1945-1989)", "track": "hisgeo-lit", "order": 6, "trimester": 1},
-  {"id": "SCI_HIS_U2_L4", "title": "من تبلور الوعي الوطني إلى الثورة التحريرية", "unit": "الجزائر بين 1945 و 1989", "track": "hisgeo-lit", "order": 8, "trimester": 2},
-  {"id": "SCI_HIS_U2_L5", "title": "العمل المسلح ورد فعل الاستعمار", "unit": "الجزائر بين 1945 و 1989", "track": "hisgeo-common", "order": 8, "trimester": 2},
-  {"id": "LIT_HIS_L5", "title": "العمل المسلح ورد فعل الاستعمار", "unit": "الجزائر بين 1945 و 1989", "track": "hisgeo-lit", "order": 10, "trimester": 2},
-  {"id": "SCI_HIS_U2_L6", "title": "استعادة السيادة الوطنية وبناء الدولة الجزائرية", "unit": "الجزائر بين 1945 و 1989", "track": "hisgeo-common", "order": 10, "trimester": 2},
-  {"id": "LIT_HIS_L6", "title": "استعادة السيادة الوطنية وبناء الدولة الجزائرية", "unit": "الجزائر بين 1945 و 1989", "track": "hisgeo-lit", "order": 12, "trimester": 2},
-  {"id": "SCI_HIS_U2_L7", "title": "تأثير الجزائر وإسهامها في حركة التحرر العالمية", "unit": "الجزائر بين 1945 و 1989", "track": "hisgeo-lit", "order": 14, "trimester": 3},
-  {"id": "SCI_HIS_U3_L8", "title": "العالم الثالث بين تراجع الاستعمار التقليدي واستمرارية حركات التحرر", "unit": "التطورات في العالم الثالث (1945-1989)", "track": "hisgeo-common", "order": 12, "trimester": 3},
-  {"id": "LIT_HIS_L8", "title": "العالم الثالث بين تراجع الاستعمار التقليدي واستمرارية حركات التحرر", "unit": "التطورات في العالم الثالث (1945-1989)", "track": "hisgeo-lit", "order": 16, "trimester": 3},
-  {"id": "SCI_HIS_U3_L9", "title": "فلسطين من تصفية الاستعمار التقليدي إلى الهيمنة الأحادية", "unit": "التطورات في العالم الثالث (1945-1989)", "track": "hisgeo-common", "order": 13, "trimester": 3},
-  {"id": "LIT_HIS_L9", "title": "فلسطين من تصفية الاستعمار التقليدي إلى الهيمنة الأحادية", "unit": "التطورات في العالم الثالث (1945-1989)", "track": "hisgeo-lit", "order": 18, "trimester": 3},
-  {"id": "SCI_GEO_U1_L1", "title": "إشكالية التقدم والتخلف", "unit": "واقع الاقتصاد العالمي", "track": "hisgeo-common", "order": 2, "trimester": 1},
-  {"id": "LIT_GEO_L1", "title": "إشكالية التقدم والتخلف", "unit": "واقع الاقتصاد العالمي", "track": "hisgeo-lit", "order": 2, "trimester": 1},
-  {"id": "SCI_GEO_U1_L2", "title": "المبادلات والتنقلات في العالم", "unit": "واقع الاقتصاد العالمي", "track": "hisgeo-common", "order": 4, "trimester": 1},
-  {"id": "LIT_GEO_L2", "title": "المبادلات والتنقلات في العالم", "unit": "واقع الاقتصاد العالمي", "track": "hisgeo-lit", "order": 5, "trimester": 1},
-  {"id": "SCI_GEO_U2_L3", "title": "مصادر القوة الاقتصادية للولايات المتحدة الأمريكية", "unit": "القوى الاقتصادية الكبرى في العالم", "track": "hisgeo-common", "order": 6, "trimester": 2},
-  {"id": "LIT_GEO_L3", "title": "مصادر القوة الاقتصادية للولايات المتحدة الأمريكية", "unit": "القوى الاقتصادية الكبرى في العالم", "track": "hisgeo-lit", "order": 7, "trimester": 2},
-  {"id": "SCI_GEO_U2_L4", "title": "ظاهرة التكتل وأثرها في قوة الاتحاد الأوروبي", "unit": "القوى الاقتصادية الكبرى في العالم", "track": "hisgeo-common", "order": 7, "trimester": 2},
-  {"id": "LIT_GEO_L4", "title": "ظاهرة التكتل وأثرها في قوة الاتحاد الأوروبي", "unit": "القوى الاقتصادية الكبرى في العالم", "track": "hisgeo-lit", "order": 9, "trimester": 2},
-  {"id": "SCI_GEO_U2_L5", "title": "العلاقة بين السكان والتنمية في شرق وجنوب شرق آسيا", "unit": "القوى الاقتصادية الكبرى في العالم", "track": "hisgeo-common", "order": 9, "trimester": 2},
-  {"id": "LIT_GEO_L5", "title": "العلاقة بين السكان والتنمية في شرق وجنوب شرق آسيا", "unit": "القوى الاقتصادية الكبرى في العالم", "track": "hisgeo-lit", "order": 11, "trimester": 2},
-  {"id": "SCI_GEO_U3_L6", "title": "الاقتصاد الجزائري في العالم", "unit": "الاقتصاد والتنمية في دول الجنوب", "track": "hisgeo-common", "order": 11, "trimester": 3},
-  {"id": "LIT_GEO_L6", "title": "الاقتصاد الجزائري في العالم", "unit": "الاقتصاد والتنمية في دول الجنوب", "track": "hisgeo-lit", "order": 13, "trimester": 3},
-  {"id": "SCI_GEO_U3_L7", "title": "الجزائر في حوض البحر الأبيض المتوسط", "unit": "الاقتصاد والتنمية في دول الجنوب", "track": "hisgeo-lit", "order": 15, "trimester": 3},
-  {"id": "SCI_GEO_U3_L8", "title": "السكان والتنمية في الهند", "unit": "الاقتصاد والتنمية في دول الجنوب", "track": "hisgeo-lit", "order": 17, "trimester": 3},
+  {"id": "LIT_HIS_N1", "title": "الأزمات الدولية في ظل الصراع بين الشرق والغرب (برلين، كوريا، السويس، كوبا)", "unit": "تطور العالم في ظل الثنائية القطبية (1945-1989)", "track": "hisgeo-lit", "order": 2, "trimester": 1},
+  {"id": "SCI_HIS_U1_L2", "title": "مساعي الانفراج الدولي", "unit": "تطور العالم في ظل الثنائية القطبية (1945-1989)", "track": "hisgeo-common", "order": 2, "trimester": 1},
+  {"id": "LIT_HIS_L2", "title": "مساعي الانفراج الدولي", "unit": "تطور العالم في ظل الثنائية القطبية (1945-1989)", "track": "hisgeo-lit", "order": 3, "trimester": 1},
+  {"id": "SCI_HIS_U1_L3", "title": "من الثنائية إلى الأحادية القطبية", "unit": "تطور العالم في ظل الثنائية القطبية (1945-1989)", "track": "hisgeo-common", "order": 3, "trimester": 1},
+  {"id": "LIT_HIS_L3", "title": "من الثنائية إلى الأحادية القطبية", "unit": "تطور العالم في ظل الثنائية القطبية (1945-1989)", "track": "hisgeo-lit", "order": 4, "trimester": 1},
+  {"id": "SCI_HIS_U2_L4", "title": "من تبلور الوعي الوطني إلى الثورة التحريرية", "unit": "الجزائر بين 1945 و 1989", "track": "hisgeo-lit", "order": 5, "trimester": 2},
+  {"id": "SCI_HIS_U2_L5", "title": "العمل المسلح ورد فعل الاستعمار", "unit": "الجزائر بين 1945 و 1989", "track": "hisgeo-common", "order": 4, "trimester": 2},
+  {"id": "LIT_HIS_L5", "title": "العمل المسلح ورد فعل الاستعمار", "unit": "الجزائر بين 1945 و 1989", "track": "hisgeo-lit", "order": 6, "trimester": 2},
+  {"id": "SCI_HIS_U2_L6", "title": "استعادة السيادة الوطنية وبناء الدولة الجزائرية", "unit": "الجزائر بين 1945 و 1989", "track": "hisgeo-common", "order": 5, "trimester": 2},
+  {"id": "LIT_HIS_L6", "title": "استعادة السيادة الوطنية وبناء الدولة الجزائرية", "unit": "الجزائر بين 1945 و 1989", "track": "hisgeo-lit", "order": 7, "trimester": 2},
+  {"id": "SCI_HIS_U2_L7", "title": "تأثير الجزائر وإسهامها في حركة التحرر العالمية", "unit": "الجزائر بين 1945 و 1989", "track": "hisgeo-lit", "order": 8, "trimester": 3},
+  {"id": "SCI_HIS_U3_L8", "title": "العالم الثالث بين تراجع الاستعمار التقليدي واستمرارية حركات التحرر", "unit": "التطورات في العالم الثالث (1945-1989)", "track": "hisgeo-common", "order": 6, "trimester": 3},
+  {"id": "LIT_HIS_L8", "title": "العالم الثالث بين تراجع الاستعمار التقليدي واستمرارية حركات التحرر", "unit": "التطورات في العالم الثالث (1945-1989)", "track": "hisgeo-lit", "order": 9, "trimester": 3},
+  {"id": "SCI_HIS_U3_L9", "title": "فلسطين من تصفية الاستعمار التقليدي إلى الهيمنة الأحادية", "unit": "التطورات في العالم الثالث (1945-1989)", "track": "hisgeo-common", "order": 7, "trimester": 3},
+  {"id": "LIT_HIS_L9", "title": "فلسطين من تصفية الاستعمار التقليدي إلى الهيمنة الأحادية", "unit": "التطورات في العالم الثالث (1945-1989)", "track": "hisgeo-lit", "order": 10, "trimester": 3},
+  {"id": "SCI_GEO_U1_L1", "title": "إشكالية التقدم والتخلف", "unit": "واقع الاقتصاد العالمي", "track": "hisgeo-common", "order": 8, "trimester": 1},
+  {"id": "LIT_GEO_L1", "title": "إشكالية التقدم والتخلف", "unit": "واقع الاقتصاد العالمي", "track": "hisgeo-lit", "order": 11, "trimester": 1},
+  {"id": "SCI_GEO_U1_L2", "title": "المبادلات والتنقلات في العالم", "unit": "واقع الاقتصاد العالمي", "track": "hisgeo-common", "order": 9, "trimester": 1},
+  {"id": "LIT_GEO_L2", "title": "المبادلات والتنقلات في العالم", "unit": "واقع الاقتصاد العالمي", "track": "hisgeo-lit", "order": 12, "trimester": 1},
+  {"id": "SCI_GEO_U2_L3", "title": "مصادر القوة الاقتصادية للولايات المتحدة الأمريكية", "unit": "القوى الاقتصادية الكبرى في العالم", "track": "hisgeo-common", "order": 10, "trimester": 2},
+  {"id": "LIT_GEO_L3", "title": "مصادر القوة الاقتصادية للولايات المتحدة الأمريكية", "unit": "القوى الاقتصادية الكبرى في العالم", "track": "hisgeo-lit", "order": 13, "trimester": 2},
+  {"id": "SCI_GEO_U2_L4", "title": "ظاهرة التكتل وأثرها في قوة الاتحاد الأوروبي", "unit": "القوى الاقتصادية الكبرى في العالم", "track": "hisgeo-common", "order": 11, "trimester": 2},
+  {"id": "LIT_GEO_L4", "title": "ظاهرة التكتل وأثرها في قوة الاتحاد الأوروبي", "unit": "القوى الاقتصادية الكبرى في العالم", "track": "hisgeo-lit", "order": 14, "trimester": 2},
+  {"id": "SCI_GEO_U2_L5", "title": "العلاقة بين السكان والتنمية في شرق وجنوب شرق آسيا", "unit": "القوى الاقتصادية الكبرى في العالم", "track": "hisgeo-common", "order": 12, "trimester": 2},
+  {"id": "LIT_GEO_L5", "title": "العلاقة بين السكان والتنمية في شرق وجنوب شرق آسيا", "unit": "القوى الاقتصادية الكبرى في العالم", "track": "hisgeo-lit", "order": 15, "trimester": 2},
+  {"id": "SCI_GEO_U3_L6", "title": "الاقتصاد الجزائري في العالم", "unit": "الاقتصاد والتنمية في دول الجنوب", "track": "hisgeo-common", "order": 13, "trimester": 3},
+  {"id": "LIT_GEO_L6", "title": "الاقتصاد الجزائري في العالم", "unit": "الاقتصاد والتنمية في دول الجنوب", "track": "hisgeo-lit", "order": 16, "trimester": 3},
+  {"id": "SCI_GEO_U3_L7", "title": "الجزائر في حوض البحر الأبيض المتوسط", "unit": "الاقتصاد والتنمية في دول الجنوب", "track": "hisgeo-lit", "order": 17, "trimester": 3},
+  {"id": "SCI_GEO_U3_L8", "title": "السكان والتنمية في الهند", "unit": "الاقتصاد والتنمية في دول الجنوب", "track": "hisgeo-lit", "order": 18, "trimester": 3},
   {"id": "SCI_GEO_U3_L9", "title": "السكان والتنمية في البرازيل", "unit": "الاقتصاد والتنمية في دول الجنوب", "track": "hisgeo-common", "order": 14, "trimester": 3},
   {"id": "LIT_GEO_L9", "title": "السكان والتنمية في البرازيل", "unit": "الاقتصاد والتنمية في دول الجنوب", "track": "hisgeo-lit", "order": 19, "trimester": 3},
   {"id": "SCI_MATH_U1_L1", "title": "النهايات", "unit": "الدوال العددية", "track": "math-sci", "order": 1, "trimester": 1},
@@ -623,12 +623,23 @@ export function trackFor(stream: string, subject: string): CurriculumTrack | und
   return TRACKS.find((t) => t.subject === subject && t.streams.includes(stream));
 }
 
-/** دروس مادّة داخل شعبة، مرتّبة بالفصل ثمّ الترتيب */
+/**
+ * ترتيب الدروس داخل النسخة. المنهج الرسمي بترتيبه المكتوب `order`
+ * (في التاريخ والجغرافيا: التاريخ كلّه ثمّ الجغرافيا، كما في البرنامج)؛
+ * ودروس الأدمن (`custom:`) بالفصل ثمّ الترتيب كما يُدخلها.
+ */
+export function byPosition(a: Lesson, b: Lesson): number {
+  if (a.track.startsWith("custom:") || b.track.startsWith("custom:")) {
+    return a.trimester - b.trimester || a.order - b.order;
+  }
+  return a.order - b.order || a.trimester - b.trimester;
+}
+
+/** دروس مادّة داخل شعبة، بترتيب المنهج */
 export function lessonsOf(stream: string, subject: string): Lesson[] {
   const track = trackFor(stream, subject);
   if (!track) return [];
-  return LESSONS.filter((l) => l.track === track.id)
-    .sort((a, b) => a.trimester - b.trimester || a.order - b.order);
+  return LESSONS.filter((l) => l.track === track.id).sort(byPosition);
 }
 
 /** الوحدات داخل مادّة — المنهج مبنيّ على وحدات لا دروس مسطّحة */

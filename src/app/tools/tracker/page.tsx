@@ -9,7 +9,7 @@ import { useAuth } from "@/features/auth/auth-provider";
 import { loginHrefFor } from "@/features/auth/use-require-auth";
 import { AppShell } from "@/components/app-shell";
 import { Icon } from "@/components/ui/icon";
-import { OFFICIAL_STREAMS, STREAMS, subjectsOf, unitsOf, type Lesson, inStream, subjectOfLesson } from "@/features/study/curriculum";
+import { OFFICIAL_STREAMS, STREAMS, subjectsOf, unitsOf, type Lesson, inStream, subjectOfLesson, byPosition } from "@/features/study/curriculum";
 import { listenCustomLessons, mergeLessons, listenHiddenSubjects, isSubjectHidden, listenStreamMeta, isStreamHidden, type CustomLesson } from "@/features/study/curriculum-store";
 
 /* ════════════════════════════════════════════════════════════
@@ -114,7 +114,7 @@ export default function TrackerPage() {
   const units = useMemo(() => {
     const rows = all.filter((l) => inStream(l, stream) && subjectOfLesson(l) === subject);
     const map = new Map<string, Lesson[]>();
-    for (const l of rows.sort((a, b) => a.trimester - b.trimester || a.order - b.order)) {
+    for (const l of rows.sort(byPosition)) {
       const arr = map.get(l.unit) ?? [];
       arr.push(l);
       map.set(l.unit, arr);

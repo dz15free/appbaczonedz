@@ -2,7 +2,7 @@
 
 import { ref, onValue, push, set, remove, update } from "firebase/database";
 import { isFirebaseConfigured, rtdb } from "@/lib/firebase/config";
-import { LESSONS, type Lesson, type CurriculumTrack } from "@/features/study/curriculum";
+import { LESSONS, byPosition, type Lesson, type CurriculumTrack } from "@/features/study/curriculum";
 
 /* ════════════════════════════════════════════════════════════
    مخزن المنهج — الثابت + المُضاف يدوياً
@@ -92,7 +92,7 @@ export function mergeLessons(custom: CustomLesson[]): Lesson[] {
     });
   }
   return [...byId.values()].sort(
-    (a, b) => a.track.localeCompare(b.track, "ar") || a.trimester - b.trimester || a.order - b.order,
+    (a, b) => a.track.localeCompare(b.track, "ar") || byPosition(a, b),
   );
 }
 
