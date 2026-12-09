@@ -48,8 +48,9 @@ function shortName(r: Recent) {
 
 const looksLikeLink = (s: string) => /^(https?:\/\/|www\.|youtu)/i.test(s.trim());
 
-/* قنوات أساتذة البكالوريا المعروفة — تصفّحها يكلّف وحدتين فقط بدل 100 للبحث.
-   المعرّفات من YouTube نفسه (القناة الرسمية الأكبر لكلّ أستاذ). */
+/* قنوات أساتذة البكالوريا الجزائرية المعروفة — تصفّحها يكلّف وحدتين فقط بدل 100 للبحث.
+   المعرّفات من YouTube نفسه، وكلّها قنوات جزائرية (البلد المعلن في القناة أو وصفها)،
+   القناة الرسمية الأكبر لكلّ أستاذ. */
 type Channel = { id: string; name: string; subject: string };
 const CHANNELS: Channel[] = [
   { id: "UCqNApt8CUzeR92CKm4nYuMg", name: "الأستاذ نورالدين", subject: "رياضيات" },
@@ -57,16 +58,45 @@ const CHANNELS: Channel[] = [
   { id: "UC3rfCuEoYPoQE0btxuntGWg", name: "الأستاذ دقيش علي", subject: "رياضيات" },
   { id: "UCKcdQO5d1C92riExgJYYprg", name: "الأستاذة شيماء", subject: "رياضيات" },
   { id: "UCvkm4MWRkAWbp34RU2kO_SA", name: "الأستاذ بوسيف", subject: "رياضيات" },
+  { id: "UChwRLvVhjOMQKo8d7_iJ6tQ", name: "الأستاذ عبد اللطيف", subject: "فيزياء" },
+  { id: "UCs-Tn4cl0Mo0b6jx8tYDuxQ", name: "الأستاذ عبد الله", subject: "فيزياء" },
   { id: "UCcJBohmdLpXnguXJteif1IA", name: "الأستاذ دقيش إبراهيم", subject: "فيزياء" },
+  { id: "UCCc-xfB4sX9YoYy3oJ4vcEg", name: "الأستاذ حلفاوي فارس", subject: "فيزياء" },
+  { id: "UC9HbDgq2CGZwnsXozedzbwg", name: "الأستاذ طيايبة", subject: "فيزياء" },
   { id: "UCuJqXbrblfKeO9fa82a7KHQ", name: "الأستاذة كتفي شريف زينة", subject: "علوم" },
   { id: "UC0BE1aNXDWxcJqIVCBqN3rg", name: "الأستاذ شاوش", subject: "علوم" },
   { id: "UCZ95AZy5FetaK1Y2JFcbm0Q", name: "Noureddine science", subject: "علوم" },
-  { id: "UC1aEULeoYOKR4r3_4yangQw", name: "الأستاذة بوسعادي", subject: "شريعة" },
+  { id: "UC86eaktFPyvirg2FmB2suEw", name: "الأستاذ بوبكر مبروك", subject: "عربية" },
+  { id: "UCEpuRLQpVVre6nwaV6cRjrw", name: "الأستاذ شريفي", subject: "عربية" },
+  { id: "UCCn4vb9YVBIvn7Qo33nU9kA", name: "الأستاذة سيلامي هبة", subject: "عربية" },
+  { id: "UCf28Rovv5fEHdTliWmuGEXA", name: "الأستاذ شومان", subject: "عربية" },
   { id: "UCwy5nzYHV06XfP9iixv_BZA", name: "الأستاذ خليل سعيداني", subject: "فلسفة" },
-  { id: "UCTz8sGh8weGhZlK1kCRouCw", name: "الأستاذ عفيف حاجي", subject: "فلسفة" },
+  { id: "UC3jphI166GZc_fMhg6CKiyw", name: "الأستاذ هواري", subject: "فلسفة" },
+  { id: "UCeyN7ipOQs6Ld4jEIMFAaKw", name: "الأستاذ بورنان", subject: "تاريخ وجغرافيا" },
+  { id: "UC_4JcFVfzl5f5runRldZgtw", name: "الأستاذ قنشوبة", subject: "تاريخ وجغرافيا" },
+  { id: "UCUMPr0RA7Dtxd9-NSUC7hBw", name: "الأستاذ محمد لعروق", subject: "تاريخ وجغرافيا" },
+  { id: "UC1aEULeoYOKR4r3_4yangQw", name: "الأستاذة بوسعادي", subject: "علوم إسلامية" },
+  { id: "UCo7e0-HkIPTaIbEDwPg7Eng", name: "الأستاذ موسلي", subject: "علوم إسلامية" },
+  { id: "UC3vxMttKX9WoAYwdt6ZXmJA", name: "Prof Elnajahh", subject: "فرنسية" },
+  { id: "UCE-8XGVGfNhks935Pg08t9A", name: "Sally Français", subject: "فرنسية" },
+  { id: "UC2SW8pNexJOUf0HDEtFxdFA", name: "Reda Français", subject: "فرنسية" },
+  { id: "UC1OxQheqDv1l0l7sj3HHqQQ", name: "Mr. Mansouri", subject: "فرنسية" },
   { id: "UCFQml7iXQiim65pRfOG3SKg", name: "Nasri English", subject: "إنجليزية" },
-  { id: "UC5jiALF9e3M-n_CJRNp4_8w", name: "الأستاذ سليم مختارة", subject: "متعدّد" },
+  { id: "UCZWnXQCYJIk9RyAm78r2L_w", name: "Amine English", subject: "إنجليزية" },
+  { id: "UCwdGEFIzfux_v8KpHiM3O5Q", name: "English Yassmine", subject: "إنجليزية" },
+  { id: "UCCAOxcqQwG1PzL3dYSkj8zg", name: "Mr Djiar", subject: "إنجليزية" },
+  { id: "UCy7m7S-jwohn_xoQiLLBA6g", name: "Brahmi Allemand", subject: "ألمانية" },
+  { id: "UC33cLXrA2DxIhY5Wk7-_dvg", name: "الأستاذ حريزي", subject: "ألمانية" },
+  { id: "UCWqW11DHQQwng-502IyPkww", name: "Señor RiHi", subject: "إسبانية" },
+  { id: "UCKXDmU2pApvNhIqMl36PE-Q", name: "الأستاذ عبد الفتاح", subject: "تسيير واقتصاد" },
+  { id: "UCumht38AsuMAas18qLSDxiA", name: "الأستاذ عبد الكريم", subject: "تسيير واقتصاد" },
+  { id: "UCJ3JtdhZIttdIBDDAtQsbWA", name: "الأستاذ يونس · كهربائية", subject: "تقني رياضي" },
+  { id: "UCEodnxv5tYQrmJAeDgX6XzA", name: "الأستاذ رهواني · طرائق", subject: "تقني رياضي" },
+  { id: "UCfKNwLYwNeCbv0D8SpKwxBw", name: "الأستاذ غالي · مدنية", subject: "تقني رياضي" },
+  { id: "UCqoGCNw6BVVWAaxyZXHfTKw", name: "الأستاذ فيلالي · مدنية", subject: "تقني رياضي" },
+  { id: "UC2YG4-LdC9zdgqT5VifqHFQ", name: "هندسة ميكانيكية", subject: "تقني رياضي" },
 ];
+const SUBJECTS = ["الكل", ...Array.from(new Set(CHANNELS.map((c) => c.subject)))];
 
 const SUGGEST = ["شرح الدوال الأسية بكالوريا", "الفيزياء بكالوريا 2026", "المتتاليات العددية", "علوم طبيعية بكالوريا", "منهجية المقالة الفلسفية"];
 
@@ -124,6 +154,7 @@ export function VideoPicker({ onPick, onCancel }: { onPick: (url: string) => voi
   const [searchErr, setSearchErr] = useState("");
   const lastQ = useRef("");
   const [channel, setChannel] = useState<Channel | null>(null);
+  const [subj, setSubj] = useState("الكل");
   const [avatars, setAvatars] = useState<Record<string, string>>({});
   // الروابط
   const [link, setLink] = useState("");
@@ -314,8 +345,21 @@ export function VideoPicker({ onPick, onCancel }: { onPick: (url: string) => voi
                     <span className="text-xs font-bold text-text-muted">قنوات الأساتذة</span>
                     <span className="text-[10.5px] text-text-muted">اضغط لترى أحدث الفيديوهات</span>
                   </div>
+                  <div className="-mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {SUBJECTS.map((x) => (
+                      <button
+                        key={x}
+                        type="button"
+                        onClick={() => setSubj(x)}
+                        className={`shrink-0 rounded-full px-3 py-1 text-[12px] font-bold transition ${
+                          subj === x ? "bg-text-primary text-background" : "bg-surface text-text-muted ring-1 ring-border hover:text-text-primary"}`}
+                      >
+                        {x}
+                      </button>
+                    ))}
+                  </div>
                   <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                    {CHANNELS.map((c) => (
+                    {CHANNELS.filter((c) => subj === "الكل" || c.subject === subj).map((c) => (
                       <button key={c.id} type="button" onClick={() => openChannel(c)} className="group flex w-[76px] shrink-0 flex-col items-center gap-1.5 text-center">
                         <Avatar c={c} src={avatars[c.id]} size={60} />
                         <span className="line-clamp-2 text-[11px] font-bold leading-tight">{c.name.replace(/^الأستاذة? /, "")}</span>
