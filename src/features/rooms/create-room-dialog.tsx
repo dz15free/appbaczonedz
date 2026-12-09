@@ -126,7 +126,7 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
               غرفة جديدة
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-text-muted sm:text-sm">
-              اختر ما ستفعلونه، والغرفة جاهزة في ضغطة.
+              اختر أداة البداية، والغرفة جاهزة في ضغطة.
             </p>
           </div>
           <button
@@ -143,8 +143,8 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
           <div className="space-y-6">
             <section>
               <div className="mb-3">
-                <h3 className="text-sm font-extrabold text-text-primary">ماذا ستفعلون؟</h3>
-                <p className="mt-0.5 text-[11px] text-text-muted">تُفتح الغرفة عليها مباشرة، وتبدّلها متى شئت من داخلها.</p>
+                <h3 className="text-sm font-extrabold text-text-primary">بأيّ أداة تبدأ الغرفة؟</h3>
+                <p className="mt-0.5 text-[11px] text-text-muted">هذه أوّل ما يظهر فقط — كل الأدوات تبقى متاحة داخل الغرفة، وتنتقل بينها متى شئت.</p>
               </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {START_TOOLS.filter((t) => !t.teacherOnly || isTeacher).map((t) => {
