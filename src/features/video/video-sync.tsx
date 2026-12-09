@@ -446,6 +446,9 @@ export function VideoSync({ roomId, isOwner }: { roomId: string; isOwner: boolea
           className="absolute inset-0 h-full w-full"
           style={{
             display: showYT ? "block" : "none",
+            /* قبل أيّ فيديو يبقى المشغّل مُهيّأً لكن مخفيّاً: كان زرّه الأحمر
+               يظهر فوق عبارة «الصق رابط…» في غرفة جديدة. */
+            visibility: hasVideo ? "visible" : "hidden",
             /* ════════════════════════════════════════════════
                🐛 **أيّ منضمّ على iPhone كان يوقف الفيديو للجميع.**
 
