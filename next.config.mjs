@@ -1,6 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  /* بصمة هذا البناء: تُخبَز في الخادم والمتصفّح معاً. `VersionGuard` يقارن
+     بصمة الصفحة المفتوحة ببصمة الخادم الحاليّة، فإن نُشر إصدار جديد أعاد
+     التحميل عند أوّل انتقال — بدل أن يبقى التطبيق على شيفرة قديمة لساعات. */
+  env: { BZ_BUILD: String(Date.now()) },
   // تحسين الأداء: ضغط، إزالة console في الإنتاج، تحسين الحزم
   compress: true,
   poweredByHeader: false,

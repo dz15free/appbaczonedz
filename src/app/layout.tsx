@@ -16,6 +16,7 @@ import { Analytics } from "@/components/analytics";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { Toaster } from "@/components/ui/toast";
 import { NavProgress } from "@/components/ui/nav-progress";
+import { VersionGuard } from "@/components/version-guard";
 import { SITE_URL } from "@/lib/site-url";
 import { OG_DEFAULT } from "@/lib/seo";
 
@@ -155,6 +156,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preload" href="/fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body className="min-h-screen font-sans">
+        <VersionGuard />
         {/* بيانات منظّمة على مستوى الموقع: تُعرّف المنصّة لمحرّكات
             البحث وتُفعّل مربّع البحث داخل نتيجة Google. */}
         <script
