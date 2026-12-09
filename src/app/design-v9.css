@@ -1248,19 +1248,20 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
 .bz-react-float { animation: bz-react-rise 2.5s ease-out forwards; }
 @media (prefers-reduced-motion: reduce) { .bz-react-float { animation-duration: 1.2s; } }
 
-/* ── الهاتف أفقياً + فيديو: الدردشة تطفو شفّافة فوق الفيديو ──
+/* ── الهاتف أفقياً: المسرح يملأ الشاشة والدردشة تطفو فوقه ──
+   لكلّ الأدوات (الفيديو والسبورة خاصّة) عدا المحاكاة.
    الهاتف المُدار (ارتفاع ≤ 560) يأخذ تخطيط الهاتف: الدردشة تحت المسرح،
    فلا يبقى للفيديو إلّا شريط رفيع. في وضع السينما يصير المسرح بعرض
    الشاشة وارتفاعها، والدردشة لوح زجاجي في الطرف فوقه — كما في غرف
    المشاهدة الجماعية حين يُدار الهاتف. */
 @media (max-height: 560px) and (orientation: landscape) {
-  .bz-room[data-cinema] .bz-room-body { position: relative; }
-  /* الفيديو يملأ الشاشة: الرأس وصفّ «تغيير الفيديو» يعودان حين يُعاد
+  .bz-room[data-float] .bz-room-body { position: relative; }
+  /* المسرح يملأ الشاشة: الرأس وصفّ «تغيير الفيديو» يعودان حين يُعاد
      الهاتف عمودياً؛ شريط الميكروفون والأدوات يبقى في الأسفل. */
-  .bz-room[data-cinema] .bz-topbar,
-  .bz-room[data-cinema] .bz-video-edit { display: none !important; }
-  .bz-room[data-cinema] .bz-room-body > aside,
-  .bz-room[data-cinema] .bz-phone-chat {
+  .bz-room[data-float] .bz-topbar,
+  .bz-room[data-float] .bz-video-edit { display: none !important; }
+  .bz-room[data-float] .bz-room-body > aside,
+  .bz-room[data-float] .bz-phone-chat {
     position: absolute;
     z-index: 30;
     top: 6px;
@@ -1273,13 +1274,13 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
   }
-  .bz-room[data-cinema] .bz-room-body > aside,
-  .bz-room[data-cinema] .bz-phone-chat[data-open="1"] { bottom: 6px; height: auto; }
-  .bz-room[data-cinema] .bz-phone-chat[data-open="0"] { height: 44px; }
-  .bz-room[data-cinema] .bz-room-body > aside .bg-surface,
-  .bz-room[data-cinema] .bz-room-body > aside .bg-background,
-  .bz-room[data-cinema] .bz-phone-chat .bg-surface,
-  .bz-room[data-cinema] .bz-phone-chat .bg-background {
+  .bz-room[data-float] .bz-room-body > aside,
+  .bz-room[data-float] .bz-phone-chat[data-open="1"] { bottom: 6px; height: auto; }
+  .bz-room[data-float] .bz-phone-chat[data-open="0"] { height: 44px; }
+  .bz-room[data-float] .bz-room-body > aside .bg-surface,
+  .bz-room[data-float] .bz-room-body > aside .bg-background,
+  .bz-room[data-float] .bz-phone-chat .bg-surface,
+  .bz-room[data-float] .bz-phone-chat .bg-background {
     background-color: transparent !important;
   }
 }

@@ -734,9 +734,10 @@ export default function RoomPage() {
          بالحقيقي عبر `:fullscreen` في التنسيق. و`focusMode` تبقى
          لما هي له: أيّ اللوحات تُطوى. */
       /* 🌙 الصنف `dark` يقلب متغيّرات الألوان لهذه الشجرة وحدها (انظر
-         `roomDark`). و`data-cinema` (فيديو على المسرح) يجعل الدردشة تطفو
-         فوق الفيديو حين يُدار الهاتف. */
+         `roomDark`). و`data-float` (كلّ الأدوات عدا المحاكاة) يجعل المسرح يملأ
+         الهاتف المُدار والدردشة تطفو فوقه. */
       data-cinema={cinema ? "1" : undefined}
+      data-float={!exam ? "1" : undefined}
       className={`bz-room flex w-full flex-col overflow-x-hidden bg-background text-text-primary ${roomDark ? "dark" : ""}`}
     >
       {/* ══════════ شريط الغرفة الموحّد ══════════
