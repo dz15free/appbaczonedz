@@ -48,6 +48,26 @@ function shortName(r: Recent) {
 
 const looksLikeLink = (s: string) => /^(https?:\/\/|www\.|youtu)/i.test(s.trim());
 
+/* قنوات أساتذة البكالوريا المعروفة — تصفّحها يكلّف وحدتين فقط بدل 100 للبحث.
+   المعرّفات من YouTube نفسه (القناة الرسمية الأكبر لكلّ أستاذ). */
+type Channel = { id: string; name: string; subject: string };
+const CHANNELS: Channel[] = [
+  { id: "UCqNApt8CUzeR92CKm4nYuMg", name: "الأستاذ نورالدين", subject: "رياضيات" },
+  { id: "UCeTOE3u-rzXJfKtIfRjVg3A", name: "الأستاذ جوفر", subject: "رياضيات" },
+  { id: "UC3rfCuEoYPoQE0btxuntGWg", name: "الأستاذ دقيش علي", subject: "رياضيات" },
+  { id: "UCKcdQO5d1C92riExgJYYprg", name: "الأستاذة شيماء", subject: "رياضيات" },
+  { id: "UCvkm4MWRkAWbp34RU2kO_SA", name: "الأستاذ بوسيف", subject: "رياضيات" },
+  { id: "UCcJBohmdLpXnguXJteif1IA", name: "الأستاذ دقيش إبراهيم", subject: "فيزياء" },
+  { id: "UCuJqXbrblfKeO9fa82a7KHQ", name: "الأستاذة كتفي شريف زينة", subject: "علوم" },
+  { id: "UC0BE1aNXDWxcJqIVCBqN3rg", name: "الأستاذ شاوش", subject: "علوم" },
+  { id: "UCZ95AZy5FetaK1Y2JFcbm0Q", name: "Noureddine science", subject: "علوم" },
+  { id: "UC1aEULeoYOKR4r3_4yangQw", name: "الأستاذة بوسعادي", subject: "شريعة" },
+  { id: "UCwy5nzYHV06XfP9iixv_BZA", name: "الأستاذ خليل سعيداني", subject: "فلسفة" },
+  { id: "UCTz8sGh8weGhZlK1kCRouCw", name: "الأستاذ عفيف حاجي", subject: "فلسفة" },
+  { id: "UCFQml7iXQiim65pRfOG3SKg", name: "Nasri English", subject: "إنجليزية" },
+  { id: "UC5jiALF9e3M-n_CJRNp4_8w", name: "الأستاذ سليم مختارة", subject: "متعدّد" },
+];
+
 const SUGGEST = ["شرح الدوال الأسية بكالوريا", "الفيزياء بكالوريا 2026", "المتتاليات العددية", "علوم طبيعية بكالوريا", "منهجية المقالة الفلسفية"];
 
 /* شعارات المصادر — رسوم بسيطة بألوان كلّ خدمة، لا صور خارجية */
@@ -103,31 +123,62 @@ export function VideoPicker({ onPick, onCancel }: { onPick: (url: string) => voi
   const [searchOff, setSearchOff] = useState(false);
   const [searchErr, setSearchErr] = useState("");
   const lastQ = useRef("");
+  const [channel, setChannel] = useState<Channel | null>(null);
+  const [avatars, setAvatars] = useState<Record<string, string>>({});
   // الروابط
   const [link, setLink] = useState("");
   const [clipFailed, setClipFailed] = useState(false);
 
   useEffect(() => { setRecent(readRecent()); }, []);
 
-  async function search(term: string) {
-    const t = term.trim();
-    if (!t) return;
-    if (looksLikeLink(t)) { onPick(t); return; }
-    if (t === lastQ.current && results) return;
-    lastQ.current = t;
+  // صور القنوات: طلب واحد للقائمة كلّها، مخزّن أسبوعاً على الخادم
+  useEffect(() => {
+    let off = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/youtube/search?avatars=${CHANNELS.map((c) => c.id).join(",")}`, { headers: await authHeader() });
+        const d = (await res.json()) as { avatars?: Record<string, string>; error?: string };
+        if (off) return;
+        if (res.status === 503 && d.error === "unavailable") setSearchOff(true);
+        else if (d.avatars) setAvatars(d.avatars);
+      } catch {}
+    })();
+    return () => { off = true; };
+  }, []);
+
+  async function load(url: string, failMsg: string) {
     setLoading(true); setSearchErr("");
     try {
-      const res = await fetch(`/api/youtube/search?q=${encodeURIComponent(t)}`, { headers: await authHeader() });
+      const res = await fetch(url, { headers: await authHeader() });
       const d = (await res.json()) as { items?: Result[]; error?: string };
       if (res.status === 503 && d.error === "unavailable") { setSearchOff(true); return; }
       if (!res.ok) {
-        setSearchErr(d.error === "quota" ? "انتهت حصّة البحث لليوم — الصق رابط الفيديو مباشرة." : "تعذّر البحث الآن. أعد المحاولة.");
+        setSearchErr(d.error === "quota" ? "انتهت حصّة البحث لليوم — الصق رابط الفيديو مباشرة." : failMsg);
         return;
       }
       setResults(d.items ?? []);
     } catch {
-      setSearchErr("تعذّر البحث — تحقّق من الاتصال.");
+      setSearchErr("تعذّر الاتصال — تحقّق من الإنترنت.");
     } finally { setLoading(false); }
+  }
+
+  function openChannel(c: Channel) {
+    setChannel(c); setResults(null); lastQ.current = "";
+    void load(`/api/youtube/search?channel=${c.id}`, "تعذّر جلب فيديوهات القناة. أعد المحاولة.");
+  }
+
+  function backHome() {
+    setChannel(null); setResults(null); setSearchErr(""); setQ(""); lastQ.current = "";
+  }
+
+  async function search(term: string) {
+    const t = term.trim();
+    if (!t) return;
+    if (looksLikeLink(t)) { onPick(t); return; }
+    if (t === lastQ.current && results && !channel) return;
+    lastQ.current = t;
+    setChannel(null);
+    await load(`/api/youtube/search?q=${encodeURIComponent(t)}`, "تعذّر البحث الآن. أعد المحاولة.");
   }
 
   async function pasteAndPlay() {
@@ -207,12 +258,27 @@ export function VideoPicker({ onPick, onCancel }: { onPick: (url: string) => voi
               </div>
             </form>
 
+            {(channel || results) && (
+              <div className="-mt-1 flex items-center gap-2">
+                <button type="button" onClick={backHome} className="flex h-8 items-center gap-1 rounded-full border border-border px-3 text-xs font-bold text-text-muted transition hover:text-text-primary">
+                  <span aria-hidden="true">→</span> الرجوع
+                </button>
+                {channel && (
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Avatar c={channel} src={avatars[channel.id]} size={28} />
+                    <span className="truncate text-sm font-extrabold">{channel.name}</span>
+                    <span className="shrink-0 text-[11px] text-text-muted">· أحدث الفيديوهات</span>
+                  </span>
+                )}
+              </div>
+            )}
+
             {loading && <ResultSkeleton />}
             {!loading && searchErr && <p className="py-6 text-center text-sm text-text-muted">{searchErr}</p>}
 
             {!loading && !searchErr && results && (
               results.length === 0 ? (
-                <p className="py-6 text-center text-sm text-text-muted">لا نتائج — جرّب كلمات أخرى.</p>
+                <p className="py-6 text-center text-sm text-text-muted">{channel ? "لا فيديوهات طويلة حديثة في هذه القناة." : "لا نتائج — جرّب كلمات أخرى."}</p>
               ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {results.map((r) => (
@@ -241,8 +307,23 @@ export function VideoPicker({ onPick, onCancel }: { onPick: (url: string) => voi
               )
             )}
 
-            {!loading && !results && !searchErr && (
+            {!loading && !results && !searchErr && !channel && (
               <>
+                <div>
+                  <div className="mb-2 flex items-baseline justify-between">
+                    <span className="text-xs font-bold text-text-muted">قنوات الأساتذة</span>
+                    <span className="text-[10.5px] text-text-muted">اضغط لترى أحدث الفيديوهات</span>
+                  </div>
+                  <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+                    {CHANNELS.map((c) => (
+                      <button key={c.id} type="button" onClick={() => openChannel(c)} className="group flex w-[76px] shrink-0 flex-col items-center gap-1.5 text-center">
+                        <Avatar c={c} src={avatars[c.id]} size={60} />
+                        <span className="line-clamp-2 text-[11px] font-bold leading-tight">{c.name.replace(/^الأستاذة? /, "")}</span>
+                        <span className="-mt-1 rounded-full bg-surface px-1.5 text-[9.5px] font-semibold text-text-muted ring-1 ring-border">{c.subject}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div>
                   <div className="mb-2 text-xs font-bold text-text-muted">اقتراحات</div>
                   <div className="flex flex-wrap gap-1.5">
@@ -374,5 +455,20 @@ function ResultSkeleton() {
         </div>
       ))}
     </div>
+  );
+}
+
+function Avatar({ c, src, size }: { c: Channel; src?: string; size: number }) {
+  const letter = c.name.replace(/^الأستاذة? /, "").trim().charAt(0);
+  return (
+    <span
+      className="grid shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-primary to-[#7C3AED] font-extrabold text-white ring-2 ring-border transition group-hover:ring-primary group-active:scale-95"
+      style={{ width: size, height: size, fontSize: size * 0.4 }}
+    >
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+      ) : letter}
+    </span>
   );
 }
