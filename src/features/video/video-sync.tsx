@@ -4,7 +4,7 @@ import { toast } from "@/components/ui/toast";
 import { useEffect, useRef, useState } from "react";
 import { ref, onValue, set, update } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
-import { Input, Button } from "@/components/ui/field";
+import { VideoPicker, rememberVideo } from "./video-picker";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSpinner, faVolumeHigh, faVolumeXmark } from "@fortawesome/free-solid-svg-icons";
 
@@ -52,7 +52,6 @@ import { PlayerChrome, youtubeAdapter, html5Adapter, type MediaAdapter } from "@
 import { DEFAULT_LOGO } from "@/lib/brand-assets";
 
 export function VideoSync({ roomId, isOwner }: { roomId: string; isOwner: boolean }) {
-  const [urlInput, setUrlInput] = useState("");
   /* بعد تشغيل فيديو يُطوى حقل الرابط إلى سطر واحد: على الهاتف كان الحقل
      والزرّ والنصيحة يأخذون المسرح كلّه فلا يظهر من الفيديو إلّا أزراره. */
   const [editingUrl, setEditingUrl] = useState(false);
@@ -355,20 +354,20 @@ export function VideoSync({ roomId, isOwner }: { roomId: string; isOwner: boolea
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOwner]);
 
-  function loadNewVideo() {
-    const url = urlInput.trim();
+  function loadNewVideo(picked: string) {
+    const url = picked.trim();
     if (!url) return;
     const src = detectSource(url);
     if (src === "youtube") {
       const id = extractYouTubeId(url);
       if (!id) { toast.error("رابط YouTube غير صالح"); return; }
+      rememberVideo(id);
       set(ref(rtdb, statePath), { sourceType: "youtube", videoId: id, isPlaying: true, currentTime: 0, updatedAt: Date.now() });
     } else if (src === "gdrive") {
       set(ref(rtdb, statePath), { sourceType: "gdrive", videoUrl: gdriveEmbed(url), isPlaying: true, currentTime: 0, updatedAt: Date.now() });
     } else {
       set(ref(rtdb, statePath), { sourceType: "direct", videoUrl: url, isPlaying: true, currentTime: 0, updatedAt: Date.now() });
     }
-    setUrlInput("");
   }
 
   const src = state?.sourceType;
@@ -400,39 +399,6 @@ export function VideoSync({ roomId, isOwner }: { roomId: string; isOwner: boolea
           </button>
         </div>
       )}
-      {isOwner && (!hasVideo || editingUrl) && (
-        <div className="border-b border-border p-3">
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Input
-              value={urlInput}
-              onChange={(e) => setUrlInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && loadNewVideo()}
-              placeholder="YouTube / Google Drive / رابط MP4 مباشر..."
-              className="flex-1"
-            />
-            <Button onClick={() => { loadNewVideo(); setEditingUrl(false); }} disabled={!urlInput.trim()}>تشغيل للجميع</Button>
-            {hasVideo && (
-              <Button variant="ghost" onClick={() => setEditingUrl(false)}>إلغاء</Button>
-            )}
-            {hasVideo && (
-              <button
-                onClick={toggleMuteForAll}
-                title={state?.muted ? "تفعيل الصوت للجميع" : "كتم الصوت للجميع"}
-                className={`flex shrink-0 items-center justify-center gap-1.5 rounded-md border px-3 py-2 text-sm font-semibold transition ${
-                  state?.muted ? "border-danger/40 bg-danger/10 text-danger" : "border-border text-text-muted hover:bg-primary/10 hover:text-primary"
-                }`}
-              >
-                <FontAwesomeIcon icon={state?.muted ? faVolumeXmark : faVolumeHigh} className="h-4 w-4" />
-                <span className="hidden sm:inline">{state?.muted ? "مكتوم" : "كتم للكل"}</span>
-              </button>
-            )}
-          </div>
-          {!hasVideo && <p className="mt-1.5 text-[11px] text-text-muted">
-            💡 للأداء الأفضل استخدم <span className="font-bold">YouTube</span>. روابط MP4 المباشرة قد تكون بطيئة حسب سرعة الاستضافة.
-          </p>}
-        </div>
-      )}
-
       <div ref={stageRef} className="bzp-root relative flex-1 overflow-hidden bg-black">
         {hasVideo && (
           <span className="absolute left-2 top-2 z-20 rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
@@ -533,11 +499,15 @@ export function VideoSync({ roomId, isOwner }: { roomId: string; isOwner: boolea
           </span>
         )}
 
-        {!hasVideo && (
+        {isOwner && (!hasVideo || editingUrl) && (
+          <VideoPicker
+            onPick={(u) => { loadNewVideo(u); setEditingUrl(false); }}
+            onCancel={hasVideo ? () => setEditingUrl(false) : undefined}
+          />
+        )}
+        {!hasVideo && !isOwner && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center p-4 text-center text-sm text-white/70">
-            {isOwner
-              ? "الصق رابط YouTube / Google Drive / MP4 لمشاركة الفيديو مع الجميع"
-              : "في انتظار المعلّم لمشاركة فيديو..."}
+            في انتظار المعلّم لمشاركة فيديو...
           </div>
         )}
 
