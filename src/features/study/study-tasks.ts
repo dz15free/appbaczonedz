@@ -101,8 +101,9 @@ export function extractTasksFromPlan(text: string): { text: string; day?: string
     const bullet = line.match(/^(?:[-*•]|\d+[.)])\s+(.+)/);
     if (bullet) {
       let t = bullet[1].replace(/\*\*/g, "").replace(/`/g, "").trim();
-      // تجاهل البنود القصيرة جداً أو الفارغة
-      if (t.length >= 3 && t.length <= 200) {
+      // تجاهل البنود القصيرة جداً أو الفارغة، وخطوات الحلّ الرياضية (فيها
+      // معادلة $…$) — فلا يظهر «احفظ كمهام» تحت حلّ تمرين مرقّم.
+      if (t.length >= 3 && t.length <= 200 && !t.includes("$")) {
         tasks.push({ text: t, day: currentDay });
       }
     }

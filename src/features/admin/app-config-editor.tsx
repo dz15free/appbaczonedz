@@ -28,6 +28,7 @@ const FEATURES = [
   { id: "groups", label: "المجموعات", hint: "المجموعات وشريطها في الرئيسية" },
   { id: "library", label: "المكتبة", hint: "المكتبة وزرّها في الأدوات" },
   { id: "focus", label: "التركيز", hint: "مؤقّت التركيز وزرّه في الأدوات" },
+  { id: "khabbasha", label: "الخبّاشة", hint: "المساعدة في التطبيق (الموقع لا يتأثّر)" },
 ] as const;
 
 const SECTIONS = [
