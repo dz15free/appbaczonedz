@@ -163,7 +163,7 @@ export function SpeakerRail({
               order
                 ? "border-[var(--bz-amber)] bg-[var(--bz-amber-050)]"
                 : live
-                  ? "border-[var(--bz-green)]/50 bg-[var(--bz-green)]/10"
+                  ? "border-[#2F7BFF]/50 bg-[#2F7BFF]/10"
                   : "border-border bg-background hover:border-primary/40"
             }`}
           >
@@ -176,7 +176,7 @@ export function SpeakerRail({
               ) : v?.sessionId ? (
                 <span
                   className={`absolute -bottom-1 -left-1 grid h-4 w-4 place-items-center rounded-full ring-2 ring-[var(--bz-surface)] ${
-                    live ? "bg-[var(--bz-green)] text-white" : "bg-border text-text-muted"
+                    live ? "bg-[#2F7BFF] text-white" : "bg-border text-text-muted"
                   }`}
                 >
                   <Icon name={live ? "mic" : "micOff"} size={9} />

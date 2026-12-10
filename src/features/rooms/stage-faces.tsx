@@ -82,7 +82,7 @@ export function StageFaces({
               title={m.uid === myUid ? "أنت" : m.name}
               data-talking={talking || undefined}
               className={`bz-face relative -ms-2 rounded-full ring-2 transition-transform first:ms-0 ${
-                talking ? "scale-110 ring-[var(--bz-green)]" : "ring-[var(--bz-surface)]"
+                talking ? "scale-110 ring-[#2F7BFF]" : "ring-[var(--bz-surface)]"
               }`}
               style={{ zIndex: talking ? 10 : SHOWN - i }}
             >
@@ -91,7 +91,7 @@ export function StageFaces({
                 <span className="absolute -top-1.5 -end-1 text-[12px] leading-none" aria-label="رفع يده">✋</span>
               )}
               {micOn[m.uid] && !talking && (
-                <span className="absolute -bottom-0.5 -end-0.5 h-2.5 w-2.5 rounded-full bg-[var(--bz-green)] ring-2 ring-[var(--bz-surface)]" />
+                <span className="absolute -bottom-0.5 -end-0.5 h-2.5 w-2.5 rounded-full bg-[#2F7BFF] ring-2 ring-[var(--bz-surface)]" />
               )}
             </span>
           );
