@@ -220,16 +220,35 @@ function unlockOrientation() {
   try { so?.unlock?.(); } catch { /* تجاهل */ }
 }
 
+/* 🐛 داخل تطبيق Android (WebView) بلا دعمٍ لملء الشاشة من التطبيق نفسه،
+   `requestFullscreen` **لا يُرفض ولا يُقبل**: يبقى معلّقاً إلى الأبد —
+   فيعلق الزرّ وتبدو الغرفة متجمّدة. لذلك ننتظره مدّةً قصيرة؛ إن لم يُجب
+   أكملنا بالبديل بالتنسيق، وإن أجاب متأخّراً خرجنا منه فلا يجتمع الاثنان. */
+const NATIVE_FS_WAIT_MS = 1200;
+
+function withDeadline(p: Promise<void> | void): Promise<boolean> {
+  if (!p || typeof (p as Promise<void>).then !== "function") return Promise.resolve(true);
+  let late = false;
+  const done = (p as Promise<void>).then(() => {
+    if (late) {
+      const d = document as FsDoc;
+      void (d.exitFullscreen?.() ?? d.webkitExitFullscreen?.());
+    }
+    return true;
+  });
+  const timeout = new Promise<boolean>((resolve) =>
+    setTimeout(() => { late = true; resolve(false); }, NATIVE_FS_WAIT_MS));
+  return Promise.race([done, timeout]);
+}
+
 export async function enterFullscreen(el?: HTMLElement | null, opts?: { landscape?: boolean }) {
   const target = (el ?? document.documentElement) as FsEl;
   let native = false;
   try {
     if (document.fullscreenEnabled && target.requestFullscreen) {
-      await target.requestFullscreen();
-      native = true;
+      native = await withDeadline(target.requestFullscreen());
     } else if (target.webkitRequestFullscreen) {
-      await target.webkitRequestFullscreen();
-      native = true;
+      native = await withDeadline(target.webkitRequestFullscreen());
     }
   } catch {
     /* المتصفّح رفض (iOS على عنصر عادي، أو منع بلا تفاعل مستخدم) */

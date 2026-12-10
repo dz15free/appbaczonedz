@@ -234,7 +234,16 @@ export function PlayerChrome({
     const el = containerRef.current;
     if (!el) return;
     if (document.fullscreenElement) { void document.exitFullscreen().catch(() => {}); return; }
-    if (el.requestFullscreen) { void el.requestFullscreen().catch(() => setFs((x) => !x)); return; }
+    /* في البديل بالتنسيق: الضغطة الثانية تخرج منه */
+    if (el.classList.contains("bzp-pseudo-fs")) { setFs(false); return; }
+    if (el.requestFullscreen) {
+      /* داخل WebView تطبيقٍ لا يدعم ملء الشاشة يبقى الطلب معلّقاً بلا جواب:
+         إن لم يدخل خلال ثانية نملأ بالتنسيق بدل زرٍّ يعلق. */
+      let answered = false;
+      void el.requestFullscreen().then(() => { answered = true; }, () => { answered = true; setFs((x) => !x); });
+      setTimeout(() => { if (!answered && !document.fullscreenElement) setFs(true); }, 1200);
+      return;
+    }
     /* iPhone: لا ملء شاشة لعنصر عامّ — فيديو المتصفّح يملك ملء شاشته، و YouTube يأخذ ملء الصفحة */
     const v = adapter?.video as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null | undefined;
     if (v?.webkitEnterFullscreen) v.webkitEnterFullscreen();
