@@ -18,7 +18,7 @@ import {
   faMessage, faImage, faLink, faFont, faPalette, faWrench,
   faPlus, faXmark, faToggleOn, faToggleOff, faUsers,
   faDoorOpen, faEye, faBookOpen,
-  faGlobe, faUpRightFromSquare, faGraduationCap, faFire,
+  faGlobe, faUpRightFromSquare, faGraduationCap, faFire, faMobileScreenButton,
 } from "@fortawesome/free-solid-svg-icons";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useProfile } from "@/features/auth/use-profile";
@@ -38,6 +38,7 @@ import { AdminStudyFeed } from "@/features/feed/admin-feed";
 import { AdminMissions } from "@/features/daily/admin-missions";
 import { BlogAdmin } from "@/features/blog/blog-admin";
 import { SidebarEditor } from "@/features/admin/sidebar-editor";
+import { AppConfigEditor } from "@/features/admin/app-config-editor";
 
 interface Report {
   firebaseKey: string;
@@ -130,6 +131,7 @@ const TABS = [
   { id: "footer",    label: "الفوتر",     icon: faLink },
   { id: "control",   label: "التحكّم",    icon: faWrench },
   { id: "ads",       label: "الإعلانات",  icon: faBullhorn },
+  { id: "app",       label: "تطبيق الهاتف", icon: faMobileScreenButton },
   { id: "sidebar",   label: "Sidebar",     icon: faWrench },
   { id: "users",     label: "المستخدمون", icon: faUsers },
   { id: "rooms",     label: "الغرف",      icon: faDoorOpen },
@@ -1035,6 +1037,8 @@ export default function AdminPage() {
         )}
 
         {tab === "sidebar" && <SidebarEditor />}
+
+        {tab === "app" && <AppConfigEditor />}
 
         {/* ════ المستخدمون ════ */}
         {tab === "users" && (
