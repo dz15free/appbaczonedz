@@ -14,6 +14,7 @@ import { AppShell } from "@/components/app-shell";
 import { LiveAvatar } from "@/components/ui/live-avatar";
 import {
   listenDM, sendDM, sendDMAttachment, getDMAttachment, getUserName,
+  listenNotifications, markNotificationsRead,
   type DMMessage, type Person,
 } from "@/features/community/social";
 import { playMessageSound } from "@/lib/sound";
@@ -113,6 +114,22 @@ export default function DMPage() {
     });
     return () => { if (typeof unsub === "function") unsub(); };
   }, [user, otherUid]);
+
+  /* المحادثة مفتوحة ⇒ إشعارات رسائل هذا الشخص مقروءة (ما سبق وما يصل
+     الآن). الإشعار هو سجلّ القراءة الوحيد للمحادثات، ومنه يحسب التطبيق
+     عدّاد «الرسائل»؛ فما يُقرأ هنا لا يبقى جديداً في الهاتف. */
+  useEffect(() => {
+    if (!user || isPayThread) return;
+    const prefix = `/messages/${otherUid}`;
+    const unsub = listenNotifications(user.uid, (list) => {
+      const ids = list
+        .filter((n) => !n.read && n.type === "dm" &&
+          (n.link === prefix || n.link?.startsWith(`${prefix}?`)))
+        .map((n) => n.id);
+      if (ids.length) void markNotificationsRead(user.uid, ids).catch(() => {});
+    });
+    return () => { if (typeof unsub === "function") unsub(); };
+  }, [user, otherUid, isPayThread]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
