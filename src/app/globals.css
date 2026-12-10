@@ -5862,6 +5862,7 @@ html.bz-exam-mode .bz-exam-running { min-height: 100dvh; border: 0; border-radiu
 .bz-youtube-tabs button { display: inline-flex; flex: none; align-items: center; gap: .35rem; min-height: 2.1rem; padding: .4rem .65rem; border: 1px solid var(--bz-border); border-radius: .7rem; color: var(--bz-text-muted); background: var(--bz-bg); font-size: .65rem; font-weight: 900; white-space: nowrap; transition: color .16s var(--ease-out), background-color .16s var(--ease-out), border-color .16s var(--ease-out); }
 .bz-youtube-tabs button:hover, .bz-youtube-tabs button.is-active { border-color: color-mix(in srgb, var(--bz-primary) 35%, var(--bz-border)); color: #fff; background: var(--bz-primary); }
 .bz-youtube-tabs button small { opacity: .72; font-size: .58rem; }
+.bz-youtube-streams button { border-radius: 999px; }
 .bz-youtube-category-list { display: grid; gap: 1rem; margin-top: 1.1rem; }
 .bz-youtube-category { padding: 1rem; border: 1px solid var(--bz-border); border-radius: 1.1rem; background: var(--bz-bg); }
 .bz-youtube-category-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }

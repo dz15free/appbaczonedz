@@ -4,13 +4,13 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faBookOpen, faCalculator, faPlay, faRoute } from "@fortawesome/free-solid-svg-icons";
 import { PublicHeader } from "@/components/public-shell";
 import { PublicSidebarLayout } from "@/features/sidebar/sidebar-server";
-import { CHANNELS, TOTAL_CHANNELS } from "@/features/tools/channels-data";
+import { CHANNELS, LINKED_CHANNELS, TOTAL_CHANNELS } from "@/features/tools/channels-data";
 import { YouTubeDirectory } from "@/features/tools/youtube-directory";
 import { absUrl } from "@/features/guide/site-url";
 import { OG_DEFAULT } from "@/lib/seo";
 
 const TITLE = "أفضل قنوات يوتيوب لمراجعة البكالوريا في الجزائر";
-const DESC = `دليل تعليمي يضم ${TOTAL_CHANNELS} اسماً وقناة متاحة للبحث في يوتيوب، مصنفة حسب المادة لمساعدة تلميذ البكالوريا على الوصول إلى الشرح المناسب دون تضييع وقت.`;
+const DESC = `دليل يضمّ ${TOTAL_CHANNELS} قناة يوتيوب لأساتذة البكالوريا في الجزائر، مصنّفة حسب المادّة والشعبة — من الرياضيات والفيزياء إلى المحاسبة والألمانية والإسبانية والأمازيغية والهندسة — بروابط مباشرة إلى القنوات.`;
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -44,14 +44,14 @@ export default function ChannelsPage() {
             <nav className="bz-youtube-breadcrumb" aria-label="مسار الصفحة"><Link href="/tools">الأدوات</Link><span>/</span><span>مصادر المراجعة</span></nav>
             <span className="bz-youtube-eyebrow"><FontAwesomeIcon icon={faPlay} /> دليل مصادر تعليمية</span>
             <h1>{TITLE}</h1>
-            <p>ليست هذه قائمة روابط عشوائية. جمعنا الأسماء الموجودة في الدليل ورتبناها حسب المادة، لتبدأ بسؤال واضح وتصل إلى شرح يناسب مستواك ثم تعود إلى الحل والتطبيق.</p>
+            <p>ليست هذه قائمة روابط عشوائية. جمعنا قنوات أساتذة البكالوريا لكلّ الشعب، وتحقّقنا من كلّ قناة ونشاطها، ورتّبناها حسب المادّة والشعبة، لتبدأ بسؤال واضح وتصل إلى شرح يناسب مستواك ثم تعود إلى الحلّ والتطبيق.</p>
             <div className="bz-youtube-hero-actions"><a href="#channel-directory" className="bz-youtube-primary">اكتشف القنوات <FontAwesomeIcon icon={faArrowLeft} /></a><Link href="/guides" className="bz-youtube-secondary">ابدأ من دليل المراجعة</Link></div>
           </div>
           <div className="bz-youtube-hero-card" aria-label="ملخص الدليل">
             <div className="bz-youtube-hero-card-icon"><FontAwesomeIcon icon={faPlay} /></div>
-            <span>الدليل مبني على الأسماء المتاحة</span>
+            <span>قنوات لكلّ الشعب</span>
             <strong>{TOTAL_CHANNELS}</strong>
-            <small>اسماً وقناة قابلة للبحث</small>
+            <small>قناة، منها {LINKED_CHANNELS} برابط مباشر</small>
             <div className="bz-youtube-hero-card-line" />
             <p>لا نرتب الأساتذة بالأفضلية؛ الشرح الأفضل هو ما يساعدك أنت على الفهم والحل.</p>
           </div>
@@ -71,7 +71,7 @@ export default function ChannelsPage() {
 
           <section className="bz-youtube-howto"><div><span className="bz-youtube-section-kicker">طريقة استعمال الدليل</span><h2>اختر مصدراً يناسب حاجتك الآن</h2></div><p>إن كنت تتعلم لأول مرة، ابحث عن شرح هادئ ومفصل. وإن كنت تراجع، اختر فيديو أقصر ثم انتقل إلى التمارين. لا تحتاج إلى متابعة كل الأسماء؛ ابدأ باسم واحد لكل مادة واحتفظ بما نفعك.</p></section>
 
-          <section className="bz-youtube-directory-shell"><div className="bz-youtube-directory-head"><div><span className="bz-youtube-section-kicker">دليل القنوات</span><h2>ابحث حسب المادة أو اسم الأستاذ</h2><p>{CHANNELS.length} تصنيفاً متاحاً، والبطاقات تفتح بحثاً بالاسم في يوتيوب لأن البيانات الحالية لا تحتوي روابط مباشرة للقنوات.</p></div><span className="bz-youtube-directory-badge"><FontAwesomeIcon icon={faPlay} /> مصدر قابل للاكتشاف</span></div><YouTubeDirectory categories={CHANNELS} /></section>
+          <section className="bz-youtube-directory-shell"><div className="bz-youtube-directory-head"><div><span className="bz-youtube-section-kicker">دليل القنوات</span><h2>اختر شعبتك ثمّ المادّة</h2><p>{CHANNELS.length} مادّة. البطاقة تفتح القناة نفسها في يوتيوب؛ والأسماء القليلة التي لم نتأكّد من قناتها تفتح بحثاً بالاسم.</p></div><span className="bz-youtube-directory-badge"><FontAwesomeIcon icon={faPlay} /> مصدر قابل للاكتشاف</span></div><YouTubeDirectory categories={CHANNELS} /></section>
 
           <section className="bz-youtube-next"><div className="bz-youtube-next-icon"><FontAwesomeIcon icon={faRoute} /></div><div><span className="bz-youtube-section-kicker">الخطوة التالية</span><h2>حوّل المشاهدة إلى تقدّم قابل للقياس</h2><p>بعد الشرح، احسب وقتك وخطّط جلسة قصيرة ثم جرّب تمريناً. يمكنك العودة إلى أدوات BacZone حين تحتاج إلى قياس أو تنظيم أو تركيز.</p></div><div className="bz-youtube-next-links"><Link href="/tools/study-planner"><FontAwesomeIcon icon={faRoute} /> أنشئ برنامج مراجعة</Link><Link href="/tools/pomodoro"><FontAwesomeIcon icon={faPlay} /> ابدأ جلسة تركيز</Link><Link href="/calculate"><FontAwesomeIcon icon={faCalculator} /> احسب معدلك</Link></div></section>
 
