@@ -53,7 +53,7 @@ import { useHasSideDock } from "@/lib/use-media";
 import { useRoomState, ROOM_STATES } from "@/features/rooms/use-room-state";
 import { ExamGradingSheet } from "@/features/rooms/exam-sim/exam-papers";
 import { listenExam, pauseExam, resumeExam, isExamPaused, type ExamSession } from "@/features/rooms/exam-sim/exam-session";
-import { Icon } from "@/components/ui/icon";
+import { Icon, type IconName } from "@/components/ui/icon";
 
 // تحميل ديناميكي للأدوات الثقيلة (تقليل حجم الحزمة الأولية)
 const loadingTool = () => (
@@ -93,6 +93,8 @@ export default function RoomPage() {
   const [notFound, setNotFound] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [handsOpen, setHandsOpen] = useState(false);
+  /** قائمة «⋯» في الهاتف: الأزرار التي لا تتّسع أسماؤها في الشريط */
+  const [moreOpen, setMoreOpen] = useState(false);
   const [hands, setHands] = useState<Hand[]>([]);
   const [myHand, setMyHand] = useState(false);
   const prevHands = useRef(0);
@@ -821,7 +823,11 @@ export default function RoomPage() {
           />
         )}
 
+        {/* في الهاتف تضيق الشريط فتسقط الأسماء وتبقى أيقونات لا يُفهم
+            دورها (قمر، سهمان، عين) — فتنتقل إلى قائمة «⋯» بأسماء صريحة.
+            في الحاسوب تبقى كما هي. */}
         {canToggleVisibility && (
+          <span className="hidden sm:contents">
           <BarButton
             icon={room?.type === "private" ? "lock" : "eye"}
             label={room?.type === "private" ? "خاصّة" : "عامّة"}
@@ -831,6 +837,7 @@ export default function RoomPage() {
             active={room?.type === "private"}
             onClick={() => { setVisError(""); setVisOpen(true); }}
           />
+          </span>
         )}
 
         <BarButton
@@ -855,18 +862,27 @@ export default function RoomPage() {
           />
         )}
 
+        <span className="hidden sm:contents">
         <BarButton
           icon={roomDark ? "sun" : "moon"}
           title={roomDark ? "المظهر الفاتح" : "المظهر الداكن"}
           onClick={toggleRoomTheme}
         />
+        </span>
 
+        {/* وضع التركيز يبقى ظاهراً في الهاتف وهو مفعّل: هو طريق الخروج منه */}
+        <span className={focusMode ? "contents" : "hidden sm:contents"}>
         <BarButton
           icon={focusMode ? "collapse" : "expand"}
           title={focusMode ? "إنهاء وضع التركيز" : "وضع التركيز — يوسّع المسرح"}
           active={focusMode}
           onClick={() => (focusMode ? exitFullscreen() : isOwner ? enterFullscreen() : enterStudentFocus())}
         />
+        </span>
+
+        <span className="contents sm:hidden">
+          <BarButton icon="more" title="خيارات الغرفة" onClick={() => setMoreOpen(true)} />
+        </span>
 
         <BarButton
           icon="exit"
@@ -921,6 +937,48 @@ export default function RoomPage() {
           </div>
         </BottomSheet>
       )}
+
+      <BottomSheet open={moreOpen} onClose={() => setMoreOpen(false)} title="خيارات الغرفة">
+        <div className="space-y-1.5 pb-2">
+          {([
+            {
+              icon: focusMode ? "collapse" : "expand",
+              title: focusMode ? "إنهاء ملء الشاشة" : "ملء الشاشة",
+              hint: "يُخفي الأشرطة ليأخذ المسرح (الفيديو، السبورة) الشاشة كلّها",
+              run: () => (focusMode ? exitFullscreen() : isOwner ? enterFullscreen() : enterStudentFocus()),
+            },
+            {
+              icon: roomDark ? "sun" : "moon",
+              title: roomDark ? "المظهر الفاتح" : "المظهر الداكن",
+              hint: "لهذه الغرفة على جهازك وحده",
+              run: toggleRoomTheme,
+            },
+            ...(canToggleVisibility ? [{
+              icon: room?.type === "private" ? "eye" : "lock",
+              title: room?.type === "private" ? "اجعل الغرفة عامّة" : "اجعل الغرفة خاصّة",
+              hint: room?.type === "private"
+                ? "خاصّة الآن: يدخلها من لديه الرابط أو الاسم"
+                : "عامّة الآن: تظهر في قائمة الغرف للجميع",
+              run: () => { setVisError(""); setVisOpen(true); },
+            }] : []),
+          ] as { icon: IconName; title: string; hint: string; run: () => unknown }[]).map((item) => (
+            <button
+              key={item.title}
+              type="button"
+              onClick={() => { setMoreOpen(false); void item.run(); }}
+              className="flex w-full items-center gap-3 rounded-xl border border-[var(--bz-line)] bg-[var(--bz-canvas)] p-3 text-start transition active:scale-[.99]"
+            >
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--bz-blue-050)] text-[var(--bz-blue-700)]">
+                <Icon name={item.icon} size={18} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-bold text-[var(--bz-ink)]">{item.title}</span>
+                <span className="block text-[12px] text-[var(--bz-ink-3)]">{item.hint}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </BottomSheet>
 
       <BottomSheet
         open={handsOpen}
