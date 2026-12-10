@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTriangleExclamation, faRotateLeft } from "@fortawesome/free-solid-svg-icons";
+import { isChunkLoadError, reloadForFreshChunks } from "@/lib/chunk-reload";
 
 export default function Error({
   error,
@@ -11,9 +12,12 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const stale = isChunkLoadError(error);
   useEffect(() => {
+    // نسخة الموقع تغيّرت وهذه الصفحة مفتوحة: تحميل كامل يجلب الجديدة.
+    if (stale && reloadForFreshChunks()) return;
     console.error("[BacZone Error]", error);
-  }, [error]);
+  }, [error, stale]);
 
   return (
     <main className="flex min-h-[70vh] flex-col items-center justify-center px-5 text-center">
@@ -22,11 +26,13 @@ export default function Error({
       </span>
       <h2 className="font-display text-xl font-extrabold">حدث خطأ غير متوقّع</h2>
       <p className="mt-2 max-w-sm text-sm text-text-muted">
-        تعذّر تحميل هذه الصفحة. يمكنك إعادة المحاولة أو العودة للرئيسية.
+        {stale
+          ? "نُشرت نسخة أحدث من الموقع. أعد المحاولة لتحميلها."
+          : "تعذّر تحميل هذه الصفحة. يمكنك إعادة المحاولة أو العودة للرئيسية."}
       </p>
       <div className="mt-6 flex gap-3">
         <button
-          onClick={reset}
+          onClick={() => (stale ? window.location.reload() : reset())}
           className="flex items-center gap-2 rounded-md bg-gradient-primary px-5 py-2.5 text-sm font-bold text-white"
         >
           <FontAwesomeIcon icon={faRotateLeft} className="h-4 w-4" />

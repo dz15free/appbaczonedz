@@ -1,5 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
+import { isChunkLoadError, reloadForFreshChunks } from "@/lib/chunk-reload";
+
 export default function GlobalError({
   error,
   reset,
@@ -7,6 +10,10 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const stale = isChunkLoadError(error);
+  useEffect(() => {
+    if (stale) reloadForFreshChunks();
+  }, [stale]);
   return (
     <html lang="ar" dir="rtl">
       <body style={{ fontFamily: "system-ui, sans-serif", textAlign: "center", padding: "4rem 1rem" }}>
@@ -18,7 +25,7 @@ export default function GlobalError({
           يرجى إعادة المحاولة أو تحديث الصفحة.
         </p>
         <button
-          onClick={reset}
+          onClick={() => (stale ? window.location.reload() : reset())}
           style={{
             background: "linear-gradient(135deg,#4f46e5,#7c3aed)",
             color: "#fff",
