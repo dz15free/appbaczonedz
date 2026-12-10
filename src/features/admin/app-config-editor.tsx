@@ -237,7 +237,7 @@ export function AppConfigEditor() {
           className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-[var(--bz-blue)]" />
       </Box>
 
-      <Box icon={faCodeBranch} title="الإصدارات" hint="الإصدار المنشور الآن في Google Play: 1.1.0">
+      <Box icon={faCodeBranch} title="الإصدارات" hint="اكتب أرقاماً منشورة فعلاً في Google Play (تجدها في Play Console)">
         <label className="block text-xs font-semibold text-text-muted">أقدم إصدار مسموح (ما دونه يُطلب منه التحديث ولا يدخل)</label>
         <input value={draft.minVersion} dir="ltr" placeholder="فارغ = لا حدّ"
           onChange={(e) => setDraft({ ...draft, minVersion: e.target.value })} className={input} />
