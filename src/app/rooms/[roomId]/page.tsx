@@ -944,7 +944,7 @@ export default function RoomPage() {
             {
               icon: focusMode ? "collapse" : "expand",
               title: focusMode ? "إنهاء ملء الشاشة" : "ملء الشاشة",
-              hint: "يُخفي الأشرطة ليأخذ المسرح (الفيديو، السبورة) الشاشة كلّها",
+              hint: "يُخفي شريط الهاتف وأزراره فتأخذ الغرفة الشاشة كلّها",
               run: () => (focusMode ? exitFullscreen() : isOwner ? enterFullscreen() : enterStudentFocus()),
             },
             {
