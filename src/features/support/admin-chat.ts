@@ -128,9 +128,10 @@ export async function sendSupportMessage(
   });
 
   // ويصل أيضاً كإشعار متصفّح والموقع مغلق
+  // الرمز في العنوان وحده: كان يتكرّر في العنوان والنصّ معاً.
   tryPushNotification(otherUid, {
     title: kind === "payment" ? "💳 استفسار عن الدفع" : "💬 رسالة جديدة",
-    body: notifText,
+    body: `${me.name}: ${trimmed.slice(0, 60)}`,
     link,
   });
 }
