@@ -13,6 +13,7 @@
 
 import { GUIDE } from "@/features/help/guide-data";
 import { GUIDES } from "@/features/guides/guides-data";
+import { SUMMARY_STREAMS } from "@/features/summaries/summaries";
 
 export const SITE = "https://baczone.app";
 
@@ -21,6 +22,8 @@ const PAGES: { path: string; what: string }[] = [
   { path: "/tools/weighted-average", what: "حاسبة المعدّل الموزون للتوجيه الجامعي" },
   { path: "/specialties", what: "دليل التخصّصات الجامعية: البحث عن تخصّص ومعرفة الشعب المقبولة فيه" },
   { path: "/guides", what: "أدلّة المراجعة لكلّ شعبة وأدلّة التوجيه" },
+  { path: "/summaries", what: "ملخّصات البكالوريا المجّانية (PDF) لكلّ الموادّ، وحدةً بوحدة، مفتوحة بلا حساب" },
+  ...SUMMARY_STREAMS.map((s) => ({ path: `/summaries/${s.slug}`, what: `ملخّصات شعبة ${s.name}: كلّ موادّها ووحداتها` })),
   { path: "/library", what: "المكتبة: الحوليات (مواضيع البكالوريا السابقة بحلولها) وملفّات الأساتذة" },
   { path: "/tools/exam-simulator", what: "محاكاة الامتحان: موضوع حقيقي بوقته الرسمي ثمّ التصحيح بالحلّ النموذجي" },
   { path: "/tools/pomodoro", what: "مؤقّت التركيز (بومودورو)" },

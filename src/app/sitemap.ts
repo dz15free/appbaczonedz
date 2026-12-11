@@ -9,6 +9,7 @@ import { LEGAL_PATHS } from "@/features/settings/legal-links";
 import { getPublishedEntries } from "@/features/blog/blog-server";
 import { FEATURE_PAGES } from "@/features/landing/features-data";
 import { AUTHORS } from "@/features/authors/authors";
+import { SUMMARIES, SUMMARIES_UPDATED, SUMMARY_STREAMS, summaryPath } from "@/features/summaries/summaries";
 
 /* ════════════════════════════════════════════════════════════
    خريطة الموقع
@@ -87,6 +88,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly" as const,
       priority: 0.85,
     })),
+    /* الملخّصات: الرئيسية + الشعب الستّ + صفحة أصلية واحدة لكلّ ملخّص
+       (نسخها تحت الشعب الأخرى تشير إليها بـcanonical فلا تُدرَج) */
+    { url: `${BASE}/summaries`, lastModified: new Date(SUMMARIES_UPDATED), changeFrequency: "weekly", priority: 0.9 },
+    ...SUMMARY_STREAMS.map((s) => ({ url: `${BASE}/summaries/${s.slug}`, lastModified: new Date(SUMMARIES_UPDATED), changeFrequency: "weekly" as const, priority: 0.85 })),
+    ...SUMMARIES.map((s) => ({ url: `${BASE}${summaryPath(s)}`, lastModified: new Date(s.updatedAt), changeFrequency: "monthly" as const, priority: 0.75 })),
     ...blogPages,
     { url: `${BASE}/tools`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     /* v8: صفحات الميزات العامّة وصفحة الكاتب */

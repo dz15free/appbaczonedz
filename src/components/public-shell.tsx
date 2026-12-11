@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
+  faBookBookmark,
   faLayerGroup,
   faBookOpen,
   faCalculator,
@@ -42,6 +43,7 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
    «المنصّة» التي تشرح الغرف والمجتمع علناً بدل أن تقود إلى الدخول. */
 const PUBLIC_NAV = [
   { href: "/", label: "الرئيسية", icon: faHouse },
+  { href: "/summaries", label: "الملخّصات", icon: faBookBookmark },
   { href: "/blog", label: "المقالات", icon: faMessage },
   { href: "/specialties", label: "التخصّصات", icon: faGraduationCap },
   { href: "/guides", label: "الأدلّة", icon: faBookOpen },

@@ -862,6 +862,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
   font-size: 13.5px;
   font-weight: 700;
   color: var(--bz-text-muted);
+  /* «عن BacZone» كان ينكسر سطرين بعد إضافة «الملخّصات» — القائمة تتّسع عند 1280 */
+  white-space: nowrap;
   transition: background-color .15s, color .15s;
 }
 .bz-pubnav:hover { background: rgb(var(--bz-primary) / .09); color: rgb(var(--bz-primary)); }

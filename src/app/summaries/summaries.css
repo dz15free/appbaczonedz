@@ -1,0 +1,113 @@
+/* ════════════════════════════════════════════════════════════
+   /summaries — ملخّصات البكالوريا
+   لون الشعبة في `--sum-color` (من BRANCHES، نفس لون حاسبة المعدّل).
+   الألوان من متغيّرات الموقع فيعمل الوضع الليلي دون قواعد خاصّة.
+════════════════════════════════════════════════════════════ */
+.bz-sum { --sum-color: var(--bz-blue); }
+
+/* ── بطاقات الشعب ─────────────────────────────────────────── */
+.bz-sum-streams { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.bz-sum-stream {
+  position: relative; display: flex; flex-direction: column; gap: 10px; overflow: hidden;
+  min-height: 210px; padding: 20px; border: 1px solid var(--bz-line); border-radius: 24px;
+  background: var(--bz-surface); color: var(--bz-ink);
+  transition: transform .18s, box-shadow .18s, border-color .18s;
+}
+.bz-sum-stream::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--sum-color); }
+.bz-sum-stream:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--sum-color) 45%, var(--bz-line)); box-shadow: 0 24px 44px -32px color-mix(in srgb, var(--sum-color) 70%, transparent); }
+.bz-sum-stream-mark {
+  display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px;
+  background: color-mix(in srgb, var(--sum-color) 12%, transparent); color: var(--sum-color);
+}
+.bz-sum-stream h3 { font-size: 19px; font-weight: 800; line-height: 1.4; }
+.bz-sum-stream p { color: var(--bz-ink-3); font-size: 13px; line-height: 1.9; }
+.bz-sum-stream-stats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.bz-sum-stream-stats span { padding: 4px 10px; border-radius: 999px; background: var(--bz-canvas, var(--bz-bg)); color: var(--bz-ink-2); font-size: 12px; }
+.bz-sum-stream-stats b { color: var(--bz-ink); }
+.bz-sum-stream-go { display: inline-flex; align-items: center; gap: 6px; color: var(--sum-color); font-size: 13px; font-weight: 800; }
+
+/* ── «كيف تستعمل» والأسئلة ────────────────────────────────── */
+.bz-sum-how, .bz-sum-faq { margin-top: 34px; padding: 22px; border: 1px solid var(--bz-line); border-radius: 24px; background: var(--bz-surface); }
+.bz-sum-how h2, .bz-sum-faq h2 { margin-bottom: 14px; color: var(--bz-ink); font-size: 19px; font-weight: 800; }
+.bz-sum-how ol { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.bz-sum-how li { display: flex; gap: 12px; align-items: flex-start; }
+.bz-sum-how li > svg { flex: none; width: 18px; height: 18px; margin-top: 4px; color: var(--bz-blue); }
+.bz-sum-how li b { display: block; color: var(--bz-ink); font-size: 14px; }
+.bz-sum-how li span { color: var(--bz-ink-3); font-size: 13px; line-height: 1.9; }
+.bz-sum-how a, .bz-sum-card p a, .bz-sum-note a { color: var(--bz-blue); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.bz-sum-faq details { border-top: 1px solid var(--bz-line); }
+.bz-sum-faq summary { display: flex; justify-content: space-between; gap: 12px; padding: 14px 0; cursor: pointer; color: var(--bz-ink); font-weight: 700; list-style: none; }
+.bz-sum-faq summary::-webkit-details-marker { display: none; }
+.bz-sum-faq summary b { color: var(--bz-blue); transition: transform .2s; }
+.bz-sum-faq details[open] summary b { transform: rotate(45deg); }
+.bz-sum-faq details p { padding-bottom: 14px; color: var(--bz-ink-2); font-size: 14px; line-height: 2; }
+
+/* ── صفحة الشعبة ──────────────────────────────────────────── */
+.bz-sum-switch { display: flex; gap: 8px; margin-top: 22px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.bz-sum-switch a { flex: none; padding: 8px 14px; border: 1px solid rgb(255 255 255 / .25); border-radius: 999px; color: rgb(255 255 255 / .8); font-size: 13px; font-weight: 700; }
+.bz-sum-switch a:hover { background: rgb(255 255 255 / .1); }
+.bz-sum-switch a[aria-current="page"] { border-color: #fff; background: #fff; color: #1B2160; }
+.bz-sum-jump {
+  position: sticky; top: 64px; z-index: 5; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  margin-bottom: 8px; padding: 10px 0; background: var(--bz-bg);
+}
+.bz-sum-jump a { display: inline-flex; flex: none; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--bz-line); border-radius: 999px; background: var(--bz-surface); color: var(--bz-ink); font-size: 13px; font-weight: 700; }
+.bz-sum-jump a small { color: var(--sum-color); font-size: 11px; font-weight: 800; }
+.bz-sum-jump a:hover { border-color: var(--sum-color); }
+.bz-sum-subject { scroll-margin-top: 130px; margin-top: 26px; }
+.bz-sum-subject-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.bz-sum-subject-head h2 { color: var(--bz-ink); font-size: 20px; font-weight: 800; }
+.bz-sum-subject-head span { display: inline-flex; align-items: center; gap: 8px; color: var(--bz-ink-3); font-size: 12.5px; }
+.bz-sum-subject-head span b { padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--sum-color) 12%, transparent); color: var(--sum-color); font-weight: 800; }
+.bz-sum-units { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.bz-sum-unit {
+  display: flex; flex-direction: column; gap: 6px; padding: 15px 16px; border: 1px solid var(--bz-line);
+  border-inline-start: 3px solid var(--sum-color); border-radius: 18px; background: var(--bz-surface);
+  transition: transform .15s, box-shadow .15s;
+}
+.bz-sum-unit:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -26px rgb(16 32 70 / .8); }
+.bz-sum-unit-no { color: var(--sum-color); font-size: 11.5px; font-weight: 800; }
+.bz-sum-unit h3 { color: var(--bz-ink); font-size: 15px; font-weight: 700; line-height: 1.7; }
+.bz-sum-unit-meta { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; color: var(--bz-ink-3); font-size: 12px; }
+.bz-sum .bz-guide-actions { margin-top: 36px; }
+
+/* ── صفحة الملخّص ─────────────────────────────────────────── */
+.bz-sum-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.bz-sum-meta span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: rgb(255 255 255 / .12); color: rgb(255 255 255 / .88); font-size: 12.5px; }
+.bz-sum-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.bz-sum-actions a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; font-size: 14px; font-weight: 800; }
+.bz-sum-primary { background: #fff; color: #1B2160; box-shadow: 0 16px 30px -18px rgb(10 14 40 / .55); }
+.bz-sum-secondary { border: 1px solid rgb(255 255 255 / .32); background: rgb(255 255 255 / .1); color: #fff; }
+.bz-sum-detail { display: grid; gap: 18px; }
+@media (min-width: 1024px) { .bz-sum-detail { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; } .bz-sum-side { position: sticky; top: 80px; } }
+.bz-sum-card { padding: 20px; border: 1px solid var(--bz-line); border-radius: 22px; background: var(--bz-surface); }
+.bz-sum-card + .bz-sum-card { margin-top: 14px; }
+.bz-sum-card h2 { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; color: var(--bz-ink); font-size: 17px; font-weight: 800; }
+.bz-sum-card > p { color: var(--bz-ink-2); font-size: 14px; line-height: 2; }
+.bz-sum-lessons { display: grid; gap: 8px; margin-top: 14px; }
+.bz-sum-lessons li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: var(--bz-canvas, var(--bz-bg)); }
+.bz-sum-lessons li > span { flex: none; color: var(--sum-color); font-size: 12px; font-weight: 800; line-height: 1.9; }
+.bz-sum-lessons b { display: block; color: var(--bz-ink); font-size: 14px; font-weight: 700; line-height: 1.8; }
+.bz-sum-lessons small { color: var(--bz-ink-3); font-size: 12px; }
+/* المعاينة المضمّنة للحاسوب فقط: متصفّحات الهاتف لا تعرض PDF داخل الصفحة — زرّا القراءة والتحميل يكفيانها */
+.bz-sum-viewer { display: none; margin-top: 14px; overflow: hidden; border: 1px solid var(--bz-line); border-radius: 22px; background: var(--bz-surface); }
+.bz-sum-viewer object { display: block; width: 100%; height: 78vh; min-height: 560px; }
+.bz-sum-viewer p { padding: 20px; color: var(--bz-ink-2); }
+@media (min-width: 900px) and (hover: hover) { .bz-sum-viewer { display: block; } }
+.bz-sum-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.bz-sum-pager a { display: flex; align-items: center; gap: 10px; padding: 14px; border: 1px solid var(--bz-line); border-radius: 18px; background: var(--bz-surface); color: var(--bz-ink-3); }
+.bz-sum-pager a:hover { border-color: var(--sum-color); }
+.bz-sum-pager a.is-next { justify-content: flex-end; text-align: end; }
+.bz-sum-pager small { display: block; font-size: 11.5px; }
+.bz-sum-pager b { display: block; color: var(--bz-ink); font-size: 13.5px; line-height: 1.7; }
+.bz-sum-toc { display: grid; gap: 4px; }
+.bz-sum-toc a { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 12px; color: var(--bz-ink-2); font-size: 13px; line-height: 1.7; }
+.bz-sum-toc a:hover { background: var(--bz-canvas, var(--bz-bg)); }
+.bz-sum-toc a[aria-current="page"] { background: color-mix(in srgb, var(--sum-color) 11%, transparent); color: var(--bz-ink); font-weight: 800; }
+.bz-sum-toc span { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 8px; background: var(--bz-canvas, var(--bz-bg)); color: var(--sum-color); font-size: 11px; font-weight: 800; }
+.bz-sum-toc b { font-weight: inherit; }
+.bz-sum-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.bz-sum-chips a { padding: 6px 12px; border: 1px solid var(--bz-line); border-radius: 999px; color: var(--bz-ink); font-size: 12.5px; font-weight: 700; }
+.bz-sum-chips a:hover { border-color: var(--sum-color); color: var(--sum-color); }
+.bz-sum-note { display: flex; gap: 8px; margin-top: 14px; padding: 0 4px; color: var(--bz-ink-3); font-size: 12.5px; line-height: 1.9; }
+.bz-sum-note svg { flex: none; margin-top: 5px; }

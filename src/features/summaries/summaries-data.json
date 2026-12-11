@@ -1,0 +1,4692 @@
+[
+ {
+  "id": "BZ-ACC-ECO-U1-SUM",
+  "slug": "acc-eco-u1",
+  "title": "ملخص الوحدة 1: أعمال نهاية السنة",
+  "subject": "التسيير المحاسبي والمالي",
+  "unit": "أعمال نهاية السنة",
+  "unitNo": 1,
+  "streams": [
+   "تسيير واقتصاد"
+  ],
+  "track": "acc-eco",
+  "lessons": [
+   "ECO_ACC_U1_L1",
+   "ECO_ACC_U2_L2",
+   "ECO_ACC_U3_L3",
+   "ECO_ACC_U4_L4",
+   "ECO_ACC_U5_L5",
+   "ECO_ACC_N1"
+  ],
+  "coef": {
+   "تسيير واقتصاد": 6
+  },
+  "pages": 6,
+  "sha256": "5da937c6672dcda04bf664925a09aa6340f6de0a0a6c62fc952aed975354f9d3",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ACC-ECO-U2-SUM",
+  "slug": "acc-eco-u2",
+  "title": "ملخص الوحدة 2: إعداد الكشوف المالية وتحليلها",
+  "subject": "التسيير المحاسبي والمالي",
+  "unit": "إعداد الكشوف المالية وتحليلها",
+  "unitNo": 2,
+  "streams": [
+   "تسيير واقتصاد"
+  ],
+  "track": "acc-eco",
+  "lessons": [
+   "ECO_ACC_N2",
+   "ECO_ACC_U7_L7",
+   "ECO_ACC_U6_L6"
+  ],
+  "coef": {
+   "تسيير واقتصاد": 6
+  },
+  "pages": 5,
+  "sha256": "2e376586ab84b4430c48b6ce803ca736659d0dae07050135b0161df1d6e415e1",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ACC-ECO-U3-SUM",
+  "slug": "acc-eco-u3",
+  "title": "ملخص الوحدة 3: تمويل واختيار المشاريع الاستثمارية",
+  "subject": "التسيير المحاسبي والمالي",
+  "unit": "تمويل واختيار المشاريع الاستثمارية",
+  "unitNo": 3,
+  "streams": [
+   "تسيير واقتصاد"
+  ],
+  "track": "acc-eco",
+  "lessons": [
+   "ECO_ACC_N3",
+   "ECO_ACC_N4",
+   "ECO_ACC_N5"
+  ],
+  "coef": {
+   "تسيير واقتصاد": 6
+  },
+  "pages": 4,
+  "sha256": "b1846f30a23b783cc514a82c22b25b3bfab441a43a30ca0608132056fb8aa0c3",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ACC-ECO-U4-SUM",
+  "slug": "acc-eco-u4",
+  "title": "ملخص الوحدة 4: التكاليف الكلية",
+  "subject": "التسيير المحاسبي والمالي",
+  "unit": "التكاليف الكلية",
+  "unitNo": 4,
+  "streams": [
+   "تسيير واقتصاد"
+  ],
+  "track": "acc-eco",
+  "lessons": [
+   "ECO_ACC_N6",
+   "ECO_ACC_U8_L8"
+  ],
+  "coef": {
+   "تسيير واقتصاد": 6
+  },
+  "pages": 3,
+  "sha256": "1af0acbab95a8d3ee4d74a8a5f62f9935b981fad72d21aa853e2da947172083a",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ACC-ECO-U5-SUM",
+  "slug": "acc-eco-u5",
+  "title": "ملخص الوحدة 5: التكاليف الجزئية",
+  "subject": "التسيير المحاسبي والمالي",
+  "unit": "التكاليف الجزئية",
+  "unitNo": 5,
+  "streams": [
+   "تسيير واقتصاد"
+  ],
+  "track": "acc-eco",
+  "lessons": [
+   "ECO_ACC_U9_L9",
+   "ECO_ACC_N7"
+  ],
+  "coef": {
+   "تسيير واقتصاد": 6
+  },
+  "pages": 3,
+  "sha256": "f69a5aee8b9c9387bde35b252ea6a4d59080fcd70b946e61c8c26db0b1d0c1a3",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ARA-LIT-U1-SUM",
+  "slug": "ara-lit-u1",
+  "title": "ملخص الوحدة 1: عصر الضعف والانحطاط",
+  "subject": "اللغة العربية وآدابها",
+  "unit": "عصر الضعف والانحطاط",
+  "unitNo": 1,
+  "streams": [
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "ara-lit",
+  "lessons": [
+   "LIT_ARA_U1_L1",
+   "LIT_ARA_U1_L2",
+   "LIT_ARA_U1_L3"
+  ],
+  "coef": {
+   "آداب وفلسفة": 6,
+   "لغات أجنبية": 5
+  },
+  "pages": 5,
+  "sha256": "0fc71597f5f602e9d441f8479c52c837fa1904ac1f2e301c89e7fdbd9510b335",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ARA-LIT-U2-SUM",
+  "slug": "ara-lit-u2",
+  "title": "ملخص الوحدة 2: عصر النهضة الحديثة",
+  "subject": "اللغة العربية وآدابها",
+  "unit": "عصر النهضة الحديثة",
+  "unitNo": 2,
+  "streams": [
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "ara-lit",
+  "lessons": [
+   "LIT_ARA_U2_L4",
+   "LIT_ARA_U2_L5"
+  ],
+  "coef": {
+   "آداب وفلسفة": 6,
+   "لغات أجنبية": 5
+  },
+  "pages": 5,
+  "sha256": "a53869c3cb4ff6604f11f029893316e21d288e597403e0b69f5d4a3700ef8319",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ARA-LIT-U3-SUM",
+  "slug": "ara-lit-u3",
+  "title": "ملخص الوحدة 3: الأدب الملتزم",
+  "subject": "اللغة العربية وآدابها",
+  "unit": "الأدب الملتزم",
+  "unitNo": 3,
+  "streams": [
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "ara-lit",
+  "lessons": [
+   "LIT_ARA_U3_L6",
+   "LIT_ARA_U3_L7",
+   "LIT_ARA_U3_L8"
+  ],
+  "coef": {
+   "آداب وفلسفة": 6,
+   "لغات أجنبية": 5
+  },
+  "pages": 5,
+  "sha256": "5021ae1a72ea062e5970501e9477f51e471b380e9e0b2fc9c730866997d53ab2",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ARA-LIT-U4-SUM",
+  "slug": "ara-lit-u4",
+  "title": "ملخص الوحدة 4: التجديد في الشعر",
+  "subject": "اللغة العربية وآدابها",
+  "unit": "التجديد في الشعر",
+  "unitNo": 4,
+  "streams": [
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "ara-lit",
+  "lessons": [
+   "LIT_ARA_U4_L9",
+   "LIT_ARA_U4_L10",
+   "LIT_ARA_U4_L14"
+  ],
+  "coef": {
+   "آداب وفلسفة": 6,
+   "لغات أجنبية": 5
+  },
+  "pages": 5,
+  "sha256": "0c8319d691e5fbf78ee88e207c44d159ca1cf87da62b1d7817d9c9a672ef9b92",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ARA-LIT-U5-SUM",
+  "slug": "ara-lit-u5",
+  "title": "ملخص الوحدة 5: الفنون النثرية الحديثة",
+  "subject": "اللغة العربية وآدابها",
+  "unit": "الفنون النثرية الحديثة",
+  "unitNo": 5,
+  "streams": [
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "ara-lit",
+  "lessons": [
+   "LIT_ARA_U5_L11",
+   "LIT_ARA_U5_L12",
+   "LIT_ARA_U5_L13",
+   "LIT_ARA_U5_L15"
+  ],
+  "coef": {
+   "آداب وفلسفة": 6,
+   "لغات أجنبية": 5
+  },
+  "pages": 5,
+  "sha256": "3ac4ef53951a0849c658ffcee2524be87f6b490e2a1723d91126549bc0bd79c4",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ARA-SCI-U1-SUM",
+  "slug": "ara-sci-u1",
+  "title": "ملخص الوحدة 1: الوحدة الأولى: الشعر التعليمي في عصر الضعف",
+  "subject": "اللغة العربية وآدابها",
+  "unit": "الوحدة الأولى: الشعر التعليمي في عصر الضعف",
+  "unitNo": 1,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد"
+  ],
+  "track": "ara-sci",
+  "lessons": [
+   "ARA_SCI_L01",
+   "ARA_SCI_L02",
+   "ARA_SCI_L03"
+  ],
+  "coef": {
+   "علوم تجريبية": 3,
+   "رياضيات": 3,
+   "تقني رياضي": 3,
+   "تسيير واقتصاد": 3
+  },
+  "pages": 4,
+  "sha256": "8a77e814a105cb042bb79af3f5f6108a82bdad146e5ca3bd95bd37ec811e7562",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ARA-SCI-U2-SUM",
+  "slug": "ara-sci-u2",
+  "title": "ملخص الوحدة 2: الوحدة الثانية: من نثر الحركة العلمية",
+  "subject": "اللغة العربية وآدابها",
+  "unit": "الوحدة الثانية: من نثر الحركة العلمية",
+  "unitNo": 2,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد"
+  ],
+  "track": "ara-sci",
+  "lessons": [
+   "ARA_SCI_L04",
+   "ARA_SCI_L05"
+  ],
+  "coef": {
+   "علوم تجريبية": 3,
+   "رياضيات": 3,
+   "تقني رياضي": 3,
+   "تسيير واقتصاد": 3
+  },
+  "pages": 4,
+  "sha256": "55bc228aa453c36020b7eefdf1466b628b6ae538c19e0516e4e9628b8f12e683",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ARA-SCI-U3-SUM",
+  "slug": "ara-sci-u3",
+  "title": "ملخص الوحدة 3: الوحدة الثالثة: النزعة الإنسانية في الشعر",
+  "subject": "اللغة العربية وآدابها",
+  "unit": "الوحدة الثالثة: النزعة الإنسانية في الشعر",
+  "unitNo": 3,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد"
+  ],
+  "track": "ara-sci",
+  "lessons": [
+   "ARA_SCI_L06",
+   "ARA_SCI_L07"
+  ],
+  "coef": {
+   "علوم تجريبية": 3,
+   "رياضيات": 3,
+   "تقني رياضي": 3,
+   "تسيير واقتصاد": 3
+  },
+  "pages": 4,
+  "sha256": "7eb2de7c07872b96ccba780808b0bc3975ff59f43263e45fb32545d5467bb1f3",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ARA-SCI-U4-SUM",
+  "slug": "ara-sci-u4",
+  "title": "ملخص الوحدة 4: الوحدة الرابعة: شعر النهضة وموقفه من حضارة الغرب",
+  "subject": "اللغة العربية وآدابها",
+  "unit": "الوحدة الرابعة: شعر النهضة وموقفه من حضارة الغرب",
+  "unitNo": 4,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد"
+  ],
+  "track": "ara-sci",
+  "lessons": [
+   "ARA_SCI_L08"
+  ],
+  "coef": {
+   "علوم تجريبية": 3,
+   "رياضيات": 3,
+   "تقني رياضي": 3,
+   "تسيير واقتصاد": 3
+  },
+  "pages": 3,
+  "sha256": "48472d0de58fa8a5a479e5577451f2b52488cbbd3b0ea8325eeb88287415a514",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ARA-SCI-U5-SUM",
+  "slug": "ara-sci-u5",
+  "title": "ملخص الوحدة 5: الوحدة الخامسة: الشعر الملتزم وقضايا العصر",
+  "subject": "اللغة العربية وآدابها",
+  "unit": "الوحدة الخامسة: الشعر الملتزم وقضايا العصر",
+  "unitNo": 5,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد"
+  ],
+  "track": "ara-sci",
+  "lessons": [
+   "ARA_SCI_L10",
+   "ARA_SCI_L11",
+   "ARA_SCI_L12"
+  ],
+  "coef": {
+   "علوم تجريبية": 3,
+   "رياضيات": 3,
+   "تقني رياضي": 3,
+   "تسيير واقتصاد": 3
+  },
+  "pages": 5,
+  "sha256": "ed53dfd233ddf5ad5d1db50ac9ea826647766341af83bac5c21504cda95f806e",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ARA-SCI-U6-SUM",
+  "slug": "ara-sci-u6",
+  "title": "ملخص الوحدة 6: الوحدة السادسة: الشعر الاجتماعي وقضايا العصر",
+  "subject": "اللغة العربية وآدابها",
+  "unit": "الوحدة السادسة: الشعر الاجتماعي وقضايا العصر",
+  "unitNo": 6,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد"
+  ],
+  "track": "ara-sci",
+  "lessons": [
+   "ARA_SCI_L13",
+   "ARA_SCI_L14",
+   "ARA_SCI_L15"
+  ],
+  "coef": {
+   "علوم تجريبية": 3,
+   "رياضيات": 3,
+   "تقني رياضي": 3,
+   "تسيير واقتصاد": 3
+  },
+  "pages": 5,
+  "sha256": "b64a8cba3858408b35e680ad9f47e1b59ea3f22c08c4c04e4f4eb71fa5112264",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ARA-SCI-U7-SUM",
+  "slug": "ara-sci-u7",
+  "title": "ملخص الوحدة 7: الوحدة السابعة: الفنون النثرية",
+  "subject": "اللغة العربية وآدابها",
+  "unit": "الوحدة السابعة: الفنون النثرية",
+  "unitNo": 7,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد"
+  ],
+  "track": "ara-sci",
+  "lessons": [
+   "ARA_SCI_L16",
+   "ARA_SCI_L17",
+   "ARA_SCI_L18",
+   "ARA_SCI_L19"
+  ],
+  "coef": {
+   "علوم تجريبية": 3,
+   "رياضيات": 3,
+   "تقني رياضي": 3,
+   "تسيير واقتصاد": 3
+  },
+  "pages": 5,
+  "sha256": "7906fc2e1059873d4923929440c647d449a65d14507ef92f44f0d720d27dc3ee",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-EN-COMMON-U1-SUM",
+  "slug": "en-common-u1",
+  "title": "ملخص الوحدة 1: Unit 1: Ill-Gotten Gains Never Prosper",
+  "subject": "اللغة الإنجليزية",
+  "unit": "Unit 1: Ill-Gotten Gains Never Prosper",
+  "unitNo": 1,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد"
+  ],
+  "track": "en-common",
+  "lessons": [
+   "LANG_ENG_U2_L4",
+   "LANG_ENG_U2_L5",
+   "LANG_ENG_U2_L6"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2,
+   "تقني رياضي": 2,
+   "تسيير واقتصاد": 2
+  },
+  "pages": 4,
+  "sha256": "f65c00e6ba5f7a42f90c31bdba2406d3944899ca16e43f6187ee1ac14e0b4787",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-EN-COMMON-U2-SUM",
+  "slug": "en-common-u2",
+  "title": "ملخص الوحدة 2: Unit 2: Safety First",
+  "subject": "اللغة الإنجليزية",
+  "unit": "Unit 2: Safety First",
+  "unitNo": 2,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد"
+  ],
+  "track": "en-common",
+  "lessons": [
+   "LANG_ENG_S1",
+   "LANG_ENG_S2",
+   "LANG_ENG_S3"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2,
+   "تقني رياضي": 2,
+   "تسيير واقتصاد": 2
+  },
+  "pages": 5,
+  "sha256": "0493fcd1f1f96642a339f24b108231477979b7b0f6b624f80677a254bad413dc",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-EN-COMMON-U3-SUM",
+  "slug": "en-common-u3",
+  "title": "ملخص الوحدة 3: Unit 3: It's a Giant Leap for Mankind",
+  "subject": "اللغة الإنجليزية",
+  "unit": "Unit 3: It's a Giant Leap for Mankind",
+  "unitNo": 3,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد"
+  ],
+  "track": "en-common",
+  "lessons": [
+   "LANG_ENG_G1",
+   "LANG_ENG_G2"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2,
+   "تقني رياضي": 2,
+   "تسيير واقتصاد": 2
+  },
+  "pages": 4,
+  "sha256": "0c5354716327d6e6b7c48ab19f6a43549f74a48bdc6b70259dc8711dc41f8dd6",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-EN-COMMON-U4-SUM",
+  "slug": "en-common-u4",
+  "title": "ملخص الوحدة 4: Unit 4: We are a Family",
+  "subject": "اللغة الإنجليزية",
+  "unit": "Unit 4: We are a Family",
+  "unitNo": 4,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد"
+  ],
+  "track": "en-common",
+  "lessons": [
+   "LANG_ENG_U4_L9",
+   "LANG_ENG_U4_L10"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2,
+   "تقني رياضي": 2,
+   "تسيير واقتصاد": 2
+  },
+  "pages": 4,
+  "sha256": "12cbeb63ec17b40a4aabd82c09f89fc719b1b6e7710e1dd59f384bcaf49c3947",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-EN-LIT-U1-SUM",
+  "slug": "en-lit-u1",
+  "title": "ملخص الوحدة 1: Unit 1: Exploring the Past",
+  "subject": "اللغة الإنجليزية",
+  "unit": "Unit 1: Exploring the Past",
+  "unitNo": 1,
+  "streams": [
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "en-lit",
+  "lessons": [
+   "LANG_ENG_U1_L1",
+   "LANG_ENG_U1_L2",
+   "LANG_ENG_U1_L3"
+  ],
+  "coef": {
+   "آداب وفلسفة": 3,
+   "لغات أجنبية": 5
+  },
+  "pages": 3,
+  "sha256": "91345e286daaa5d411cfb016e266b03631efaecb8b3b2652e474deb447185941",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-EN-LIT-U2-SUM",
+  "slug": "en-lit-u2",
+  "title": "ملخص الوحدة 2: Unit 2: Ill-Gotten Gains Never Prosper",
+  "subject": "اللغة الإنجليزية",
+  "unit": "Unit 2: Ill-Gotten Gains Never Prosper",
+  "unitNo": 2,
+  "streams": [
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "en-lit",
+  "lessons": [
+   "LANG_ENG_LIT_L4",
+   "LANG_ENG_LIT_L5",
+   "LANG_ENG_LIT_L6"
+  ],
+  "coef": {
+   "آداب وفلسفة": 3,
+   "لغات أجنبية": 5
+  },
+  "pages": 4,
+  "sha256": "ee2a0269e25b7a6d6bcc52f9301259453d3c65a6f0bb4e2f52687bbf12c3f110",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-EN-LIT-U3-SUM",
+  "slug": "en-lit-u3",
+  "title": "ملخص الوحدة 3: Unit 3: Schools: Different and Alike",
+  "subject": "اللغة الإنجليزية",
+  "unit": "Unit 3: Schools: Different and Alike",
+  "unitNo": 3,
+  "streams": [
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "en-lit",
+  "lessons": [
+   "LANG_ENG_U3_L7",
+   "LANG_ENG_U3_L8"
+  ],
+  "coef": {
+   "آداب وفلسفة": 3,
+   "لغات أجنبية": 5
+  },
+  "pages": 3,
+  "sha256": "a006946132252c92f092e0bd6adc95b5f357881f77548fc9e201743f33acb73b",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-EN-LIT-U4-SUM",
+  "slug": "en-lit-u4",
+  "title": "ملخص الوحدة 4: Unit 4: We are a Family",
+  "subject": "اللغة الإنجليزية",
+  "unit": "Unit 4: We are a Family",
+  "unitNo": 4,
+  "streams": [
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "en-lit",
+  "lessons": [
+   "LANG_ENG_LIT_L9",
+   "LANG_ENG_LIT_L10"
+  ],
+  "coef": {
+   "آداب وفلسفة": 3,
+   "لغات أجنبية": 5
+  },
+  "pages": 4,
+  "sha256": "262f0f8e98e540d52198b0d4793c44a8a6d215d5a21f11732f5043bcd28640f4",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ESP-LANG-U1-SUM",
+  "slug": "esp-lang-u1",
+  "title": "ملخص الوحدة 1: Unidad puente",
+  "subject": "اللغة الإسبانية",
+  "unit": "Unidad puente",
+  "unitNo": 1,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "esp-lang",
+  "lessons": [
+   "LANG_ESP_N1",
+   "LANG_ESP_N2"
+  ],
+  "coef": {
+   "لغات أجنبية": 5
+  },
+  "pages": 2,
+  "sha256": "7097becf44736e32c4d3c23e4334f0eb09a8930a0b6cb903999c032a77a442b9",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ESP-LANG-U2-SUM",
+  "slug": "esp-lang-u2",
+  "title": "ملخص الوحدة 2: Ámbito personal",
+  "subject": "اللغة الإسبانية",
+  "unit": "Ámbito personal",
+  "unitNo": 2,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "esp-lang",
+  "lessons": [
+   "LANG_ESP_N3",
+   "LANG_ESP_U1_L2"
+  ],
+  "coef": {
+   "لغات أجنبية": 5
+  },
+  "pages": 2,
+  "sha256": "ebc98cd90e4f3a19f2a9d79049f099e97165c7f0c3ec8a4f730263f1a3d4fdbe",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ESP-LANG-U3-SUM",
+  "slug": "esp-lang-u3",
+  "title": "ملخص الوحدة 3: Ámbito educativo",
+  "subject": "اللغة الإسبانية",
+  "unit": "Ámbito educativo",
+  "unitNo": 3,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "esp-lang",
+  "lessons": [
+   "LANG_ESP_N4",
+   "LANG_ESP_U4_L7",
+   "LANG_ESP_U3_L6"
+  ],
+  "coef": {
+   "لغات أجنبية": 5
+  },
+  "pages": 2,
+  "sha256": "ddc9ee9c6686f5f7e43bae8be5801f7abcb69f973d16021be74a9af4795428dd",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ESP-LANG-U4-SUM",
+  "slug": "esp-lang-u4",
+  "title": "ملخص الوحدة 4: Ámbito científico y tecnológico",
+  "subject": "اللغة الإسبانية",
+  "unit": "Ámbito científico y tecnológico",
+  "unitNo": 4,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "esp-lang",
+  "lessons": [
+   "LANG_ESP_N5",
+   "LANG_ESP_U1_L1",
+   "LANG_ESP_U3_L5",
+   "LANG_ESP_N6"
+  ],
+  "coef": {
+   "لغات أجنبية": 5
+  },
+  "pages": 2,
+  "sha256": "5b4038aa7b6de890f429350fda2d403888a817423ddc80cf433ad1ea69528dfc",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ESP-LANG-U5-SUM",
+  "slug": "esp-lang-u5",
+  "title": "ملخص الوحدة 5: Ámbito laboral",
+  "subject": "اللغة الإسبانية",
+  "unit": "Ámbito laboral",
+  "unitNo": 5,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "esp-lang",
+  "lessons": [
+   "LANG_ESP_U2_L3",
+   "LANG_ESP_U2_L4"
+  ],
+  "coef": {
+   "لغات أجنبية": 5
+  },
+  "pages": 2,
+  "sha256": "33f3c7d0abb6f52d66c1eb333fd757079c32287d32c748c90b9146605fe3f590",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-FR-COMMON-U1-SUM",
+  "slug": "fr-common-u1",
+  "title": "ملخص الوحدة 1: Projet 1: Le texte d'histoire",
+  "subject": "اللغة الفرنسية",
+  "unit": "Projet 1: Le texte d'histoire",
+  "unitNo": 1,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد"
+  ],
+  "track": "fr-common",
+  "lessons": [
+   "LANG_FRE_U1_L1",
+   "LANG_FRE_U1_L2",
+   "LANG_FRE_U1_L3"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2,
+   "تقني رياضي": 2,
+   "تسيير واقتصاد": 2
+  },
+  "pages": 5,
+  "sha256": "e68b0c13f514a88eea7f58ded4c6fe60ceb06609f9ee0b2a7f7fce42d7494ba9",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-FR-COMMON-U2-SUM",
+  "slug": "fr-common-u2",
+  "title": "ملخص الوحدة 2: Projet 2: Le débat d'idées",
+  "subject": "اللغة الفرنسية",
+  "unit": "Projet 2: Le débat d'idées",
+  "unitNo": 2,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد"
+  ],
+  "track": "fr-common",
+  "lessons": [
+   "LANG_FRE_U2_L4",
+   "LANG_FRE_U2_L5",
+   "LANG_FRE_U2_L6"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2,
+   "تقني رياضي": 2,
+   "تسيير واقتصاد": 2
+  },
+  "pages": 5,
+  "sha256": "3e9a2dee71b6131415c87fee49b9393252d7d60106cd0e5f812016e3175f42d7",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-FR-COMMON-U3-SUM",
+  "slug": "fr-common-u3",
+  "title": "ملخص الوحدة 3: Projet 3: L'appel",
+  "subject": "اللغة الفرنسية",
+  "unit": "Projet 3: L'appel",
+  "unitNo": 3,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد"
+  ],
+  "track": "fr-common",
+  "lessons": [
+   "LANG_FRE_U3_L7",
+   "LANG_FRE_U3_L8"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2,
+   "تقني رياضي": 2,
+   "تسيير واقتصاد": 2
+  },
+  "pages": 4,
+  "sha256": "8e61e784b4593716d6e51ed51f7e188e6fc16b01126da5178f2e010268026384",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-FR-LIT-U1-SUM",
+  "slug": "fr-lit-u1",
+  "title": "ملخص الوحدة 1: Projet 1: Le texte d'histoire",
+  "subject": "اللغة الفرنسية",
+  "unit": "Projet 1: Le texte d'histoire",
+  "unitNo": 1,
+  "streams": [
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "fr-lit",
+  "lessons": [
+   "LANG_FRE_LIT_L1",
+   "LANG_FRE_LIT_L2",
+   "LANG_FRE_LIT_L3"
+  ],
+  "coef": {
+   "آداب وفلسفة": 3,
+   "لغات أجنبية": 5
+  },
+  "pages": 5,
+  "sha256": "9109f5584425ee3e59ede0c30101312fa637433836afb2518fd0da65ffaad79b",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-FR-LIT-U2-SUM",
+  "slug": "fr-lit-u2",
+  "title": "ملخص الوحدة 2: Projet 2: Le débat d'idées",
+  "subject": "اللغة الفرنسية",
+  "unit": "Projet 2: Le débat d'idées",
+  "unitNo": 2,
+  "streams": [
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "fr-lit",
+  "lessons": [
+   "LANG_FRE_LIT_L4",
+   "LANG_FRE_LIT_L5",
+   "LANG_FRE_LIT_L6"
+  ],
+  "coef": {
+   "آداب وفلسفة": 3,
+   "لغات أجنبية": 5
+  },
+  "pages": 5,
+  "sha256": "1b73ad33efcc769fc22c26132e15cb29dff82f8440851caf21db1e12d8a1d271",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-FR-LIT-U3-SUM",
+  "slug": "fr-lit-u3",
+  "title": "ملخص الوحدة 3: Projet 3: L'appel",
+  "subject": "اللغة الفرنسية",
+  "unit": "Projet 3: L'appel",
+  "unitNo": 3,
+  "streams": [
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "fr-lit",
+  "lessons": [
+   "LANG_FRE_LIT_L7",
+   "LANG_FRE_LIT_L8"
+  ],
+  "coef": {
+   "آداب وفلسفة": 3,
+   "لغات أجنبية": 5
+  },
+  "pages": 4,
+  "sha256": "7f7f87ee91d63287fad466e6ea9d454f426c4bffd0d0afc7bfc7117d935f4830",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-FR-LIT-U4-SUM",
+  "slug": "fr-lit-u4",
+  "title": "ملخص الوحدة 4: Projet 4: La nouvelle fantastique",
+  "subject": "اللغة الفرنسية",
+  "unit": "Projet 4: La nouvelle fantastique",
+  "unitNo": 4,
+  "streams": [
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "fr-lit",
+  "lessons": [
+   "LANG_FRE_U4_L9"
+  ],
+  "coef": {
+   "آداب وفلسفة": 3,
+   "لغات أجنبية": 5
+  },
+  "pages": 3,
+  "sha256": "50e994d2c9c23cc1dc84abe0059c31e06b15e2c0d4c7cbd8a9739cc128f1050c",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-GER-LANG-U1-SUM",
+  "slug": "ger-lang-u1",
+  "title": "ملخص الوحدة 1: Einheit 1: Die deutschsprachigen Länder und Algerien heute",
+  "subject": "اللغة الألمانية",
+  "unit": "Einheit 1: Die deutschsprachigen Länder und Algerien heute",
+  "unitNo": 1,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "ger-lang",
+  "lessons": [
+   "LANG_GER_N1",
+   "LANG_GER_U2_L4"
+  ],
+  "coef": {
+   "لغات أجنبية": 5
+  },
+  "pages": 3,
+  "sha256": "5bf5c01808374476d6441523e49a38d879df19f31fdf5125ea1862c0c7c0ca6a",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-GER-LANG-U2-SUM",
+  "slug": "ger-lang-u2",
+  "title": "ملخص الوحدة 2: Einheit 2: Künstlerleben",
+  "subject": "اللغة الألمانية",
+  "unit": "Einheit 2: Künstlerleben",
+  "unitNo": 2,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "ger-lang",
+  "lessons": [
+   "LANG_GER_N2",
+   "LANG_GER_N3"
+  ],
+  "coef": {
+   "لغات أجنبية": 5
+  },
+  "pages": 2,
+  "sha256": "a4264ae90a643a7ff24dc752f6e999c88e4aa73a0420a78409936a6345d30465",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-GER-LANG-U3-SUM",
+  "slug": "ger-lang-u3",
+  "title": "ملخص الوحدة 3: Einheit 3: Der technische Fortschritt",
+  "subject": "اللغة الألمانية",
+  "unit": "Einheit 3: Der technische Fortschritt",
+  "unitNo": 3,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "ger-lang",
+  "lessons": [
+   "LANG_GER_U5_L8",
+   "LANG_GER_N4"
+  ],
+  "coef": {
+   "لغات أجنبية": 5
+  },
+  "pages": 2,
+  "sha256": "3d91339d1217c5bfc7e24c1dfd2d3b655f9e88f1fbb0e4d00e2a6c529461f417",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-GER-LANG-U4-SUM",
+  "slug": "ger-lang-u4",
+  "title": "ملخص الوحدة 4: Einheit 4: Umweltprobleme",
+  "subject": "اللغة الألمانية",
+  "unit": "Einheit 4: Umweltprobleme",
+  "unitNo": 4,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "ger-lang",
+  "lessons": [
+   "LANG_GER_U3_L5",
+   "LANG_GER_U3_L6"
+  ],
+  "coef": {
+   "لغات أجنبية": 5
+  },
+  "pages": 2,
+  "sha256": "88eead396182892ffdf263bb36dd18b9e0f06390afbbacc13eda5e187bfc668a",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-GER-LANG-U5-SUM",
+  "slug": "ger-lang-u5",
+  "title": "ملخص الوحدة 5: Einheit 5: Die Massenmedien",
+  "subject": "اللغة الألمانية",
+  "unit": "Einheit 5: Die Massenmedien",
+  "unitNo": 5,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "ger-lang",
+  "lessons": [
+   "LANG_GER_U2_L3",
+   "LANG_GER_N5"
+  ],
+  "coef": {
+   "لغات أجنبية": 5
+  },
+  "pages": 2,
+  "sha256": "3d95ec42625c5090f5613ea575f6c37c6df35c9d6380de6b90e99ec41570cc79",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-GER-LANG-U6-SUM",
+  "slug": "ger-lang-u6",
+  "title": "ملخص الوحدة 6: Einheit 6: Jugendprobleme und Arbeitswelt",
+  "subject": "اللغة الألمانية",
+  "unit": "Einheit 6: Jugendprobleme und Arbeitswelt",
+  "unitNo": 6,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "ger-lang",
+  "lessons": [
+   "LANG_GER_U1_L1",
+   "LANG_GER_U1_L2"
+  ],
+  "coef": {
+   "لغات أجنبية": 5
+  },
+  "pages": 2,
+  "sha256": "cf9a295593d555eb151609821bded3b7610adaac7ea0b1833d38d75dffe77d36",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-HISGEO-COMMON-U1-SUM",
+  "slug": "hisgeo-common-u1",
+  "title": "ملخص الوحدة 1: تطور العالم في ظل الثنائية القطبية (1945-1989)",
+  "subject": "التاريخ والجغرافيا",
+  "unit": "تطور العالم في ظل الثنائية القطبية (1945-1989)",
+  "unitNo": 1,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "لغات أجنبية"
+  ],
+  "track": "hisgeo-common",
+  "lessons": [
+   "SCI_HIS_U1_L1",
+   "SCI_HIS_U1_L2",
+   "SCI_HIS_U1_L3"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2,
+   "تقني رياضي": 2,
+   "لغات أجنبية": 2
+  },
+  "pages": 8,
+  "sha256": "b3ea9e984925add280e5e08bf469745e5e913cd5e2066e22711af4a310197703",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-HISGEO-COMMON-U2-SUM",
+  "slug": "hisgeo-common-u2",
+  "title": "ملخص الوحدة 2: الجزائر بين 1945 و 1989",
+  "subject": "التاريخ والجغرافيا",
+  "unit": "الجزائر بين 1945 و 1989",
+  "unitNo": 2,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "لغات أجنبية"
+  ],
+  "track": "hisgeo-common",
+  "lessons": [
+   "SCI_HIS_U2_L5",
+   "SCI_HIS_U2_L6"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2,
+   "تقني رياضي": 2,
+   "لغات أجنبية": 2
+  },
+  "pages": 7,
+  "sha256": "cf5917f6a3a28cb5928ad9998c4d47edfa0c436910ec4778a30dd449e9a88fed",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-HISGEO-COMMON-U3-SUM",
+  "slug": "hisgeo-common-u3",
+  "title": "ملخص الوحدة 3: التطورات في العالم الثالث (1945-1989)",
+  "subject": "التاريخ والجغرافيا",
+  "unit": "التطورات في العالم الثالث (1945-1989)",
+  "unitNo": 3,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "لغات أجنبية"
+  ],
+  "track": "hisgeo-common",
+  "lessons": [
+   "SCI_HIS_U3_L8",
+   "SCI_HIS_U3_L9"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2,
+   "تقني رياضي": 2,
+   "لغات أجنبية": 2
+  },
+  "pages": 7,
+  "sha256": "785c7108d8c9549aa5069e6748d0808ab692007b9552021c4092a55a360c045b",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-HISGEO-COMMON-U4-SUM",
+  "slug": "hisgeo-common-u4",
+  "title": "ملخص الوحدة 4: واقع الاقتصاد العالمي",
+  "subject": "التاريخ والجغرافيا",
+  "unit": "واقع الاقتصاد العالمي",
+  "unitNo": 4,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "لغات أجنبية"
+  ],
+  "track": "hisgeo-common",
+  "lessons": [
+   "SCI_GEO_U1_L1",
+   "SCI_GEO_U1_L2"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2,
+   "تقني رياضي": 2,
+   "لغات أجنبية": 2
+  },
+  "pages": 5,
+  "sha256": "10ebc7faeecdab090a2fb2b27ef908b53320ce3700edc182c80cbd5226f26509",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-HISGEO-COMMON-U5-SUM",
+  "slug": "hisgeo-common-u5",
+  "title": "ملخص الوحدة 5: القوى الاقتصادية الكبرى في العالم",
+  "subject": "التاريخ والجغرافيا",
+  "unit": "القوى الاقتصادية الكبرى في العالم",
+  "unitNo": 5,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "لغات أجنبية"
+  ],
+  "track": "hisgeo-common",
+  "lessons": [
+   "SCI_GEO_U2_L3",
+   "SCI_GEO_U2_L4",
+   "SCI_GEO_U2_L5"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2,
+   "تقني رياضي": 2,
+   "لغات أجنبية": 2
+  },
+  "pages": 6,
+  "sha256": "664d46c59499c16c4841998553c94459c8023cb04d56871d691e3a29771b227b",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-HISGEO-COMMON-U6-SUM",
+  "slug": "hisgeo-common-u6",
+  "title": "ملخص الوحدة 6: الاقتصاد والتنمية في دول الجنوب",
+  "subject": "التاريخ والجغرافيا",
+  "unit": "الاقتصاد والتنمية في دول الجنوب",
+  "unitNo": 6,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "لغات أجنبية"
+  ],
+  "track": "hisgeo-common",
+  "lessons": [
+   "SCI_GEO_U3_L6",
+   "SCI_GEO_U3_L9"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2,
+   "تقني رياضي": 2,
+   "لغات أجنبية": 2
+  },
+  "pages": 4,
+  "sha256": "ab4fc556f8700fdd2898e0d7a1c12ac814c85e88a5d0bbfd8770db7f15f84814",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-HISGEO-LIT-U1-SUM",
+  "slug": "hisgeo-lit-u1",
+  "title": "ملخص الوحدة 1: تطور العالم في ظل الثنائية القطبية (1945-1989)",
+  "subject": "التاريخ والجغرافيا",
+  "unit": "تطور العالم في ظل الثنائية القطبية (1945-1989)",
+  "unitNo": 1,
+  "streams": [
+   "آداب وفلسفة",
+   "تسيير واقتصاد"
+  ],
+  "track": "hisgeo-lit",
+  "lessons": [
+   "LIT_HIS_L1",
+   "LIT_HIS_N1",
+   "LIT_HIS_L2",
+   "LIT_HIS_L3"
+  ],
+  "coef": {
+   "آداب وفلسفة": 4,
+   "تسيير واقتصاد": 4
+  },
+  "pages": 10,
+  "sha256": "98f704737e10174529541e00595d667fba7cafc65263be2d7a2187f86a2d7159",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-HISGEO-LIT-U2-SUM",
+  "slug": "hisgeo-lit-u2",
+  "title": "ملخص الوحدة 2: الجزائر بين 1945 و 1989",
+  "subject": "التاريخ والجغرافيا",
+  "unit": "الجزائر بين 1945 و 1989",
+  "unitNo": 2,
+  "streams": [
+   "آداب وفلسفة",
+   "تسيير واقتصاد"
+  ],
+  "track": "hisgeo-lit",
+  "lessons": [
+   "SCI_HIS_U2_L4",
+   "LIT_HIS_L5",
+   "LIT_HIS_L6",
+   "SCI_HIS_U2_L7"
+  ],
+  "coef": {
+   "آداب وفلسفة": 4,
+   "تسيير واقتصاد": 4
+  },
+  "pages": 10,
+  "sha256": "a45fb0cd0724366eee7f04423d8e42235ab8ca24d2d280d0086693fdedf8a36a",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-HISGEO-LIT-U3-SUM",
+  "slug": "hisgeo-lit-u3",
+  "title": "ملخص الوحدة 3: التطورات في العالم الثالث (1945-1989)",
+  "subject": "التاريخ والجغرافيا",
+  "unit": "التطورات في العالم الثالث (1945-1989)",
+  "unitNo": 3,
+  "streams": [
+   "آداب وفلسفة",
+   "تسيير واقتصاد"
+  ],
+  "track": "hisgeo-lit",
+  "lessons": [
+   "LIT_HIS_L8",
+   "LIT_HIS_L9"
+  ],
+  "coef": {
+   "آداب وفلسفة": 4,
+   "تسيير واقتصاد": 4
+  },
+  "pages": 6,
+  "sha256": "0bf36ae2b49e50acfe19941bf4ba4ecd0e7d59bf496ca6feb6bd2de7a672abc3",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-HISGEO-LIT-U4-SUM",
+  "slug": "hisgeo-lit-u4",
+  "title": "ملخص الوحدة 4: واقع الاقتصاد العالمي",
+  "subject": "التاريخ والجغرافيا",
+  "unit": "واقع الاقتصاد العالمي",
+  "unitNo": 4,
+  "streams": [
+   "آداب وفلسفة",
+   "تسيير واقتصاد"
+  ],
+  "track": "hisgeo-lit",
+  "lessons": [
+   "LIT_GEO_L1",
+   "LIT_GEO_L2"
+  ],
+  "coef": {
+   "آداب وفلسفة": 4,
+   "تسيير واقتصاد": 4
+  },
+  "pages": 5,
+  "sha256": "7e8b36bdd7a1a2167d7416d6add14bd2ee536515cc450dfd3a181da92df50fea",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-HISGEO-LIT-U5-SUM",
+  "slug": "hisgeo-lit-u5",
+  "title": "ملخص الوحدة 5: القوى الاقتصادية الكبرى في العالم",
+  "subject": "التاريخ والجغرافيا",
+  "unit": "القوى الاقتصادية الكبرى في العالم",
+  "unitNo": 5,
+  "streams": [
+   "آداب وفلسفة",
+   "تسيير واقتصاد"
+  ],
+  "track": "hisgeo-lit",
+  "lessons": [
+   "LIT_GEO_L3",
+   "LIT_GEO_L4",
+   "LIT_GEO_L5"
+  ],
+  "coef": {
+   "آداب وفلسفة": 4,
+   "تسيير واقتصاد": 4
+  },
+  "pages": 6,
+  "sha256": "e5453ceb02b8c4aab06ef5cc9e6046377116c6d5bc3ddad09455c018786b0fa6",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-HISGEO-LIT-U6-SUM",
+  "slug": "hisgeo-lit-u6",
+  "title": "ملخص الوحدة 6: الاقتصاد والتنمية في دول الجنوب",
+  "subject": "التاريخ والجغرافيا",
+  "unit": "الاقتصاد والتنمية في دول الجنوب",
+  "unitNo": 6,
+  "streams": [
+   "آداب وفلسفة",
+   "تسيير واقتصاد"
+  ],
+  "track": "hisgeo-lit",
+  "lessons": [
+   "LIT_GEO_L6",
+   "SCI_GEO_U3_L7",
+   "SCI_GEO_U3_L8",
+   "LIT_GEO_L9"
+  ],
+  "coef": {
+   "آداب وفلسفة": 4,
+   "تسيير واقتصاد": 4
+  },
+  "pages": 6,
+  "sha256": "12421627354f82bde57af3a48a405854e050a514a1657efa6fbe8e33c51c465b",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ISL-COMMON-U1-SUM",
+  "slug": "isl-common-u1",
+  "title": "ملخص الوحدة 1: العقيدة الإسلامية",
+  "subject": "العلوم الإسلامية",
+  "unit": "العقيدة الإسلامية",
+  "unitNo": 1,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد",
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "isl-common",
+  "lessons": [
+   "SCI_ISL_U1_L1",
+   "SCI_ISL_U1_L2"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2,
+   "تقني رياضي": 2,
+   "تسيير واقتصاد": 2,
+   "آداب وفلسفة": 2,
+   "لغات أجنبية": 2
+  },
+  "pages": 4,
+  "sha256": "e56623e874ff0fabe98ad6c0e9de11b6c1967b07d71a2ee37df2b8f11f1b5904",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ISL-COMMON-U2-SUM",
+  "slug": "isl-common-u2",
+  "title": "ملخص الوحدة 2: القرآن ومصادر التشريع",
+  "subject": "العلوم الإسلامية",
+  "unit": "القرآن ومصادر التشريع",
+  "unitNo": 2,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد",
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "isl-common",
+  "lessons": [
+   "SCI_ISL_U2_L3",
+   "SCI_ISL_U2_L4",
+   "SCI_ISL_U2_L9"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2,
+   "تقني رياضي": 2,
+   "تسيير واقتصاد": 2,
+   "آداب وفلسفة": 2,
+   "لغات أجنبية": 2
+  },
+  "pages": 5,
+  "sha256": "6bcb4e9c15600bd71a1e41dac45cd9853503ad7ad870c6e477b1460142b31401",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ISL-COMMON-U3-SUM",
+  "slug": "isl-common-u3",
+  "title": "ملخص الوحدة 3: مقاصد الشريعة",
+  "subject": "العلوم الإسلامية",
+  "unit": "مقاصد الشريعة",
+  "unitNo": 3,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد",
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "isl-common",
+  "lessons": [
+   "SCI_ISL_U3_L5",
+   "SCI_ISL_U3_L6",
+   "SCI_ISL_U3_L7"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2,
+   "تقني رياضي": 2,
+   "تسيير واقتصاد": 2,
+   "آداب وفلسفة": 2,
+   "لغات أجنبية": 2
+  },
+  "pages": 5,
+  "sha256": "53a1fa54bd018c54ed2f50c15b22799e0870e3d97f3cd149cccb6716fc1be1de",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ISL-COMMON-U4-SUM",
+  "slug": "isl-common-u4",
+  "title": "ملخص الوحدة 4: القيم والأخلاق",
+  "subject": "العلوم الإسلامية",
+  "unit": "القيم والأخلاق",
+  "unitNo": 4,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد",
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "isl-common",
+  "lessons": [
+   "SCI_ISL_U4_L8",
+   "SCI_ISL_U4_L10",
+   "SCI_ISL_U4_L15"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2,
+   "تقني رياضي": 2,
+   "تسيير واقتصاد": 2,
+   "آداب وفلسفة": 2,
+   "لغات أجنبية": 2
+  },
+  "pages": 4,
+  "sha256": "2d77bdfdc86b8fe9c823368d91f022d6596d454857fb9a0c331c1e7997967923",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ISL-COMMON-U5-SUM",
+  "slug": "isl-common-u5",
+  "title": "ملخص الوحدة 5: الاقتصاد والمعاملات",
+  "subject": "العلوم الإسلامية",
+  "unit": "الاقتصاد والمعاملات",
+  "unitNo": 5,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد",
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "isl-common",
+  "lessons": [
+   "SCI_ISL_U5_L11",
+   "SCI_ISL_U5_L13",
+   "SCI_ISL_U5_L14"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2,
+   "تقني رياضي": 2,
+   "تسيير واقتصاد": 2,
+   "آداب وفلسفة": 2,
+   "لغات أجنبية": 2
+  },
+  "pages": 4,
+  "sha256": "d2977e53813c8c8b8f27ca40b0e3887cd7945bc19be2522516bc7fd41aaf43f5",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ISL-COMMON-U6-SUM",
+  "slug": "isl-common-u6",
+  "title": "ملخص الوحدة 6: أحكام الأسرة",
+  "subject": "العلوم الإسلامية",
+  "unit": "أحكام الأسرة",
+  "unitNo": 6,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد",
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "isl-common",
+  "lessons": [
+   "SCI_ISL_U6_L12",
+   "SCI_ISL_U6_L19",
+   "SCI_ISL_U6_L16"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2,
+   "تقني رياضي": 2,
+   "تسيير واقتصاد": 2,
+   "آداب وفلسفة": 2,
+   "لغات أجنبية": 2
+  },
+  "pages": 5,
+  "sha256": "46192a68f97eaa59fabf3b51a4cd418babd63267a949bb38af84439ac242f0a5",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ISL-COMMON-U7-SUM",
+  "slug": "isl-common-u7",
+  "title": "ملخص الوحدة 7: السيرة النبوية",
+  "subject": "العلوم الإسلامية",
+  "unit": "السيرة النبوية",
+  "unitNo": 7,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات",
+   "تقني رياضي",
+   "تسيير واقتصاد",
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "isl-common",
+  "lessons": [
+   "SCI_ISL_U7_L17",
+   "SCI_ISL_U7_L18"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2,
+   "تقني رياضي": 2,
+   "تسيير واقتصاد": 2,
+   "آداب وفلسفة": 2,
+   "لغات أجنبية": 2
+  },
+  "pages": 3,
+  "sha256": "420b77833f81ad5282124fd2146869eb1905eed816a8a57e72530a99c75fa970",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ITA-LANG-U1-SUM",
+  "slug": "ita-lang-u1",
+  "title": "ملخص الوحدة 1: Unità 1: La famiglia",
+  "subject": "اللغة الإيطالية",
+  "unit": "Unità 1: La famiglia",
+  "unitNo": 1,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "ita-lang",
+  "lessons": [
+   "LANG_ITA_U1_L1",
+   "LANG_ITA_U1_L2"
+  ],
+  "coef": {
+   "لغات أجنبية": 5
+  },
+  "pages": 2,
+  "sha256": "cfa0ab970d2a405ecf9f216cc791cf807ac145ac1322f56c1d6ab2f03ea20f68",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ITA-LANG-U2-SUM",
+  "slug": "ita-lang-u2",
+  "title": "ملخص الوحدة 2: Unità 2: L'ambiente",
+  "subject": "اللغة الإيطالية",
+  "unit": "Unità 2: L'ambiente",
+  "unitNo": 2,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "ita-lang",
+  "lessons": [
+   "LANG_ITA_U3_L5",
+   "LANG_ITA_U3_L6"
+  ],
+  "coef": {
+   "لغات أجنبية": 5
+  },
+  "pages": 2,
+  "sha256": "ce6a419f7d1ca2157269f9848cd66f9acb7b152276246ceb4ad4f9c1fed0c554",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ITA-LANG-U3-SUM",
+  "slug": "ita-lang-u3",
+  "title": "ملخص الوحدة 3: Unità 3: La cucina italiana",
+  "subject": "اللغة الإيطالية",
+  "unit": "Unità 3: La cucina italiana",
+  "unitNo": 3,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "ita-lang",
+  "lessons": [
+   "LANG_ITA_N1",
+   "LANG_ITA_N2"
+  ],
+  "coef": {
+   "لغات أجنبية": 5
+  },
+  "pages": 2,
+  "sha256": "8c538332417cd75d3ba6d04ec17968cb5e9fa3a44086f6d5fc97ddc13eb21c5e",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ITA-LANG-U4-SUM",
+  "slug": "ita-lang-u4",
+  "title": "ملخص الوحدة 4: Unità 4: La moda italiana",
+  "subject": "اللغة الإيطالية",
+  "unit": "Unità 4: La moda italiana",
+  "unitNo": 4,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "ita-lang",
+  "lessons": [
+   "LANG_ITA_N3",
+   "LANG_ITA_N4"
+  ],
+  "coef": {
+   "لغات أجنبية": 5
+  },
+  "pages": 2,
+  "sha256": "8140ab0980b1cc60dd797029ce82fb17ba00a51100005bae77e214b4c3277ac5",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ITA-LANG-U5-SUM",
+  "slug": "ita-lang-u5",
+  "title": "ملخص الوحدة 5: Unità 5: I mezzi di diffusione",
+  "subject": "اللغة الإيطالية",
+  "unit": "Unità 5: I mezzi di diffusione",
+  "unitNo": 5,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "ita-lang",
+  "lessons": [
+   "LANG_ITA_U4_L7",
+   "LANG_ITA_U4_L8"
+  ],
+  "coef": {
+   "لغات أجنبية": 5
+  },
+  "pages": 2,
+  "sha256": "ccac44ba802b381a60ff5baefae5dcfad8fee257d9419947c66f02f0ec8da746",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ITA-LANG-U6-SUM",
+  "slug": "ita-lang-u6",
+  "title": "ملخص الوحدة 6: Unità 6: Lo sport",
+  "subject": "اللغة الإيطالية",
+  "unit": "Unità 6: Lo sport",
+  "unitNo": 6,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "ita-lang",
+  "lessons": [
+   "LANG_ITA_N5",
+   "LANG_ITA_N6"
+  ],
+  "coef": {
+   "لغات أجنبية": 5
+  },
+  "pages": 2,
+  "sha256": "b48f779963b3f5be737e97f87348e75727b262be43bcb93ffa3e070cf32f9a77",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-ITA-LANG-U7-SUM",
+  "slug": "ita-lang-u7",
+  "title": "ملخص الوحدة 7: Unità 7: La salute",
+  "subject": "اللغة الإيطالية",
+  "unit": "Unità 7: La salute",
+  "unitNo": 7,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "ita-lang",
+  "lessons": [
+   "LANG_ITA_N7",
+   "LANG_ITA_N8"
+  ],
+  "coef": {
+   "لغات أجنبية": 5
+  },
+  "pages": 2,
+  "sha256": "4c9106894374376cb95351848d54af36cc2ebf57644bd72bed6cf8868d80cbb8",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-LAW-ECO-U1-SUM",
+  "slug": "law-eco-u1",
+  "title": "ملخص الوحدة 1: العقود والشركات التجارية",
+  "subject": "القانون",
+  "unit": "العقود والشركات التجارية",
+  "unitNo": 1,
+  "streams": [
+   "تسيير واقتصاد"
+  ],
+  "track": "law-eco",
+  "lessons": [
+   "ECO_LAW_U1_L1",
+   "ECO_LAW_U2_L2",
+   "ECO_LAW_U3_L3",
+   "ECO_LAW_N1"
+  ],
+  "coef": {
+   "تسيير واقتصاد": 2
+  },
+  "pages": 5,
+  "sha256": "03124a08784db29e7af437ecd6d6430cf82ff9a897012a6852440c11fc182eeb",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-LAW-ECO-U2-SUM",
+  "slug": "law-eco-u2",
+  "title": "ملخص الوحدة 2: علاقات العمل الفردية والجماعية",
+  "subject": "القانون",
+  "unit": "علاقات العمل الفردية والجماعية",
+  "unitNo": 2,
+  "streams": [
+   "تسيير واقتصاد"
+  ],
+  "track": "law-eco",
+  "lessons": [
+   "ECO_LAW_U4_L4",
+   "ECO_LAW_U5_L5"
+  ],
+  "coef": {
+   "تسيير واقتصاد": 2
+  },
+  "pages": 4,
+  "sha256": "e913dd33e77c8e922df82ac95ad64c8b73bfa86908d75ad968f19caef317de57",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-LAW-ECO-U3-SUM",
+  "slug": "law-eco-u3",
+  "title": "ملخص الوحدة 3: المالية العامة",
+  "subject": "القانون",
+  "unit": "المالية العامة",
+  "unitNo": 3,
+  "streams": [
+   "تسيير واقتصاد"
+  ],
+  "track": "law-eco",
+  "lessons": [
+   "ECO_LAW_U6_L6",
+   "ECO_LAW_U7_L7",
+   "ECO_LAW_N2"
+  ],
+  "coef": {
+   "تسيير واقتصاد": 2
+  },
+  "pages": 5,
+  "sha256": "41d54faa45c7e8ac0ca9aca5a98cb779e77ceca07688ace563d26ca8f0796ad0",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-ECO-U1-SUM",
+  "slug": "math-eco-u1",
+  "title": "ملخص الوحدة 1: الدوال العددية",
+  "subject": "الرياضيات",
+  "unit": "الدوال العددية",
+  "unitNo": 1,
+  "streams": [
+   "تسيير واقتصاد"
+  ],
+  "track": "math-eco",
+  "lessons": [
+   "MATH_ECO_L01",
+   "MATH_ECO_L02",
+   "MATH_ECO_L03"
+  ],
+  "coef": {
+   "تسيير واقتصاد": 5
+  },
+  "pages": 5,
+  "sha256": "69dc747a2b1b302d135bde0086b9348ce2d80810a719e6e716084cd3cbe50368",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-ECO-U2-SUM",
+  "slug": "math-eco-u2",
+  "title": "ملخص الوحدة 2: المتتاليات العددية",
+  "subject": "الرياضيات",
+  "unit": "المتتاليات العددية",
+  "unitNo": 2,
+  "streams": [
+   "تسيير واقتصاد"
+  ],
+  "track": "math-eco",
+  "lessons": [
+   "MATH_ECO_L06",
+   "MATH_ECO_L07",
+   "MATH_ECO_N1"
+  ],
+  "coef": {
+   "تسيير واقتصاد": 5
+  },
+  "pages": 4,
+  "sha256": "56a4e57e3505765c59467f490e43f3a5a878f9c93a3c658eb69f6d23ea18998d",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-ECO-U3-SUM",
+  "slug": "math-eco-u3",
+  "title": "ملخص الوحدة 3: الدوال الأسّية واللوغاريتمية",
+  "subject": "الرياضيات",
+  "unit": "الدوال الأسّية واللوغاريتمية",
+  "unitNo": 3,
+  "streams": [
+   "تسيير واقتصاد"
+  ],
+  "track": "math-eco",
+  "lessons": [
+   "MATH_ECO_N2",
+   "MATH_ECO_L04",
+   "MATH_ECO_L05",
+   "MATH_ECO_N3"
+  ],
+  "coef": {
+   "تسيير واقتصاد": 5
+  },
+  "pages": 11,
+  "sha256": "67f7b2f59edfb956f3682a7e01927b1b3489bd90750ebab40276e81d2e739c99",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-ECO-U4-SUM",
+  "slug": "math-eco-u4",
+  "title": "ملخص الوحدة 4: الدوال الأصلية والتكاملات",
+  "subject": "الرياضيات",
+  "unit": "الدوال الأصلية والتكاملات",
+  "unitNo": 4,
+  "streams": [
+   "تسيير واقتصاد"
+  ],
+  "track": "math-eco",
+  "lessons": [
+   "MATH_ECO_L08",
+   "MATH_ECO_L09"
+  ],
+  "coef": {
+   "تسيير واقتصاد": 5
+  },
+  "pages": 3,
+  "sha256": "fef32a6c3659c73c45f39db3d560b859716db4ccb54d315540437baef9765e5f",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-ECO-U5-SUM",
+  "slug": "math-eco-u5",
+  "title": "ملخص الوحدة 5: الإحصاء والاحتمالات",
+  "subject": "الرياضيات",
+  "unit": "الإحصاء والاحتمالات",
+  "unitNo": 5,
+  "streams": [
+   "تسيير واقتصاد"
+  ],
+  "track": "math-eco",
+  "lessons": [
+   "MATH_ECO_L10",
+   "MATH_ECO_L11",
+   "MATH_ECO_N4",
+   "MATH_ECO_L12",
+   "MATH_ECO_N5"
+  ],
+  "coef": {
+   "تسيير واقتصاد": 5
+  },
+  "pages": 4,
+  "sha256": "c2b937660f81e236a6929cd44ffe49f1a10e46048ebca4f8768a3ff7d9883c68",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-LIT-U1-SUM",
+  "slug": "math-lit-u1",
+  "title": "ملخص الوحدة 1: المتتاليات العددية",
+  "subject": "الرياضيات",
+  "unit": "المتتاليات العددية",
+  "unitNo": 1,
+  "streams": [
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "math-lit",
+  "lessons": [
+   "MATH_LIT_L04",
+   "MATH_LIT_L05",
+   "MATH_LIT_L06"
+  ],
+  "coef": {
+   "آداب وفلسفة": 2,
+   "لغات أجنبية": 2
+  },
+  "pages": 2,
+  "sha256": "253f8dfcbba08b332334eb93b1d0b2f6e08a9e74787b76809ed9094325688f66",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-LIT-U2-SUM",
+  "slug": "math-lit-u2",
+  "title": "ملخص الوحدة 2: الحساب",
+  "subject": "الرياضيات",
+  "unit": "الحساب",
+  "unitNo": 2,
+  "streams": [
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "math-lit",
+  "lessons": [
+   "MATH_LIT_L07",
+   "MATH_LIT_L08"
+  ],
+  "coef": {
+   "آداب وفلسفة": 2,
+   "لغات أجنبية": 2
+  },
+  "pages": 2,
+  "sha256": "35e543908f2631a7bda4815598fd27eaae156b5a6873710d1b74b19d2f253788",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-LIT-U3-SUM",
+  "slug": "math-lit-u3",
+  "title": "ملخص الوحدة 3: الدوال العددية",
+  "subject": "الرياضيات",
+  "unit": "الدوال العددية",
+  "unitNo": 3,
+  "streams": [
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "math-lit",
+  "lessons": [
+   "MATH_LIT_L02",
+   "MATH_LIT_L03",
+   "MATH_LIT_N1",
+   "MATH_LIT_L01"
+  ],
+  "coef": {
+   "آداب وفلسفة": 2,
+   "لغات أجنبية": 2
+  },
+  "pages": 5,
+  "sha256": "e0d09280d8c563f220251ec23058365a6ca3d0959ddecbd11aa05315eca5efaf",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-LIT-U4-SUM",
+  "slug": "math-lit-u4",
+  "title": "ملخص الوحدة 4: الإحصاء والاحتمالات",
+  "subject": "الرياضيات",
+  "unit": "الإحصاء والاحتمالات",
+  "unitNo": 4,
+  "streams": [
+   "آداب وفلسفة",
+   "لغات أجنبية"
+  ],
+  "track": "math-lit",
+  "lessons": [
+   "MATH_LIT_L09",
+   "MATH_LIT_L10",
+   "MATH_LIT_N2"
+  ],
+  "coef": {
+   "آداب وفلسفة": 2,
+   "لغات أجنبية": 2
+  },
+  "pages": 3,
+  "sha256": "4f2bb8c674dfb8f3dda4aa2155c01092cc2b0df21c6201ad2f7b6aa8fb2fed88",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-MATH-U1-SUM",
+  "slug": "math-math-u1",
+  "title": "ملخص الوحدة 1: الدوال العددية",
+  "subject": "الرياضيات",
+  "unit": "الدوال العددية",
+  "unitNo": 1,
+  "streams": [
+   "رياضيات"
+  ],
+  "track": "math-math",
+  "lessons": [
+   "MATH_MATH_L01",
+   "MATH_MATH_L02",
+   "MATH_MATH_L03"
+  ],
+  "coef": {
+   "رياضيات": 7
+  },
+  "pages": 6,
+  "sha256": "d0c3099e499782ceacdd10df4b4cdb437261d9b5484c650fa6e8b54b8a6380d9",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-MATH-U2-SUM",
+  "slug": "math-math-u2",
+  "title": "ملخص الوحدة 2: الدوال الأسية واللوغاريتمية",
+  "subject": "الرياضيات",
+  "unit": "الدوال الأسية واللوغاريتمية",
+  "unitNo": 2,
+  "streams": [
+   "رياضيات"
+  ],
+  "track": "math-math",
+  "lessons": [
+   "MATH_MATH_L04",
+   "MATH_MATH_N1",
+   "MATH_MATH_L05"
+  ],
+  "coef": {
+   "رياضيات": 7
+  },
+  "pages": 11,
+  "sha256": "a8b92cd71911287ee46b775a1cb850b5945e7ce2f083801508501a525e191c88",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-MATH-U3-SUM",
+  "slug": "math-math-u3",
+  "title": "ملخص الوحدة 3: المتتاليات العددية",
+  "subject": "الرياضيات",
+  "unit": "المتتاليات العددية",
+  "unitNo": 3,
+  "streams": [
+   "رياضيات"
+  ],
+  "track": "math-math",
+  "lessons": [
+   "MATH_MATH_L06",
+   "MATH_MATH_L07"
+  ],
+  "coef": {
+   "رياضيات": 7
+  },
+  "pages": 4,
+  "sha256": "48f3fee7f42f1108a4d3939c86c98d2bccf7312340a59516218b482819779dad",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-MATH-U4-SUM",
+  "slug": "math-math-u4",
+  "title": "ملخص الوحدة 4: الدوال الأصلية والحساب التكاملي",
+  "subject": "الرياضيات",
+  "unit": "الدوال الأصلية والحساب التكاملي",
+  "unitNo": 4,
+  "streams": [
+   "رياضيات"
+  ],
+  "track": "math-math",
+  "lessons": [
+   "MATH_MATH_L08",
+   "MATH_MATH_L09"
+  ],
+  "coef": {
+   "رياضيات": 7
+  },
+  "pages": 4,
+  "sha256": "e1d40e6eee6ffb90b5875998637df72797f026546f37f1bc792f74a77853cdb1",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-MATH-U5-SUM",
+  "slug": "math-math-u5",
+  "title": "ملخص الوحدة 5: الأعداد المركبة والتحويلات النقطية",
+  "subject": "الرياضيات",
+  "unit": "الأعداد المركبة والتحويلات النقطية",
+  "unitNo": 5,
+  "streams": [
+   "رياضيات"
+  ],
+  "track": "math-math",
+  "lessons": [
+   "MATH_MATH_L10",
+   "MATH_MATH_L11"
+  ],
+  "coef": {
+   "رياضيات": 7
+  },
+  "pages": 3,
+  "sha256": "79224a471f55651092d60b95456011958683300eb42cd4858a5985d163a6a11d",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-MATH-U6-SUM",
+  "slug": "math-math-u6",
+  "title": "ملخص الوحدة 6: الأعداد والحساب",
+  "subject": "الرياضيات",
+  "unit": "الأعداد والحساب",
+  "unitNo": 6,
+  "streams": [
+   "رياضيات"
+  ],
+  "track": "math-math",
+  "lessons": [
+   "MATH_MATH_U1_L1",
+   "MATH_MATH_U1_L2",
+   "MATH_MATH_N2",
+   "MATH_MATH_U1_L3",
+   "MATH_MATH_N3"
+  ],
+  "coef": {
+   "رياضيات": 7
+  },
+  "pages": 3,
+  "sha256": "f901bfeaf83ef0d4e371b8119ea006f129807b1443b4618ac8da6a4e5e7db5f9",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-MATH-U7-SUM",
+  "slug": "math-math-u7",
+  "title": "ملخص الوحدة 7: الاحتمالات",
+  "subject": "الرياضيات",
+  "unit": "الاحتمالات",
+  "unitNo": 7,
+  "streams": [
+   "رياضيات"
+  ],
+  "track": "math-math",
+  "lessons": [
+   "MATH_MATH_N4",
+   "MATH_MATH_L17",
+   "MATH_MATH_L18"
+  ],
+  "coef": {
+   "رياضيات": 7
+  },
+  "pages": 4,
+  "sha256": "9933e3419904ae01bf43943ccf1fbb9e35e0776481e5619324ca1dfdb82e1b71",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-MATH-U8-SUM",
+  "slug": "math-math-u8",
+  "title": "ملخص الوحدة 8: الهندسة في الفضاء",
+  "subject": "الرياضيات",
+  "unit": "الهندسة في الفضاء",
+  "unitNo": 8,
+  "streams": [
+   "رياضيات"
+  ],
+  "track": "math-math",
+  "lessons": [
+   "MATH_MATH_L15",
+   "MATH_MATH_L16"
+  ],
+  "coef": {
+   "رياضيات": 7
+  },
+  "pages": 3,
+  "sha256": "0155d95b88d7b2293a29bc278e6943691ef16538ebc111103026a88a78fdde93",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-SCI-U1-SUM",
+  "slug": "math-sci-u1",
+  "title": "ملخص الوحدة 1: الدوال العددية",
+  "subject": "الرياضيات",
+  "unit": "الدوال العددية",
+  "unitNo": 1,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "math-sci",
+  "lessons": [
+   "SCI_MATH_U1_L1",
+   "SCI_MATH_U1_L2",
+   "SCI_MATH_U1_L3"
+  ],
+  "coef": {
+   "علوم تجريبية": 5
+  },
+  "pages": 6,
+  "sha256": "3249effb0cf5f6152a5aa41292f1c32d24bdd2d1e917f54297592a0713d5c347",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-SCI-U2-SUM",
+  "slug": "math-sci-u2",
+  "title": "ملخص الوحدة 2: الدوال الأسية",
+  "subject": "الرياضيات",
+  "unit": "الدوال الأسية",
+  "unitNo": 2,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "math-sci",
+  "lessons": [
+   "SCI_MATH_U2_L4",
+   "SCI_MATH_U2_L5",
+   "SCI_MATH_N1"
+  ],
+  "coef": {
+   "علوم تجريبية": 5
+  },
+  "pages": 8,
+  "sha256": "290134d553159475259cecca76faaa87a7cd85d9d2b1a5f3dfdb7a6502960444",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-SCI-U3-SUM",
+  "slug": "math-sci-u3",
+  "title": "ملخص الوحدة 3: الدوال اللوغاريتمية",
+  "subject": "الرياضيات",
+  "unit": "الدوال اللوغاريتمية",
+  "unitNo": 3,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "math-sci",
+  "lessons": [
+   "SCI_MATH_U3_L6",
+   "SCI_MATH_U3_L7"
+  ],
+  "coef": {
+   "علوم تجريبية": 5
+  },
+  "pages": 5,
+  "sha256": "397062d19e557fb070cf597816b612e6e1569daad6844674952690d46fad1a0e",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-SCI-U4-SUM",
+  "slug": "math-sci-u4",
+  "title": "ملخص الوحدة 4: المتتاليات العددية",
+  "subject": "الرياضيات",
+  "unit": "المتتاليات العددية",
+  "unitNo": 4,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "math-sci",
+  "lessons": [
+   "SCI_MATH_U4_L8",
+   "SCI_MATH_U4_L9",
+   "SCI_MATH_U4_L10"
+  ],
+  "coef": {
+   "علوم تجريبية": 5
+  },
+  "pages": 4,
+  "sha256": "c481bc94f9f2d42014b23f29a46e121a297ebae4e107dcaef6f113cdef8ba036",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-SCI-U5-SUM",
+  "slug": "math-sci-u5",
+  "title": "ملخص الوحدة 5: الدوال الأصلية وحساب التكامل",
+  "subject": "الرياضيات",
+  "unit": "الدوال الأصلية وحساب التكامل",
+  "unitNo": 5,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "math-sci",
+  "lessons": [
+   "SCI_MATH_U5_L11",
+   "SCI_MATH_U5_L12"
+  ],
+  "coef": {
+   "علوم تجريبية": 5
+  },
+  "pages": 3,
+  "sha256": "1eec43973b017f633abe5e79a612700a752f2a6adc161c212213d636e5b749e2",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-SCI-U6-SUM",
+  "slug": "math-sci-u6",
+  "title": "ملخص الوحدة 6: الاحتمالات",
+  "subject": "الرياضيات",
+  "unit": "الاحتمالات",
+  "unitNo": 6,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "math-sci",
+  "lessons": [
+   "SCI_MATH_N2",
+   "SCI_MATH_U6_L13",
+   "SCI_MATH_U6_L14"
+  ],
+  "coef": {
+   "علوم تجريبية": 5
+  },
+  "pages": 4,
+  "sha256": "6922fb876c9c5d241027674e99e332639034c82a14c20d7d817ee1a1b7287cab",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-SCI-U7-SUM",
+  "slug": "math-sci-u7",
+  "title": "ملخص الوحدة 7: الأعداد المركبة والتحويلات النقطية",
+  "subject": "الرياضيات",
+  "unit": "الأعداد المركبة والتحويلات النقطية",
+  "unitNo": 7,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "math-sci",
+  "lessons": [
+   "SCI_MATH_N3",
+   "SCI_MATH_N4"
+  ],
+  "coef": {
+   "علوم تجريبية": 5
+  },
+  "pages": 3,
+  "sha256": "665f9f6853dbaeca14df4073d778f24ff60a7ab797073bbd9f3ffaa214162a33",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-SCI-U8-SUM",
+  "slug": "math-sci-u8",
+  "title": "ملخص الوحدة 8: الهندسة في الفضاء",
+  "subject": "الرياضيات",
+  "unit": "الهندسة في الفضاء",
+  "unitNo": 8,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "math-sci",
+  "lessons": [
+   "SCI_MATH_U7_L15",
+   "SCI_MATH_U7_L16"
+  ],
+  "coef": {
+   "علوم تجريبية": 5
+  },
+  "pages": 3,
+  "sha256": "0d9eb4420a64a470e815fccc58b372204dddefdd3f7cfe4db38119e2ba2f63b3",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-TECH-U1-SUM",
+  "slug": "math-tech-u1",
+  "title": "ملخص الوحدة 1: الدوال العددية (النهايات)",
+  "subject": "الرياضيات",
+  "unit": "الدوال العددية (النهايات)",
+  "unitNo": 1,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "math-tech",
+  "lessons": [
+   "MATH_TCH_L01",
+   "MATH_TCH_L02"
+  ],
+  "coef": {
+   "تقني رياضي": 6
+  },
+  "pages": 3,
+  "sha256": "9817cc496432696a63c2b0796b3ddc88b5d0a4c67d7e1757f60d436d3a8d0800",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-TECH-U2-SUM",
+  "slug": "math-tech-u2",
+  "title": "ملخص الوحدة 2: الدوال العددية (الاشتقاقية والاستمرارية)",
+  "subject": "الرياضيات",
+  "unit": "الدوال العددية (الاشتقاقية والاستمرارية)",
+  "unitNo": 2,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "math-tech",
+  "lessons": [
+   "MATH_TCH_L03",
+   "MATH_TCH_L04",
+   "MATH_TCH_L05",
+   "MATH_TCH_L09"
+  ],
+  "coef": {
+   "تقني رياضي": 6
+  },
+  "pages": 5,
+  "sha256": "3d6747b85149ccf3cdd9f0a8a2d566d5d86b89ce821c13d5e4738dc62074e203",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-TECH-U3-SUM",
+  "slug": "math-tech-u3",
+  "title": "ملخص الوحدة 3: التزايد المقارن ودراسة الدوال",
+  "subject": "الرياضيات",
+  "unit": "التزايد المقارن ودراسة الدوال",
+  "unitNo": 3,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "math-tech",
+  "lessons": [
+   "MATH_TCH_L06",
+   "MATH_TCH_N1",
+   "MATH_TCH_L07",
+   "MATH_TCH_L08"
+  ],
+  "coef": {
+   "تقني رياضي": 6
+  },
+  "pages": 12,
+  "sha256": "451e56217f4361079524374f83c92c9e503bfecbc5eb8464744cd6c1df90a179",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-TECH-U4-SUM",
+  "slug": "math-tech-u4",
+  "title": "ملخص الوحدة 4: المتتاليات العددية",
+  "subject": "الرياضيات",
+  "unit": "المتتاليات العددية",
+  "unitNo": 4,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "math-tech",
+  "lessons": [
+   "MATH_TCH_L10",
+   "MATH_TCH_L11",
+   "MATH_TCH_L12"
+  ],
+  "coef": {
+   "تقني رياضي": 6
+  },
+  "pages": 4,
+  "sha256": "644c79c9ce09be3d4a11afffaf1e970170d22338094107172099cf27c3100627",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-TECH-U5-SUM",
+  "slug": "math-tech-u5",
+  "title": "ملخص الوحدة 5: الدوال الأصلية والتكاملات",
+  "subject": "الرياضيات",
+  "unit": "الدوال الأصلية والتكاملات",
+  "unitNo": 5,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "math-tech",
+  "lessons": [
+   "MATH_TCH_L13",
+   "MATH_TCH_L14"
+  ],
+  "coef": {
+   "تقني رياضي": 6
+  },
+  "pages": 4,
+  "sha256": "ad632b5c957c3f86df98fd2b609d73dad2409b538c0463232f6dde0cbcfb0dd4",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-TECH-U6-SUM",
+  "slug": "math-tech-u6",
+  "title": "ملخص الوحدة 6: الحساب في مجموعة الأعداد الصحيحة",
+  "subject": "الرياضيات",
+  "unit": "الحساب في مجموعة الأعداد الصحيحة",
+  "unitNo": 6,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "math-tech",
+  "lessons": [
+   "MATH_TCH_L17",
+   "MATH_TCH_N2",
+   "MATH_TCH_L18",
+   "MATH_TCH_N3"
+  ],
+  "coef": {
+   "تقني رياضي": 6
+  },
+  "pages": 3,
+  "sha256": "441227322ad15378a4d1390d0d049eaaac379a0c0a3a1025f6187f83468ae6d9",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-TECH-U7-SUM",
+  "slug": "math-tech-u7",
+  "title": "ملخص الوحدة 7: الإحصاء والاحتمالات",
+  "subject": "الرياضيات",
+  "unit": "الإحصاء والاحتمالات",
+  "unitNo": 7,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "math-tech",
+  "lessons": [
+   "MATH_TCH_N4",
+   "MATH_TCH_L20",
+   "MATH_TCH_N7",
+   "MATH_TCH_L19"
+  ],
+  "coef": {
+   "تقني رياضي": 6
+  },
+  "pages": 4,
+  "sha256": "6bbe8a4ba5b4128279c97cb6e74db12a8365f3dcdf3571b11f8140ebd857a6ee",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-TECH-U8-SUM",
+  "slug": "math-tech-u8",
+  "title": "ملخص الوحدة 8: الأعداد المركّبة والتحويلات النقطية",
+  "subject": "الرياضيات",
+  "unit": "الأعداد المركّبة والتحويلات النقطية",
+  "unitNo": 8,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "math-tech",
+  "lessons": [
+   "MATH_TCH_L15",
+   "MATH_TCH_L16"
+  ],
+  "coef": {
+   "تقني رياضي": 6
+  },
+  "pages": 3,
+  "sha256": "92c185542a609e01540550a9b09a672bd6d5bf190a488b84c3fc24549c518294",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MATH-TECH-U9-SUM",
+  "slug": "math-tech-u9",
+  "title": "ملخص الوحدة 9: الهندسة في الفضاء",
+  "subject": "الرياضيات",
+  "unit": "الهندسة في الفضاء",
+  "unitNo": 9,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "math-tech",
+  "lessons": [
+   "MATH_TCH_N5",
+   "MATH_TCH_N6"
+  ],
+  "coef": {
+   "تقني رياضي": 6
+  },
+  "pages": 3,
+  "sha256": "1f276cf216e8dbd7a9ab127a59db529782fddfa5d5c3f85b5e42bab8a4566c30",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MGT-ECO-U1-SUM",
+  "slug": "mgt-eco-u1",
+  "title": "ملخص الوحدة 1: الميكانيزمات الاقتصادية",
+  "subject": "الاقتصاد والمناجمنت",
+  "unit": "الميكانيزمات الاقتصادية",
+  "unitNo": 1,
+  "streams": [
+   "تسيير واقتصاد"
+  ],
+  "track": "mgt-eco",
+  "lessons": [
+   "ECO_MAN_N1",
+   "ECO_MAN_N2",
+   "ECO_MAN_U2_L2"
+  ],
+  "coef": {
+   "تسيير واقتصاد": 5
+  },
+  "pages": 4,
+  "sha256": "d4cfbdf17b3527da9a892e8d267c3474fd7473e69664bab790c22a06b34e077b",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MGT-ECO-U2-SUM",
+  "slug": "mgt-eco-u2",
+  "title": "ملخص الوحدة 2: المبادلات الدولية",
+  "subject": "الاقتصاد والمناجمنت",
+  "unit": "المبادلات الدولية",
+  "unitNo": 2,
+  "streams": [
+   "تسيير واقتصاد"
+  ],
+  "track": "mgt-eco",
+  "lessons": [
+   "ECO_MAN_U1_L1",
+   "ECO_MAN_N3"
+  ],
+  "coef": {
+   "تسيير واقتصاد": 5
+  },
+  "pages": 3,
+  "sha256": "b3f8c808eef2d98428ad1c0da0509185560a046b537a6c89a3ebb0c9aad3156d",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MGT-ECO-U3-SUM",
+  "slug": "mgt-eco-u3",
+  "title": "ملخص الوحدة 3: الاختلالات الاقتصادية",
+  "subject": "الاقتصاد والمناجمنت",
+  "unit": "الاختلالات الاقتصادية",
+  "unitNo": 3,
+  "streams": [
+   "تسيير واقتصاد"
+  ],
+  "track": "mgt-eco",
+  "lessons": [
+   "ECO_MAN_U3_L3",
+   "ECO_MAN_U4_L4"
+  ],
+  "coef": {
+   "تسيير واقتصاد": 5
+  },
+  "pages": 3,
+  "sha256": "d1c7f18c8c501e7a918410fe05279b03139e359ccea40f685514fc4d12362df2",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-MGT-ECO-U4-SUM",
+  "slug": "mgt-eco-u4",
+  "title": "ملخص الوحدة 4: المناجمنت (علم التسيير)",
+  "subject": "الاقتصاد والمناجمنت",
+  "unit": "المناجمنت (علم التسيير)",
+  "unitNo": 4,
+  "streams": [
+   "تسيير واقتصاد"
+  ],
+  "track": "mgt-eco",
+  "lessons": [
+   "ECO_MAN_U5_L5",
+   "ECO_MAN_U6_L6",
+   "ECO_MAN_N4",
+   "ECO_MAN_N5"
+  ],
+  "coef": {
+   "تسيير واقتصاد": 5
+  },
+  "pages": 4,
+  "sha256": "1933902c5f28e1c8f6ee0b09868b35693e76a58fc7f0c683ca2bbd59e2faf5ad",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHI-LANG-U1-SUM",
+  "slug": "phi-lang-u1",
+  "title": "ملخص الوحدة 1: الإشكالية الأولى: السؤال بين المشكلة والإشكالية",
+  "subject": "الفلسفة",
+  "unit": "الإشكالية الأولى: السؤال بين المشكلة والإشكالية",
+  "unitNo": 1,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "phi-lang",
+  "lessons": [
+   "PHI_LNG_L01",
+   "PHI_LNG_L02"
+  ],
+  "coef": {
+   "لغات أجنبية": 2
+  },
+  "pages": 5,
+  "sha256": "8ae05fd286c8f1b9b4fd3c9a838bd46c7fe1f4400daf9999ae66810aa2ade228",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHI-LANG-U2-SUM",
+  "slug": "phi-lang-u2",
+  "title": "ملخص الوحدة 2: الإشكالية الثانية: في العلاقات بين الناس",
+  "subject": "الفلسفة",
+  "unit": "الإشكالية الثانية: في العلاقات بين الناس",
+  "unitNo": 2,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "phi-lang",
+  "lessons": [
+   "PHI_LNG_L13",
+   "PHI_LNG_L14",
+   "PHI_LNG_L03",
+   "PHI_LNG_L04",
+   "PHI_LNG_L15"
+  ],
+  "coef": {
+   "لغات أجنبية": 2
+  },
+  "pages": 10,
+  "sha256": "365fb60d2c3c616c6dabbd7d091b5f70cbf12eb069ce2ea954f8e1112ee0b437",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHI-LANG-U3-SUM",
+  "slug": "phi-lang-u3",
+  "title": "ملخص الوحدة 3: الإشكالية الثالثة: في فلسفة العلوم",
+  "subject": "الفلسفة",
+  "unit": "الإشكالية الثالثة: في فلسفة العلوم",
+  "unitNo": 3,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "phi-lang",
+  "lessons": [
+   "PHI_LNG_L05",
+   "PHI_LNG_L06",
+   "PHI_LNG_L07",
+   "PHI_LNG_L16",
+   "PHI_LNG_L08"
+  ],
+  "coef": {
+   "لغات أجنبية": 2
+  },
+  "pages": 11,
+  "sha256": "d745c2c288aadaf90cde6bbd99ad204b4a31be8e39f3a6b93c5bdec06cb6d396",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHI-LANG-U4-SUM",
+  "slug": "phi-lang-u4",
+  "title": "ملخص الوحدة 4: الإشكالية الرابعة: انطباق الفكر مع نفسه",
+  "subject": "الفلسفة",
+  "unit": "الإشكالية الرابعة: انطباق الفكر مع نفسه",
+  "unitNo": 4,
+  "streams": [
+   "لغات أجنبية"
+  ],
+  "track": "phi-lang",
+  "lessons": [
+   "PHI_LNG_L09",
+   "PHI_LNG_L10",
+   "PHI_LNG_L11",
+   "PHI_LNG_L12"
+  ],
+  "coef": {
+   "لغات أجنبية": 2
+  },
+  "pages": 9,
+  "sha256": "0248c87e80b6b3db01fab8865e4b54750f7576747bef1562fdb15dacfdd7d2d2",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHI-LIT-U1-SUM",
+  "slug": "phi-lit-u1",
+  "title": "ملخص الوحدة 1: الإشكالية الأولى: في إدراك العالم الخارجي",
+  "subject": "الفلسفة",
+  "unit": "الإشكالية الأولى: في إدراك العالم الخارجي",
+  "unitNo": 1,
+  "streams": [
+   "آداب وفلسفة"
+  ],
+  "track": "phi-lit",
+  "lessons": [
+   "LIT_PHI_U1_L1",
+   "LIT_PHI_U1_L2",
+   "LIT_PHI_U1_L3",
+   "LIT_PHI_U1_L4",
+   "LIT_PHI_U1_L5"
+  ],
+  "coef": {
+   "آداب وفلسفة": 6
+  },
+  "pages": 11,
+  "sha256": "c18694a0308ae62d31ba8a4b41970a9c942910e3dfd250360d6cec9af1afe193",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHI-LIT-U2-SUM",
+  "slug": "phi-lit-u2",
+  "title": "ملخص الوحدة 2: الإشكالية الثانية: في الأخلاق الموضوعية والأخلاق النسبية",
+  "subject": "الفلسفة",
+  "unit": "الإشكالية الثانية: في الأخلاق الموضوعية والأخلاق النسبية",
+  "unitNo": 2,
+  "streams": [
+   "آداب وفلسفة"
+  ],
+  "track": "phi-lit",
+  "lessons": [
+   "LIT_PHI_U2_L6",
+   "LIT_PHI_U2_L7",
+   "LIT_PHI_U2_L8",
+   "LIT_PHI_U2_L9"
+  ],
+  "coef": {
+   "آداب وفلسفة": 6
+  },
+  "pages": 9,
+  "sha256": "67470dc6e2c8344bcbcb484a74204eb05fbb6a0ec77be4ca50f809ff20758b1a",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHI-LIT-U3-SUM",
+  "slug": "phi-lit-u3",
+  "title": "ملخص الوحدة 3: الإشكالية الثالثة: في فلسفة العلوم",
+  "subject": "الفلسفة",
+  "unit": "الإشكالية الثالثة: في فلسفة العلوم",
+  "unitNo": 3,
+  "streams": [
+   "آداب وفلسفة"
+  ],
+  "track": "phi-lit",
+  "lessons": [
+   "LIT_PHI_U3_L10",
+   "LIT_PHI_U3_L11",
+   "LIT_PHI_U3_L12",
+   "LIT_PHI_U3_L13"
+  ],
+  "coef": {
+   "آداب وفلسفة": 6
+  },
+  "pages": 9,
+  "sha256": "783f7d7d6dc35d5e8bd936e6b5ba5e3f842ba058e89e1490251307f26ff98a19",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHI-LIT-U4-SUM",
+  "slug": "phi-lit-u4",
+  "title": "ملخص الوحدة 4: الإشكالية الرابعة: في الفن والتصوف بين النسبي والمطلق",
+  "subject": "الفلسفة",
+  "unit": "الإشكالية الرابعة: في الفن والتصوف بين النسبي والمطلق",
+  "unitNo": 4,
+  "streams": [
+   "آداب وفلسفة"
+  ],
+  "track": "phi-lit",
+  "lessons": [
+   "LIT_PHI_U4_L14"
+  ],
+  "coef": {
+   "آداب وفلسفة": 6
+  },
+  "pages": 4,
+  "sha256": "79d92ac27f8c90d6e696439a67eca642beb3bd9831e30b956d0ebe9837069dcb",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHI-SCI-U1-SUM",
+  "slug": "phi-sci-u1",
+  "title": "ملخص الوحدة 1: الإشكالية الأولى: السؤال بين المشكلة والإشكالية",
+  "subject": "الفلسفة",
+  "unit": "الإشكالية الأولى: السؤال بين المشكلة والإشكالية",
+  "unitNo": 1,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات"
+  ],
+  "track": "phi-sci",
+  "lessons": [
+   "PHI_SCI_L01",
+   "PHI_SCI_L02"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2
+  },
+  "pages": 5,
+  "sha256": "f63df0f3fdc51ca3e197990de6b51f7dec0830a084883de47044ab0414cfcbda",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHI-SCI-U2-SUM",
+  "slug": "phi-sci-u2",
+  "title": "ملخص الوحدة 2: الإشكالية الثانية: في فلسفة العلوم",
+  "subject": "الفلسفة",
+  "unit": "الإشكالية الثانية: في فلسفة العلوم",
+  "unitNo": 2,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات"
+  ],
+  "track": "phi-sci",
+  "lessons": [
+   "PHI_SCI_L03",
+   "PHI_SCI_L04",
+   "PHI_SCI_L05",
+   "PHI_SCI_L06",
+   "PHI_SCI_L07",
+   "PHI_SCI_L15",
+   "PHI_SCI_L16"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2
+  },
+  "pages": 14,
+  "sha256": "cca2a5529519b6ebe4e6e699cc439c6029c415fd8bdfc22f33f604103986ece8",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHI-SCI-U3-SUM",
+  "slug": "phi-sci-u3",
+  "title": "ملخص الوحدة 3: الإشكالية الثالثة: في العلاقات بين الناس",
+  "subject": "الفلسفة",
+  "unit": "الإشكالية الثالثة: في العلاقات بين الناس",
+  "unitNo": 3,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات"
+  ],
+  "track": "phi-sci",
+  "lessons": [
+   "PHI_SCI_L17",
+   "PHI_SCI_L08",
+   "PHI_SCI_L09"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2
+  },
+  "pages": 7,
+  "sha256": "d8127da0ccb5fb5e8b0d4df0bebe14e127b70264886a7ed2f6db35a5cd8afbe7",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHI-SCI-U4-SUM",
+  "slug": "phi-sci-u4",
+  "title": "ملخص الوحدة 4: الإشكالية الرابعة: انطباق الفكر مع نفسه",
+  "subject": "الفلسفة",
+  "unit": "الإشكالية الرابعة: انطباق الفكر مع نفسه",
+  "unitNo": 4,
+  "streams": [
+   "علوم تجريبية",
+   "رياضيات"
+  ],
+  "track": "phi-sci",
+  "lessons": [
+   "PHI_SCI_L10",
+   "PHI_SCI_L11",
+   "PHI_SCI_L12",
+   "PHI_SCI_L13",
+   "PHI_SCI_L14"
+  ],
+  "coef": {
+   "علوم تجريبية": 2,
+   "رياضيات": 2
+  },
+  "pages": 10,
+  "sha256": "51178e10ab7da8f0d4fa29012e0b856b8f1a3672f79fc76e5561682af228d21b",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHI-TECH-ECO-U1-SUM",
+  "slug": "phi-tech-eco-u1",
+  "title": "ملخص الوحدة 1: الإشكالية الأولى: في المشكلة والإشكالية",
+  "subject": "الفلسفة",
+  "unit": "الإشكالية الأولى: في المشكلة والإشكالية",
+  "unitNo": 1,
+  "streams": [
+   "تقني رياضي",
+   "تسيير واقتصاد"
+  ],
+  "track": "phi-tech-eco",
+  "lessons": [
+   "PHI_TE_L01",
+   "PHI_TE_L02"
+  ],
+  "coef": {
+   "تقني رياضي": 2,
+   "تسيير واقتصاد": 2
+  },
+  "pages": 5,
+  "sha256": "5fd4cb1acfcec2ebe2889eadf2beb4c9978a0a6393b98354616d17ba52c35b02",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHI-TECH-ECO-U2-SUM",
+  "slug": "phi-tech-eco-u2",
+  "title": "ملخص الوحدة 2: الإشكالية الثانية: في فلسفة العلوم",
+  "subject": "الفلسفة",
+  "unit": "الإشكالية الثانية: في فلسفة العلوم",
+  "unitNo": 2,
+  "streams": [
+   "تقني رياضي",
+   "تسيير واقتصاد"
+  ],
+  "track": "phi-tech-eco",
+  "lessons": [
+   "PHI_TE_L03",
+   "PHI_TE_L04",
+   "PHI_TE_L05",
+   "PHI_TE_L06",
+   "PHI_TE_L11",
+   "PHI_TE_L07"
+  ],
+  "coef": {
+   "تقني رياضي": 2,
+   "تسيير واقتصاد": 2
+  },
+  "pages": 14,
+  "sha256": "012b71dc2864312da72441f79d6a475673de9292a4286e601824bfca4a4adc94",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHI-TECH-ECO-U3-SUM",
+  "slug": "phi-tech-eco-u3",
+  "title": "ملخص الوحدة 3: الإشكالية الثالثة: في المذاهب الفلسفية",
+  "subject": "الفلسفة",
+  "unit": "الإشكالية الثالثة: في المذاهب الفلسفية",
+  "unitNo": 3,
+  "streams": [
+   "تقني رياضي",
+   "تسيير واقتصاد"
+  ],
+  "track": "phi-tech-eco",
+  "lessons": [
+   "PHI_TE_L08",
+   "PHI_TE_L10"
+  ],
+  "coef": {
+   "تقني رياضي": 2,
+   "تسيير واقتصاد": 2
+  },
+  "pages": 6,
+  "sha256": "0ab8304caf274240898e63c9f3fbb6298dc9ab20b574c157a90c60116671b979",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHY-MATH-U1-SUM",
+  "slug": "phy-math-u1",
+  "title": "ملخص الوحدة 1: المتابعة الزمنية لتحول كيميائي في وسط مائي",
+  "subject": "العلوم الفيزيائية",
+  "unit": "المتابعة الزمنية لتحول كيميائي في وسط مائي",
+  "unitNo": 1,
+  "streams": [
+   "رياضيات",
+   "تقني رياضي"
+  ],
+  "track": "phy-math",
+  "lessons": [
+   "PHY_MT_L01",
+   "PHY_MT_L02",
+   "PHY_MT_L03"
+  ],
+  "coef": {
+   "رياضيات": 6,
+   "تقني رياضي": 6
+  },
+  "pages": 3,
+  "sha256": "3a456cb966fc5ebb816a787dca738e0581a5c3f45559eee4ca0eb94163ed1bb5",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHY-MATH-U2-SUM",
+  "slug": "phy-math-u2",
+  "title": "ملخص الوحدة 2: دراسة تحولات نووية",
+  "subject": "العلوم الفيزيائية",
+  "unit": "دراسة تحولات نووية",
+  "unitNo": 2,
+  "streams": [
+   "رياضيات",
+   "تقني رياضي"
+  ],
+  "track": "phy-math",
+  "lessons": [
+   "PHY_MT_L04",
+   "PHY_MT_L05",
+   "PHY_MT_L06"
+  ],
+  "coef": {
+   "رياضيات": 6,
+   "تقني رياضي": 6
+  },
+  "pages": 8,
+  "sha256": "8153bc4bbd19148673d537eafa8f88e98cbe5ab15ac341bf686fb49c6421f500",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHY-MATH-U3-SUM",
+  "slug": "phy-math-u3",
+  "title": "ملخص الوحدة 3: دراسة ظواهر كهربائية",
+  "subject": "العلوم الفيزيائية",
+  "unit": "دراسة ظواهر كهربائية",
+  "unitNo": 3,
+  "streams": [
+   "رياضيات",
+   "تقني رياضي"
+  ],
+  "track": "phy-math",
+  "lessons": [
+   "PHY_MT_L07",
+   "PHY_MT_L08"
+  ],
+  "coef": {
+   "رياضيات": 6,
+   "تقني رياضي": 6
+  },
+  "pages": 3,
+  "sha256": "f90cca0f8ef865d7eaed02f03072f6cfa9690678377e8e4e74b90429dbfa13e9",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHY-MATH-U4-SUM",
+  "slug": "phy-math-u4",
+  "title": "ملخص الوحدة 4: تطور جملة كيميائية نحو حالة التوازن",
+  "subject": "العلوم الفيزيائية",
+  "unit": "تطور جملة كيميائية نحو حالة التوازن",
+  "unitNo": 4,
+  "streams": [
+   "رياضيات",
+   "تقني رياضي"
+  ],
+  "track": "phy-math",
+  "lessons": [
+   "PHY_MT_L09",
+   "PHY_MT_L10",
+   "PHY_MT_L11"
+  ],
+  "coef": {
+   "رياضيات": 6,
+   "تقني رياضي": 6
+  },
+  "pages": 4,
+  "sha256": "eb3b4da2a5c3ba9fb25335818ff872f71ad96fc23d7658027c705231d419e669",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHY-MATH-U5-SUM",
+  "slug": "phy-math-u5",
+  "title": "ملخص الوحدة 5: تطور جملة ميكانيكية",
+  "subject": "العلوم الفيزيائية",
+  "unit": "تطور جملة ميكانيكية",
+  "unitNo": 5,
+  "streams": [
+   "رياضيات",
+   "تقني رياضي"
+  ],
+  "track": "phy-math",
+  "lessons": [
+   "PHY_MT_L20",
+   "PHY_MT_L12",
+   "PHY_MT_L13",
+   "PHY_MT_L21",
+   "PHY_MT_L14",
+   "PHY_MT_L15",
+   "PHY_MT_L22"
+  ],
+  "coef": {
+   "رياضيات": 6,
+   "تقني رياضي": 6
+  },
+  "pages": 5,
+  "sha256": "2c232b5379d25c60daa7ac1b6a1bc9460932257e829feec39cf2a9b570cc20fe",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHY-MATH-U6-SUM",
+  "slug": "phy-math-u6",
+  "title": "ملخص الوحدة 6: مراقبة تطور جملة كيميائية",
+  "subject": "العلوم الفيزيائية",
+  "unit": "مراقبة تطور جملة كيميائية",
+  "unitNo": 6,
+  "streams": [
+   "رياضيات",
+   "تقني رياضي"
+  ],
+  "track": "phy-math",
+  "lessons": [
+   "PHY_MT_L23",
+   "PHY_MT_L24",
+   "PHY_MT_L16"
+  ],
+  "coef": {
+   "رياضيات": 6,
+   "تقني رياضي": 6
+  },
+  "pages": 3,
+  "sha256": "d0e5fb7354751175eed306db736ed2c65919ca5c82235dbc1653b6546c794fc4",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHY-MATH-U7-SUM",
+  "slug": "phy-math-u7",
+  "title": "ملخص الوحدة 7: التطورات المهتزة",
+  "subject": "العلوم الفيزيائية",
+  "unit": "التطورات المهتزة",
+  "unitNo": 7,
+  "streams": [
+   "رياضيات",
+   "تقني رياضي"
+  ],
+  "track": "phy-math",
+  "lessons": [
+   "MATH_PHY_U7_L19",
+   "MATH_PHY_U7_L20",
+   "PHY_MT_L25",
+   "PHY_MT_L26"
+  ],
+  "coef": {
+   "رياضيات": 6,
+   "تقني رياضي": 6
+  },
+  "pages": 3,
+  "sha256": "55acd0e153eeee217b234b122b6943f4a88e97c1332d2078e4be215e66adad63",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHY-MATH-U8-SUM",
+  "slug": "phy-math-u8",
+  "title": "ملخص الوحدة 8: مفهوم الموجة",
+  "subject": "العلوم الفيزيائية",
+  "unit": "مفهوم الموجة",
+  "unitNo": 8,
+  "streams": [
+   "رياضيات",
+   "تقني رياضي"
+  ],
+  "track": "phy-math",
+  "lessons": [
+   "PHY_MT_L19",
+   "PHY_MT_L27"
+  ],
+  "coef": {
+   "رياضيات": 6,
+   "تقني رياضي": 6
+  },
+  "pages": 3,
+  "sha256": "14590e782284be256eb58f35df79c0227204fbb63860ad177671edb79a43221c",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHY-SCI-U1-SUM",
+  "slug": "phy-sci-u1",
+  "title": "ملخص الوحدة 1: المتابعة الزمنية لتحول كيميائي",
+  "subject": "العلوم الفيزيائية",
+  "unit": "المتابعة الزمنية لتحول كيميائي",
+  "unitNo": 1,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "phy-sci",
+  "lessons": [
+   "SCI_PHY_U1_L1",
+   "SCI_PHY_U1_L2",
+   "SCI_PHY_U1_L3"
+  ],
+  "coef": {
+   "علوم تجريبية": 5
+  },
+  "pages": 3,
+  "sha256": "312667ecfba437255839b1990e9304ce1b608c93856f32651c8f7670b4155666",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHY-SCI-U2-SUM",
+  "slug": "phy-sci-u2",
+  "title": "ملخص الوحدة 2: التحولات النووية",
+  "subject": "العلوم الفيزيائية",
+  "unit": "التحولات النووية",
+  "unitNo": 2,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "phy-sci",
+  "lessons": [
+   "SCI_PHY_U2_L4",
+   "SCI_PHY_U2_L5",
+   "SCI_PHY_U2_L6"
+  ],
+  "coef": {
+   "علوم تجريبية": 5
+  },
+  "pages": 8,
+  "sha256": "7f6d6a80786e8f6b46d7e8619379853569fd965f6e9f77a8712007ab9bca3e53",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHY-SCI-U3-SUM",
+  "slug": "phy-sci-u3",
+  "title": "ملخص الوحدة 3: دراسة ظواهر كهربائية",
+  "subject": "العلوم الفيزيائية",
+  "unit": "دراسة ظواهر كهربائية",
+  "unitNo": 3,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "phy-sci",
+  "lessons": [
+   "SCI_PHY_U3_L7",
+   "SCI_PHY_U3_L8"
+  ],
+  "coef": {
+   "علوم تجريبية": 5
+  },
+  "pages": 3,
+  "sha256": "6bd12bf7c500155a80a1adeaf4fd51a370e0730f07d6501c2230061a3b09e4d0",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHY-SCI-U4-SUM",
+  "slug": "phy-sci-u4",
+  "title": "ملخص الوحدة 4: تطور جملة كيميائية نحو حالة التوازن",
+  "subject": "العلوم الفيزيائية",
+  "unit": "تطور جملة كيميائية نحو حالة التوازن",
+  "unitNo": 4,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "phy-sci",
+  "lessons": [
+   "SCI_PHY_U4_L9",
+   "SCI_PHY_U4_L10",
+   "SCI_PHY_U4_L11"
+  ],
+  "coef": {
+   "علوم تجريبية": 5
+  },
+  "pages": 4,
+  "sha256": "1894d57f568d4247b7f109494ee4b7cf622533cda0beb76a4c1132de0802793d",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHY-SCI-U5-SUM",
+  "slug": "phy-sci-u5",
+  "title": "ملخص الوحدة 5: تطور جملة ميكانيكية",
+  "subject": "العلوم الفيزيائية",
+  "unit": "تطور جملة ميكانيكية",
+  "unitNo": 5,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "phy-sci",
+  "lessons": [
+   "SCI_PHY_U5_L12",
+   "SCI_PHY_U5_L13",
+   "SCI_PHY_U5_L14",
+   "SCI_PHY_U5_L15",
+   "SCI_PHY_U5_L16",
+   "SCI_PHY_U5_L17",
+   "SCI_PHY_U5_L21"
+  ],
+  "coef": {
+   "علوم تجريبية": 5
+  },
+  "pages": 5,
+  "sha256": "758b29a0bb0ac7fc84a91cde2b893b55f9e5292323f68e553bae89df49ef6f54",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHY-SCI-U6-SUM",
+  "slug": "phy-sci-u6",
+  "title": "ملخص الوحدة 6: مراقبة تطور جملة كيميائية",
+  "subject": "العلوم الفيزيائية",
+  "unit": "مراقبة تطور جملة كيميائية",
+  "unitNo": 6,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "phy-sci",
+  "lessons": [
+   "SCI_PHY_U6_L22",
+   "SCI_PHY_U6_L18"
+  ],
+  "coef": {
+   "علوم تجريبية": 5
+  },
+  "pages": 3,
+  "sha256": "0ad95e549fab7c54932b187dd9ded4ab51f9fc728fc870e65ada5d82eb0415a2",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHY-SCI-U7-SUM",
+  "slug": "phy-sci-u7",
+  "title": "ملخص الوحدة 7: التطورات المهتزة",
+  "subject": "العلوم الفيزيائية",
+  "unit": "التطورات المهتزة",
+  "unitNo": 7,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "phy-sci",
+  "lessons": [
+   "SCI_PHY_U7_L23",
+   "SCI_PHY_U7_L24"
+  ],
+  "coef": {
+   "علوم تجريبية": 5
+  },
+  "pages": 3,
+  "sha256": "b004bee5c9fd4d33597916034099b65f8844084ba0c6f4de2fd2a79f3b526a81",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-PHY-SCI-U8-SUM",
+  "slug": "phy-sci-u8",
+  "title": "ملخص الوحدة 8: مفهوم الموجة",
+  "subject": "العلوم الفيزيائية",
+  "unit": "مفهوم الموجة",
+  "unitNo": 8,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "phy-sci",
+  "lessons": [
+   "SCI_PHY_U8_L25",
+   "SCI_PHY_U8_L26"
+  ],
+  "coef": {
+   "علوم تجريبية": 5
+  },
+  "pages": 3,
+  "sha256": "4da335d8d24aa554d78d448be28948a3fa1fe64a8717ebb5005b8df3f8178012",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-SVT-MATH-U1-SUM",
+  "slug": "svt-math-u1",
+  "title": "ملخص الوحدة 1: المجال الأول: التخصّص الوظيفي للبروتينات",
+  "subject": "علوم الطبيعة والحياة",
+  "unit": "المجال الأول: التخصّص الوظيفي للبروتينات",
+  "unitNo": 1,
+  "streams": [
+   "رياضيات"
+  ],
+  "track": "svt-math",
+  "lessons": [
+   "SVT_MATH_L01",
+   "SVT_MATH_L02",
+   "SVT_MATH_L03",
+   "SVT_MATH_L04",
+   "SVT_MATH_L05"
+  ],
+  "coef": {
+   "رياضيات": 2
+  },
+  "pages": 4,
+  "sha256": "b2823c49b743821087b70d3d6865ad79128f626902ea0b05067bac964826bf3c",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-SVT-MATH-U2-SUM",
+  "slug": "svt-math-u2",
+  "title": "ملخص الوحدة 2: المجال الأول: دور البروتينات في الدفاع عن الذات",
+  "subject": "علوم الطبيعة والحياة",
+  "unit": "المجال الأول: دور البروتينات في الدفاع عن الذات",
+  "unitNo": 2,
+  "streams": [
+   "رياضيات"
+  ],
+  "track": "svt-math",
+  "lessons": [
+   "SVT_MATH_L07",
+   "SVT_MATH_L08",
+   "SVT_MATH_L09",
+   "SVT_MATH_L10",
+   "SVT_MATH_L11",
+   "SVT_MATH_L12"
+  ],
+  "coef": {
+   "رياضيات": 2
+  },
+  "pages": 5,
+  "sha256": "42a281d44d7ce31c4ec49e7acc839e2855dd39d8d348e92138ca017f8a9d2268",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-SVT-MATH-U3-SUM",
+  "slug": "svt-math-u3",
+  "title": "ملخص الوحدة 3: المجال الثاني: الإنسان وتسيير الكوكب",
+  "subject": "علوم الطبيعة والحياة",
+  "unit": "المجال الثاني: الإنسان وتسيير الكوكب",
+  "unitNo": 3,
+  "streams": [
+   "رياضيات"
+  ],
+  "track": "svt-math",
+  "lessons": [
+   "SVT_MATH_L13",
+   "SVT_MATH_L14",
+   "SVT_MATH_L15"
+  ],
+  "coef": {
+   "رياضيات": 2
+  },
+  "pages": 3,
+  "sha256": "a9f519d9caa0bfe615dc920f64f0de135b169c8ee50ef6c1dae0b402a0a3f397",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-SVT-SCI-U1-SUM",
+  "slug": "svt-sci-u1",
+  "title": "ملخص الوحدة 1: آليات تركيب البروتين",
+  "subject": "علوم الطبيعة والحياة",
+  "unit": "آليات تركيب البروتين",
+  "unitNo": 1,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "svt-sci",
+  "lessons": [
+   "SCI_NAT_U1_L1",
+   "SCI_NAT_U1_L2",
+   "SCI_NAT_U1_L3"
+  ],
+  "coef": {
+   "علوم تجريبية": 6
+  },
+  "pages": 9,
+  "sha256": "d6298fa82161b18a288bb1eac3890f7da42711afb1195a9acff12c45e589fa20",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-SVT-SCI-U2-SUM",
+  "slug": "svt-sci-u2",
+  "title": "ملخص الوحدة 2: العلاقة بين بنية ووظيفة البروتين",
+  "subject": "علوم الطبيعة والحياة",
+  "unit": "العلاقة بين بنية ووظيفة البروتين",
+  "unitNo": 2,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "svt-sci",
+  "lessons": [
+   "SCI_NAT_U2_L4",
+   "SCI_NAT_U2_L5"
+  ],
+  "coef": {
+   "علوم تجريبية": 6
+  },
+  "pages": 3,
+  "sha256": "e65c0220963cb0c7fa27f8982cc06edfcdbb7564a4422ce84844ac0c664dc6d5",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-SVT-SCI-U3-SUM",
+  "slug": "svt-sci-u3",
+  "title": "ملخص الوحدة 3: دور البروتينات في التحفيز الأنزيمي",
+  "subject": "علوم الطبيعة والحياة",
+  "unit": "دور البروتينات في التحفيز الأنزيمي",
+  "unitNo": 3,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "svt-sci",
+  "lessons": [
+   "SCI_NAT_U3_L6",
+   "SCI_NAT_U3_L7"
+  ],
+  "coef": {
+   "علوم تجريبية": 6
+  },
+  "pages": 3,
+  "sha256": "b63702c20bd26ebaedad973b10a0cd2cb8c72429f9a68ae535a434c0b004aee0",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-SVT-SCI-U4-SUM",
+  "slug": "svt-sci-u4",
+  "title": "ملخص الوحدة 4: دور البروتينات في الدفاع عن الذات",
+  "subject": "علوم الطبيعة والحياة",
+  "unit": "دور البروتينات في الدفاع عن الذات",
+  "unitNo": 4,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "svt-sci",
+  "lessons": [
+   "SCI_NAT_U4_L8",
+   "SCI_NAT_U4_L9",
+   "SCI_NAT_U4_L10",
+   "SCI_NAT_U4_L11"
+  ],
+  "coef": {
+   "علوم تجريبية": 6
+  },
+  "pages": 4,
+  "sha256": "071f322151c87a2d5b9ae9cff53975c17cbd86feb599e8779c449df154b91293",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-SVT-SCI-U5-SUM",
+  "slug": "svt-sci-u5",
+  "title": "ملخص الوحدة 5: دور البروتينات في الاتصال العصبي",
+  "subject": "علوم الطبيعة والحياة",
+  "unit": "دور البروتينات في الاتصال العصبي",
+  "unitNo": 5,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "svt-sci",
+  "lessons": [
+   "SCI_NAT_U5_L12",
+   "SCI_NAT_U5_L13",
+   "SCI_NAT_U5_L14",
+   "SCI_NAT_U5_L15"
+  ],
+  "coef": {
+   "علوم تجريبية": 6
+  },
+  "pages": 3,
+  "sha256": "d30501bd3042cfb04923e1a416f36eca479b0d745e7814f08df47c18dd017927",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-SVT-SCI-U6-SUM",
+  "slug": "svt-sci-u6",
+  "title": "ملخص الوحدة 6: آليات تحويل الطاقة الضوئية إلى طاقة كيميائية كامنة",
+  "subject": "علوم الطبيعة والحياة",
+  "unit": "آليات تحويل الطاقة الضوئية إلى طاقة كيميائية كامنة",
+  "unitNo": 6,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "svt-sci",
+  "lessons": [
+   "SCI_NAT_U6_L16",
+   "SCI_NAT_U6_L17",
+   "SCI_NAT_U6_L18"
+  ],
+  "coef": {
+   "علوم تجريبية": 6
+  },
+  "pages": 3,
+  "sha256": "e6d107fd1076578d06cbe1442b67610e0916e40d4ea3783f6f4275cad027ab18",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-SVT-SCI-U7-SUM",
+  "slug": "svt-sci-u7",
+  "title": "ملخص الوحدة 7: آليات تحويل الطاقة الكيميائية الكامنة إلى ATP",
+  "subject": "علوم الطبيعة والحياة",
+  "unit": "آليات تحويل الطاقة الكيميائية الكامنة إلى ATP",
+  "unitNo": 7,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "svt-sci",
+  "lessons": [
+   "SCI_NAT_U7_L19",
+   "SCI_NAT_U7_L20",
+   "SCI_NAT_U7_L21"
+  ],
+  "coef": {
+   "علوم تجريبية": 6
+  },
+  "pages": 3,
+  "sha256": "c2f060056f557744a0fd06340f29f21929bbe240ff3da066b1032771c51dc2a1",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-SVT-SCI-U8-SUM",
+  "slug": "svt-sci-u8",
+  "title": "ملخص الوحدة 8: التكتونية العامة",
+  "subject": "علوم الطبيعة والحياة",
+  "unit": "التكتونية العامة",
+  "unitNo": 8,
+  "streams": [
+   "علوم تجريبية"
+  ],
+  "track": "svt-sci",
+  "lessons": [
+   "SCI_NAT_U8_L22",
+   "SCI_NAT_U8_L23",
+   "SCI_NAT_U8_L24",
+   "SCI_NAT_U8_L25",
+   "SCI_NAT_U8_L26"
+  ],
+  "coef": {
+   "علوم تجريبية": 6
+  },
+  "pages": 4,
+  "sha256": "aa37d17ae3c8cbe5cd304dc073de570098961477fae75dab9d5a5fe1056694b9",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-CIVIL-U1-SUM",
+  "slug": "tech-civil-u1",
+  "title": "ملخص الوحدة 1: مجال البناء",
+  "subject": "التكنولوجيا — هندسة مدنية",
+  "unit": "مجال البناء",
+  "unitNo": 1,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-civil",
+  "lessons": [
+   "TECH_CIVIL_L03",
+   "TECH_CIVIL_L04",
+   "TECH_CIVIL_L05",
+   "TECH_CIVIL_L06",
+   "TECH_CIVIL_N3"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 4,
+  "sha256": "3061b21b4110346b952a7179aaade9d24acffeb6f49a13c4d2194ca8cdfa874d",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-CIVIL-U2-SUM",
+  "slug": "tech-civil-u2",
+  "title": "ملخص الوحدة 2: مجال الميكانيك — السكون",
+  "subject": "التكنولوجيا — هندسة مدنية",
+  "unit": "مجال الميكانيك — السكون",
+  "unitNo": 2,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-civil",
+  "lessons": [
+   "TECH_CIVIL_L07",
+   "TECH_CIVIL_L08"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 3,
+  "sha256": "f3ef7a2d4980951d9e9cf6e6bf3c055a17a467d0e246b93ec99a104c3aeb7b35",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-CIVIL-U3-SUM",
+  "slug": "tech-civil-u3",
+  "title": "ملخص الوحدة 3: مقاومة المواد",
+  "subject": "التكنولوجيا — هندسة مدنية",
+  "unit": "مقاومة المواد",
+  "unitNo": 3,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-civil",
+  "lessons": [
+   "TECH_CIVIL_L09",
+   "TECH_CIVIL_L10",
+   "TECH_CIVIL_N1",
+   "TECH_CIVIL_L11",
+   "TECH_CIVIL_L12"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 3,
+  "sha256": "d3c408a5b883fa1af04771805c305dbe55c14f63822e61b9c81298dee5ee0659",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-CIVIL-U4-SUM",
+  "slug": "tech-civil-u4",
+  "title": "ملخص الوحدة 4: الخرسانة المسلّحة",
+  "subject": "التكنولوجيا — هندسة مدنية",
+  "unit": "الخرسانة المسلّحة",
+  "unitNo": 4,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-civil",
+  "lessons": [
+   "TECH_CIVIL_L13",
+   "TECH_CIVIL_N2"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 3,
+  "sha256": "a0356b244539d8605952ac1abb7043b5202a51bd760813a523f607299fb42a4a",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-CIVIL-U5-SUM",
+  "slug": "tech-civil-u5",
+  "title": "ملخص الوحدة 5: الطبوغرافيا",
+  "subject": "التكنولوجيا — هندسة مدنية",
+  "unit": "الطبوغرافيا",
+  "unitNo": 5,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-civil",
+  "lessons": [
+   "TECH_CIVIL_L14",
+   "TECH_CIVIL_L15"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 2,
+  "sha256": "0a32d16d185b786de7c265539cdb2e850b351d965555585bb71aa7d7946bfc61",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-ELEC-U1-SUM",
+  "slug": "tech-elec-u1",
+  "title": "ملخص الوحدة 1: وظيفة المعالجة — المنطق التعاقبي",
+  "subject": "التكنولوجيا — هندسة كهربائية",
+  "unit": "وظيفة المعالجة — المنطق التعاقبي",
+  "unitNo": 1,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-elec",
+  "lessons": [
+   "TECH_ELEC_L07",
+   "TECH_ELEC_L08",
+   "TECH_ELEC_L09",
+   "TECH_ELEC_L10"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 3,
+  "sha256": "b9e1e43658b203785ad57b6424b1b1e5b4d2c57cd3466892ae5b3418846ba5ca",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-ELEC-U2-SUM",
+  "slug": "tech-elec-u2",
+  "title": "ملخص الوحدة 2: وظيفة التحكّم",
+  "subject": "التكنولوجيا — هندسة كهربائية",
+  "unit": "وظيفة التحكّم",
+  "unitNo": 2,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-elec",
+  "lessons": [
+   "TECH_ELEC_N1",
+   "TECH_ELEC_N2",
+   "TECH_ELEC_L12",
+   "TECH_ELEC_N3"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 4,
+  "sha256": "36c29152a9522d2d584a53f8080bd63713c266e8d6e540c628e293aa3e03734d",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-ELEC-U3-SUM",
+  "slug": "tech-elec-u3",
+  "title": "ملخص الوحدة 3: وظيفة التحكّم المبرمج",
+  "subject": "التكنولوجيا — هندسة كهربائية",
+  "unit": "وظيفة التحكّم المبرمج",
+  "unitNo": 3,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-elec",
+  "lessons": [
+   "TECH_ELEC_L11"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 3,
+  "sha256": "3abd7430cd6064a1e29b30263ba01cb5d60ccb278de7391a91c74a799a154af3",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-ELEC-U4-SUM",
+  "slug": "tech-elec-u4",
+  "title": "ملخص الوحدة 4: وظيفة التغذية",
+  "subject": "التكنولوجيا — هندسة كهربائية",
+  "unit": "وظيفة التغذية",
+  "unitNo": 4,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-elec",
+  "lessons": [
+   "TECH_ELEC_L02",
+   "TECH_ELEC_L04",
+   "TECH_ELEC_L01",
+   "TECH_ELEC_L03"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 6,
+  "sha256": "6e5f0135e210047fec8480e686768044b005ee6cbc53d76288ea3f34ffeb2f6d",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-ELEC-U5-SUM",
+  "slug": "tech-elec-u5",
+  "title": "ملخص الوحدة 5: وظيفة الاستطاعة",
+  "subject": "التكنولوجيا — هندسة كهربائية",
+  "unit": "وظيفة الاستطاعة",
+  "unitNo": 5,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-elec",
+  "lessons": [
+   "TECH_ELEC_L05",
+   "TECH_ELEC_N4",
+   "TECH_ELEC_L06"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 3,
+  "sha256": "21e0b741b60ec765aec56e7c60ac2b5acdc3320171a9733abc8ec3d607d78d2b",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-ELEC-U6-SUM",
+  "slug": "tech-elec-u6",
+  "title": "ملخص الوحدة 6: وظيفة اكتساب المعلومات",
+  "subject": "التكنولوجيا — هندسة كهربائية",
+  "unit": "وظيفة اكتساب المعلومات",
+  "unitNo": 6,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-elec",
+  "lessons": [
+   "TECH_ELEC_N5"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 2,
+  "sha256": "0dde363ed8d0b2f294472f8f2e5eb6361797f5e8aa9388f2c563a174cbeca4f0",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-MECA-U1-SUM",
+  "slug": "tech-meca-u1",
+  "title": "ملخص الوحدة 1: مجال الإنشاء — التحليل والترميز",
+  "subject": "التكنولوجيا — هندسة ميكانيكية",
+  "unit": "مجال الإنشاء — التحليل والترميز",
+  "unitNo": 1,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-meca",
+  "lessons": [
+   "TECH_MECA_L01",
+   "TECH_MECA_L02",
+   "TECH_MECA_L03",
+   "TECH_MECA_L04"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 3,
+  "sha256": "404f886c96e231bd37101c8fe27d7a0f15d3d1950c7130373ce093f3524f0760",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-MECA-U2-SUM",
+  "slug": "tech-meca-u2",
+  "title": "ملخص الوحدة 2: نقل الحركة",
+  "subject": "التكنولوجيا — هندسة ميكانيكية",
+  "unit": "نقل الحركة",
+  "unitNo": 2,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-meca",
+  "lessons": [
+   "TECH_MECA_L05",
+   "TECH_MECA_L06",
+   "TECH_MECA_N1",
+   "TECH_MECA_L07"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 3,
+  "sha256": "d23c8810b82ff32f16cae9169282107e2af63c5a2b49fb94a607f3052612e23c",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-MECA-U3-SUM",
+  "slug": "tech-meca-u3",
+  "title": "ملخص الوحدة 3: الطاقة الهوائية والزيتية",
+  "subject": "التكنولوجيا — هندسة ميكانيكية",
+  "unit": "الطاقة الهوائية والزيتية",
+  "unitNo": 3,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-meca",
+  "lessons": [
+   "TECH_MECA_L08",
+   "TECH_MECA_L09"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 2,
+  "sha256": "396af6d671e1cb653fc6034d85ac65b315d14f6bd94b3b62e0e02838ec0968fe",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-MECA-U4-SUM",
+  "slug": "tech-meca-u4",
+  "title": "ملخص الوحدة 4: التحكّم الآلي",
+  "subject": "التكنولوجيا — هندسة ميكانيكية",
+  "unit": "التحكّم الآلي",
+  "unitNo": 4,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-meca",
+  "lessons": [
+   "TECH_MECA_N2",
+   "TECH_MECA_L10"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 3,
+  "sha256": "e65f467ec4768cd804b11319de7282a0e41a3529e1f1de38f540996c3c99fa5e",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-MECA-U5-SUM",
+  "slug": "tech-meca-u5",
+  "title": "ملخص الوحدة 5: تحضير الإنتاج",
+  "subject": "التكنولوجيا — هندسة ميكانيكية",
+  "unit": "تحضير الإنتاج",
+  "unitNo": 5,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-meca",
+  "lessons": [
+   "TECH_MECA_N4",
+   "TECH_MECA_N5"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 3,
+  "sha256": "1a7fa6d2942120d69aba835ab46d028f1cc70f5ff112f33864612f468502cebf",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-MECA-U6-SUM",
+  "slug": "tech-meca-u6",
+  "title": "ملخص الوحدة 6: مقاومة المواد",
+  "subject": "التكنولوجيا — هندسة ميكانيكية",
+  "unit": "مقاومة المواد",
+  "unitNo": 6,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-meca",
+  "lessons": [
+   "TECH_MECA_L11",
+   "TECH_MECA_L12",
+   "TECH_MECA_N3"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 5,
+  "sha256": "c9fb06d4f02d186205f274c10617c39f623ddadefadc3f2e2d9913408eb2ffa5",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-MECA-U7-SUM",
+  "slug": "tech-meca-u7",
+  "title": "ملخص الوحدة 7: التحكّم الرقمي",
+  "subject": "التكنولوجيا — هندسة ميكانيكية",
+  "unit": "التحكّم الرقمي",
+  "unitNo": 7,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-meca",
+  "lessons": [
+   "TECH_MECA_N6"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 3,
+  "sha256": "4b49542c8b43937a5904295379dddf32cbd48bbcb61e37af976b99976bc9a758",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-MECA-U8-SUM",
+  "slug": "tech-meca-u8",
+  "title": "ملخص الوحدة 8: مجال الإنتاج",
+  "subject": "التكنولوجيا — هندسة ميكانيكية",
+  "unit": "مجال الإنتاج",
+  "unitNo": 8,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-meca",
+  "lessons": [
+   "TECH_MECA_L16"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 2,
+  "sha256": "ed465b8969e43df2e58687eda22e769308e7368e3c184f72330c566982de7697",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-PROC-U1-SUM",
+  "slug": "tech-proc-u1",
+  "title": "ملخص الوحدة 1: الكيمياء العضوية — الفحوم الهيدروجينية",
+  "subject": "التكنولوجيا — هندسة الطرائق",
+  "unit": "الكيمياء العضوية — الفحوم الهيدروجينية",
+  "unitNo": 1,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-proc",
+  "lessons": [
+   "TECH_PROC_L01",
+   "TECH_PROC_N1",
+   "TECH_PROC_L02"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 3,
+  "sha256": "54dd29f28acdbee1610fa87ceea13a6c0c4c9674c5603f4c4f9e77add0edae95",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-PROC-U2-SUM",
+  "slug": "tech-proc-u2",
+  "title": "ملخص الوحدة 2: الوظائف الأكسجينية",
+  "subject": "التكنولوجيا — هندسة الطرائق",
+  "unit": "الوظائف الأكسجينية",
+  "unitNo": 2,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-proc",
+  "lessons": [
+   "TECH_PROC_L03"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 2,
+  "sha256": "12f04cb3ded1560d6e27bb5da64a87a079f32d8c00990354e1beac9107cb05ea",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-PROC-U3-SUM",
+  "slug": "tech-proc-u3",
+  "title": "ملخص الوحدة 3: الديناميكا الحرارية",
+  "subject": "التكنولوجيا — هندسة الطرائق",
+  "unit": "الديناميكا الحرارية",
+  "unitNo": 3,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-proc",
+  "lessons": [
+   "TECH_PROC_L10",
+   "TECH_PROC_L11"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 2,
+  "sha256": "d3419d3e9cf8c30ab95f08be297e3b5cc5f28725d7129e832ded2df65025b86e",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-PROC-U4-SUM",
+  "slug": "tech-proc-u4",
+  "title": "ملخص الوحدة 4: الأمينات",
+  "subject": "التكنولوجيا — هندسة الطرائق",
+  "unit": "الأمينات",
+  "unitNo": 4,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-proc",
+  "lessons": [
+   "TECH_PROC_L04"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 2,
+  "sha256": "b22df5fdffcdf96dc96abcb1c8c3da86ab7a6209084f276a3f612396fc5ca66b",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-PROC-U5-SUM",
+  "slug": "tech-proc-u5",
+  "title": "ملخص الوحدة 5: الجزيئات الحيوية",
+  "subject": "التكنولوجيا — هندسة الطرائق",
+  "unit": "الجزيئات الحيوية",
+  "unitNo": 5,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-proc",
+  "lessons": [
+   "TECH_PROC_L05",
+   "TECH_PROC_L06",
+   "TECH_PROC_L07",
+   "TECH_PROC_L08"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 3,
+  "sha256": "3caa85913328a2ee84118a46c5fe7d01e9b0fa12bd2092959ea5b9cb1b06c284",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-PROC-U6-SUM",
+  "slug": "tech-proc-u6",
+  "title": "ملخص الوحدة 6: البوليميرات",
+  "subject": "التكنولوجيا — هندسة الطرائق",
+  "unit": "البوليميرات",
+  "unitNo": 6,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-proc",
+  "lessons": [
+   "TECH_PROC_L09"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 2,
+  "sha256": "d01399d3193305649823c142ccf309a39233d9ce3d18b6e6829e7b0d74183184",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ },
+ {
+  "id": "BZ-TECH-PROC-U7-SUM",
+  "slug": "tech-proc-u7",
+  "title": "ملخص الوحدة 7: الكيمياء الحركية",
+  "subject": "التكنولوجيا — هندسة الطرائق",
+  "unit": "الكيمياء الحركية",
+  "unitNo": 7,
+  "streams": [
+   "تقني رياضي"
+  ],
+  "track": "tech-proc",
+  "lessons": [
+   "TECH_PROC_L12"
+  ],
+  "coef": {
+   "تقني رياضي": 7
+  },
+  "pages": 2,
+  "sha256": "bef2e2a07ed2b1897cd25d5d0f57bd2a1854af13a64b2d22e33b5f6e3a75d2dd",
+  "version": "1.0",
+  "addedAt": "2026-12-11",
+  "updatedAt": "2026-12-11"
+ }
+]
