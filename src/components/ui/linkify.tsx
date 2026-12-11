@@ -100,7 +100,7 @@ export function splitMath(text: string): { text: string; math: boolean; display:
 function linkifyPlain(text: string, keyBase: string): ReactNode[] {
   const pieces = splitMath(text);
   if (pieces.some((p) => p.math)) {
-    return pieces.flatMap((p, k) =>
+    return pieces.flatMap<ReactNode>((p, k) =>
       p.math
         ? [<MathInline key={`${keyBase}x${k}`} tex={p.text} display={p.display} />]
         : linkifyLinks(p.text, `${keyBase}t${k}`),
