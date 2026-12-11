@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { splitMentions, type MentionMap } from "@/features/community/mentions";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faLink } from "@fortawesome/free-solid-svg-icons";
@@ -76,7 +77,39 @@ async function fetchPreview(url: string): Promise<PreviewData | null> {
    المقاطع العادية وحدها. بلا هذا الترتيب قد يبتلع محدّد النطاقات جزءاً
    من اسمٍ فيه نقطة.
    ════════════════════════════════════════════════════════════ */
+/* المعادلات: `$$…$$` في سطرها و`$…$` داخل السطر — كما في الخبّاشة
+   وتطبيق الهاتف (splitMath في post_screen.dart). لا يُعدّ `$` معادلة إن
+   لاصقه فراغ من الداخل («5$ و10$») أو امتدّ على أكثر من سطر. */
+const MathInline = dynamic(() => import("./math-inline"), { ssr: false });
+const MATH_RE = /\$\$([^$]{1,600}?)\$\$|\$(?![\s$])([^$\n]{1,300}?)(?<!\s)\$/g;
+
+export function splitMath(text: string): { text: string; math: boolean; display: boolean }[] {
+  const out: { text: string; math: boolean; display: boolean }[] = [];
+  let at = 0;
+  for (const m of text.matchAll(MATH_RE)) {
+    const start = m.index ?? 0;
+    if (start > at) out.push({ text: text.slice(at, start), math: false, display: false });
+    const display = m[1] !== undefined;
+    out.push({ text: (m[1] ?? m[2] ?? "").trim(), math: true, display });
+    at = start + m[0].length;
+  }
+  if (at < text.length) out.push({ text: text.slice(at), math: false, display: false });
+  return out;
+}
+
 function linkifyPlain(text: string, keyBase: string): ReactNode[] {
+  const pieces = splitMath(text);
+  if (pieces.some((p) => p.math)) {
+    return pieces.flatMap((p, k) =>
+      p.math
+        ? [<MathInline key={`${keyBase}x${k}`} tex={p.text} display={p.display} />]
+        : linkifyLinks(p.text, `${keyBase}t${k}`),
+    );
+  }
+  return linkifyLinks(text, keyBase);
+}
+
+function linkifyLinks(text: string, keyBase: string): ReactNode[] {
   const parts: ReactNode[] = [];
   let last = 0;
   let i = 0;
