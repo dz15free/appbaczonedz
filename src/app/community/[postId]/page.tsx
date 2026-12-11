@@ -135,8 +135,11 @@ export default function PostPage() {
   function CommentCard({ c, isReply, parentId }: { c: Comment; isReply?: boolean; parentId?: string }) {
     if (!user) return null;
     /* الإدارة لا تُضاف صديقاً — والدور محفوظ على التعليق (`authorRole`) */
+    /* الخبّاشة (authorRole «bot») ليست حساباً: لا صداقة ولا ملفّ شخصي،
+       واسمها يفتح محادثتها. */
+    const isBot = c.authorRole === "bot";
     const showAdd = c.authorId !== user.uid && !friendIds.has(c.authorId)
-      && c.authorRole !== "admin";
+      && c.authorRole !== "admin" && !isBot;
     const isSent = sent[c.authorId] || sentSet.has(c.authorId);
     return (
       /* `id` مرساةٌ يقصدها رابط الاشعار (`#c-<id>`)، و`scroll-mt` تُبعد
@@ -144,13 +147,20 @@ export default function PostPage() {
          فيظنّ التلميذ أنّ الرابط لم يعمل. */
       <div
         id={`c-${c.id}`}
-        className={`scroll-mt-24 rounded-lg border border-border bg-surface p-3 transition-colors ${isReply ? "ms-6 mt-2 border-r-2 border-r-primary/40" : ""} ${highlight === c.id ? "!border-primary bg-primary/5" : ""}`}
+        className={`scroll-mt-24 rounded-lg border ${isBot ? "border-primary/30 bg-primary/5" : "border-border bg-surface"} p-3 transition-colors ${isReply ? "ms-6 mt-2 border-r-2 border-r-primary/40" : ""} ${highlight === c.id ? "!border-primary bg-primary/5" : ""}`}
       >
         <div className="flex items-start justify-between gap-2">
-          <Link href={`/u/${c.authorId}?name=${encodeURIComponent(c.authorName)}`} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-bold text-primary hover:underline">
-            <span className="truncate">{c.authorName}</span>
-            <RoleBadge uid={c.authorId} role={c.authorRole} />
-          </Link>
+          {isBot ? (
+            <Link href="/aibot" className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-bold text-primary hover:underline">
+              <span className="truncate">🤖 {c.authorName}</span>
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">مساعدة آلية</span>
+            </Link>
+          ) : (
+            <Link href={`/u/${c.authorId}?name=${encodeURIComponent(c.authorName)}`} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-bold text-primary hover:underline">
+              <span className="truncate">{c.authorName}</span>
+              <RoleBadge uid={c.authorId} role={c.authorRole} />
+            </Link>
+          )}
           <div className="flex shrink-0 items-center gap-1.5">
             {c.authorId !== user.uid && showAdd && (
               isSent ? (

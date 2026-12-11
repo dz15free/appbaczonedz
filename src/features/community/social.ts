@@ -160,8 +160,30 @@ export async function createPost(
     })));
   }
 
+  if (added.key && visibility !== "private") askKhabbasha(added.key);
+
   // نُرجع المعرّف: المستدعي يربط به البثّ فيُحذف مع المنشور
   return added.key ?? "";
+}
+
+/** تطلب من الخبّاشة أن تقرأ المنشور وتردّ إن كان سؤالاً (الخادم يقرّر).
+    بلا انتظار ولا خطأ ظاهر: الردّ يصل تعليقاً وإشعاراً بعد ثوانٍ. */
+function askKhabbasha(postId: string) {
+  void (async () => {
+    try {
+      const { auth } = await import("@/lib/firebase/config");
+      const idToken = await auth.currentUser?.getIdToken();
+      if (!idToken) return;
+      await fetch("/api/community/khabbasha", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken, postId }),
+        keepalive: true,
+      });
+    } catch {
+      /* صامت: المنشور نُشر، والردّ إضافة */
+    }
+  })();
 }
 
 /** يحذف كل الحقول ذات القيمة undefined (RTDB يرفضها ويُلغي الكتابة) */
