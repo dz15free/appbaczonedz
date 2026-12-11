@@ -348,7 +348,7 @@ export function SoloSimulator() {
           <button key={`${item.label}-${index}`} type="button" className={`bz-vbr-topic ${index === examIdx && !customExam ? "is-selected" : ""}`} onClick={() => { setExamIdx(index); setChoiceMode("list"); setCustomExam(null); }}>
             <span className="bz-vbr-topic-number">{String(index + 1).padStart(2, "0")}</span>
             <span className="min-w-0 flex-1 text-start"><b>{item.label}</b><small>{item.duration ? formatDuration(item.duration) : "مدة المادة"} · {sourceName(item.source)}</small></span>
-            {item.solutionUrl ? <span className="bz-exam-solution-pill">مع الحل</span> : <span className="bz-vbr-no-solution">بدون حل</span>}
+            {item.solutionInPaper ? <span className="bz-exam-solution-pill">الحل في آخر الملف</span> : item.solutionUrl ? <span className="bz-exam-solution-pill">مع الحل</span> : <span className="bz-vbr-no-solution">بدون حل</span>}
           </button>
         )) : <p className="bz-exam-empty">لا يوجد موضوع متاح لهذه المادة حاليًا.</p>}
       </div>
@@ -429,6 +429,7 @@ export function SoloSimulator() {
     return <section className="bz-exam-result bz-vbr-result" aria-labelledby="exam-result-title">
       <div className={`bz-vbr-result-mark ${timedOut || leftExam ? "is-timeout" : ""}`}>{timedOut || leftExam ? "!" : "✓"}</div><span className={`bz-vbr-result-state ${timedOut || leftExam ? "is-timeout" : ""}`}>{leftExam ? "غادرت الجلسة" : timedOut ? "انتهى الوقت" : "تم التسليم"}</span><p className="bz-vbr-eyebrow">انتهت جلسة المحاكاة</p><h2 id="exam-result-title">{leftExam ? "غادرت الامتحان" : timedOut ? "انتهى وقت الامتحان" : "تم تسليم الامتحان"}</h2><p className="bz-exam-result-copy">{leftExam ? "تم إنهاء الحالة الحالية كما طلبت. يمكنك بدء محاكاة جديدة متى شئت." : timedOut ? "أغلقنا الجلسة في وقتها. خذ نفسًا، ثم راجع الموضوع بهدوء." : "أنهيت الموضوع قبل نهاية الوقت. الآن تبدأ أهم مرحلة: تحليل أخطائك."}</p>
       <div className={`bz-exam-integrity ${resultReport.tone}`}><b>{resultReport.tone === "ok" ? "حالة الجلسة" : "تنبيه الجلسة"}</b><span>{resultReport.text}</span></div>
+      {canShowSolution && showSolution && selectedExam?.solutionInPaper && <div className="bz-exam-solution-unavailable" role="status">الحلّ النموذجي في آخر ملفّ الموضوع: انزل إلى الصفحات الأخيرة.</div>}
       {canShowSolution && showSolution && selectedExam?.solutionUrl && <div className="bz-exam-paper bz-exam-solution-paper"><iframe src={selectedExam.solutionUrl} title="ورقة الحل النموذجي" loading="lazy" /></div>}
       {canShowSolution && showSolution && !selectedExam?.solutionUrl && <div className="bz-exam-solution-unavailable" role="status">لم يتم إرفاق حل لهذا الموضوع.</div>}
       <div className="bz-exam-result-actions">{canShowSolution && <button type="button" className="bz-exam-primary" onClick={() => setShowSolution((value) => !value)}>{showSolution ? "إخفاء الحل" : "إظهار الحل"}</button>}<button type="button" className="bz-exam-secondary" onClick={reset}>{leftExam ? "بدء محاكاة جديدة" : "اختيار موضوع آخر"}</button><Link href="/tools" className="bz-exam-link">كل أدوات المراجعة</Link></div>

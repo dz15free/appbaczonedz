@@ -49,7 +49,11 @@ export async function archiveExams(specKey: string, subjectName: string): Promis
     label: sessionLabel(session),
     source: "bac",
     examUrl: drive(id),
-    solutionUrl: sol ? drive(sol) : null,
+    /* 🐛 كانت `null` حين لا ملفّ حلّ منفصل، فظهرت 1156 ورقة «بدون حل»
+       وحلّها في آخر ملفّ الموضوع نفسه (كما يعرضها التطبيق: «الموضوع
+       والحلّ»). الأرشيف ملفّاته موضوع + حلّ معاً ما لم يُفصل الحلّ. */
+    solutionUrl: sol ? drive(sol) : drive(id),
+    solutionInPaper: !sol,
     duration: null,
   }));
 }

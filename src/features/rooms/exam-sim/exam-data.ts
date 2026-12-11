@@ -16,6 +16,9 @@ export interface SimExam {
   source?: string;
   examUrl: string;
   solutionUrl?: string | null;
+  /** الحلّ في آخر ملفّ الموضوع نفسه (أغلب حوليات الأرشيف): `solutionUrl`
+      عندها هو رابط الموضوع، ولا يُقال «بدون حل». */
+  solutionInPaper?: boolean;
   /** بالدقائق — `null` تعني: خذ مدّة المادّة */
   duration?: number | null;
 }
