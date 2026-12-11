@@ -58,15 +58,23 @@ export default function LibraryPage() {
   const [formErr, setFormErr] = useState("");
 
   useEffect(() => { if (!loading && !user) router.replace(loginHrefFor(window.location.pathname, window.location.search)); }, [loading, user, router]);
+  /* 🐛 «0 مصدر» داخل تطبيق الهاتف: كان الاستماع يبدأ عند فتح الصفحة قبل
+     أن تكتمل الجلسة (في التطبيق تصل عبر /app/enter بعد لحظة)، فترفض
+     القاعدة القراءة، وFirebase يُلغي المستمع نهائياً بعد الرفض — فتبقى
+     القائمة فارغة وكأنّ المكتبة بلا ملفّات. الآن: لا قراءة قبل معرفة
+     المستخدم، وتُعاد مع تغيّره، والفشل يُعرض خطأً لا قائمةً فارغة. */
+  const [loadError, setLoadError] = useState(false);
+  const uid = user?.uid;
   useEffect(() => {
-    if (!isFirebaseConfigured) return;
+    if (!isFirebaseConfigured || !uid) return;
+    setLoadError(false);
     const unsub = onValue(query(ref(rtdb, "library"), orderByChild("createdAt"), limitToLast(200)), (snap) => {
       const val = snap.val() ?? {};
       const list = Object.entries(val).map(([id, e]: [string, any]) => ({ id, ...e })) as LibEntry[];
       setEntries(list.sort((a, b) => b.createdAt - a.createdAt));
-    });
+    }, () => setLoadError(true));
     return () => { if (typeof unsub === "function") unsub(); };
-  }, []);
+  }, [uid]);
 
   /* 🐛 React #310 — كان هذا الخطّاف **تحت** الخروج المبكّر.
      أثناء التحميل تُنفَّذ خطّافات أقلّ، وبعده تُنفَّذ خطّافة إضافية،
@@ -165,7 +173,9 @@ export default function LibraryPage() {
             {/* «كن أوّل من يضيف» دعوةٌ لا يستطيع التلميذ تلبيتها بعد
                 تقييد النشر — فالزرّ مخفيّ عنه. النصّ يتبع الصلاحية. */}
             <p className="mt-3 text-sm text-text-muted">
-              {search
+              {loadError
+                ? "تعذّر تحميل المكتبة — أعد فتح الصفحة."
+                : search
                 ? `لا نتائج لـ «${search}»`
                 : canPublish
                   ? "لا مصادر بعد — كن أوّل من يضيف!"

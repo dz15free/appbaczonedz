@@ -325,7 +325,8 @@ export default function AdminPage() {
              تعليق غير موجود لبلاغ رابط **ويدهس المعاينة التي أرسلها
              المُبلِّغ بسلسلة فارغة** — فيصل الأدمن بلاغاً بلا هويّة.
              بلاغ الرابط يحمل معاينته معه، فنتركها كما هي. */
-          if (r.kind === "broken-link") return r;
+          /* ردّ الخبّاشة في محادثة التلميذ الخاصّة: البلاغ يحمل نسخة الردّ (ولا يُقرأ حساب التلميذ) */
+          if (r.kind === "broken-link" || r.kind === "ai") return r;
           const path = r.kind === "post" ? `community/posts/${cid}/text` : `community/comments/${cid}/text`;
           const s2 = await get(ref(rtdb, path));
           return { ...r, contentPreview: (s2.val() as string) ?? r.contentPreview ?? "" };
@@ -1307,6 +1308,8 @@ export default function AdminPage() {
                     <span className="font-semibold text-sm">
                       {r.kind === "broken-link"
                         ? "🔗 رابط لا يعمل"
+                        : r.kind === "ai"
+                        ? "🤖 ردّ للخبّاشة مُبلَّغ عنه"
                         : `${r.kind === "post" ? "منشور" : "تعليق"} مُبلَّغ عنه`}
                     </span>
                   </div>
