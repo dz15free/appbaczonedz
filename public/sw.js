@@ -14,7 +14,7 @@ async function cacheOfflinePage() {
   const html = await res.clone().text();
   const css = [...html.matchAll(/href="(\/_next\/static\/[^"]+\.css)"/g)].map((m) => m[1]);
   await cache.put(OFFLINE_URL, res);
-  await Promise.all([...new Set([...css, "/icon-192.png?v=3"])].map((u) =>
+  await Promise.all([...new Set([...css, "/icon-192.png?v=4"])].map((u) =>
     cache.add(u).catch(() => {})
   ));
 }

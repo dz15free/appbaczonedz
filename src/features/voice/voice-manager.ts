@@ -4,7 +4,7 @@ import {
 } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
 import {
-  newSession, pushTracks, renegotiate, getIceServers, RealtimeError, firstTrackError,
+  newSession, pushTracks, renegotiate, getIceServers, RealtimeError, firstTrackError, updateTracks,
 } from "@/lib/realtime/client";
 
 
@@ -21,7 +21,36 @@ export interface VoiceParticipant {
   kicked?: boolean;
   /** معرّف هذا الاتصال تحديداً — يمنع نسخةً قديمة من مسح حضور نسخة أحدث */
   cid?: string;
+  /** مشاركة الشاشة: المسار وجلسته — يُكتبان بعد اكتمال الاتصال فقط */
+  screenTrack?: string;
+  screenSession?: string;
 }
+
+/** نتيجة محاولة مشاركة الشاشة */
+export type ScreenResult = "ok" | "forbidden" | "unsupported" | "cancelled" | "budget" | "network";
+
+/* ════════════════════════════════════════════════════════════
+   مشاركة الشاشة — نفس طريق الصوت تماماً
+
+   شبكات الجوّال (موبيليس، أوريدو، جيزي) وأغلب ADSL والألياف خلف CGNAT،
+   فالاتصال المباشر بين جهازين يفشل عند نسبة منهم. لذلك لا P2P: الشاشة
+   مسارٌ إضافيّ على اتصال الصوت نفسه بخادم Cloudflare (وTURN على 443 حين
+   تحجب الشبكة UDP). كلّ مشاهد يسحب نسخة واحدة مهما كبر الصفّ.
+
+   «وضع المستندات»: 5 صور/ثانية، `contentHint = "text"` فيحفظ المُرمِّز
+   حدّة الحروف بدل سلاسة الحركة، وسقف معدّل منخفض. الشرائح والتمارين
+   ثابتة في أغلب الوقت، فالاستهلاك أقلّ 3–4 مرّات والنصّ أوضح.
+
+   طبقتان (simulcast): «f» كاملة و«h» بنصف الدقّة. من ضعفت شبكته ينزل
+   إلى «h» وحده (`setScreenLayer`)، والصوت أولوية دائماً (`priority`).
+   ════════════════════════════════════════════════════════════ */
+export const SCREEN_LAYERS: RTCRtpEncodingParameters[] = [
+  { rid: "f", maxBitrate: 450_000, maxFramerate: 5, priority: "low", networkPriority: "low" },
+  { rid: "h", maxBitrate: 150_000, maxFramerate: 5, scaleResolutionDownBy: 2, priority: "low", networkPriority: "low" },
+];
+const SCREEN_SUFFIX = "#screen";
+const isScreenId = (id: string) => id.endsWith(SCREEN_SUFFIX);
+const baseUid = (id: string) => (isScreenId(id) ? id.slice(0, -SCREEN_SUFFIX.length) : id);
 
 /** نتيجة محاولة فتح الميكروفون — كل حالة لها رسالة مختلفة في الواجهة */
 export type MicResult =
@@ -108,6 +137,12 @@ export class VoiceManager {
   private retryTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   private midToUid = new Map<string, string>();
+  /** id → mid لمسارات الشاشة المسحوبة — لتبديل الطبقة */
+  private screenMid = new Map<string, string>();
+  private screenStream: MediaStream | null = null;
+  private screenTr: RTCRtpTransceiver | null = null;
+  private screenName = "";
+  private sharing = false;
   /** مسارات وصلت قبل أن نعرف صاحبها — تُسلَّم حين يُعرف */
   private orphanTracks = new Map<string, MediaStreamTrack>();
   private remoteStreams = new Map<string, MediaStream>();
@@ -126,6 +161,10 @@ export class VoiceManager {
   private _ownerUid = "";
 
   onRemoteStream?: (uid: string, stream: MediaStream) => void;
+  /** شاشة مشارِك وصلت (stream) أو انتهت (null) */
+  onRemoteScreen?: (uid: string, stream: MediaStream | null) => void;
+  /** مشاركتي أنا بدأت أو توقّفت (ومنه زرّ «أوقف المشاركة» في المتصفّح) */
+  onScreenChange?: (stream: MediaStream | null) => void;
   onRemoteGone?: (uid: string) => void;
   onParticipants?: (list: VoiceParticipant[]) => void;
   onPermissionChange?: (allowed: boolean) => void;
@@ -146,6 +185,9 @@ export class VoiceManager {
 
   /** هل يجوز لهذا الشخص أن يتكلّم الآن؟ */
   canSpeak() { return this.isOwner || this.allowed || this.voiceOpen; }
+  /** الشاشة للأستاذ ولمن أذن له صراحةً — «الكلام الحرّ» لا يفتحها للجميع */
+  canShare() { return this.isOwner || this.allowed; }
+  isSharing() { return this.sharing; }
   isMicOn() { return this.micOn; }
   getLastError() { return this.lastError; }
   getLocalStream() { return this.localStream; }
@@ -232,6 +274,7 @@ export class VoiceManager {
         this.allowed = nowAllowed;
         if (before !== this.canSpeak()) this.onPermissionChange?.(this.canSpeak());
         if (!this.canSpeak() && this.micOn) void this.disableMic();
+        if (!this.canShare() && this.sharing) void this.stopScreen();
       }
 
       this.reconcile();
@@ -250,6 +293,10 @@ export class VoiceManager {
     if (this.published && this.trackName) {
       presence.sessionId = this.sessionId;
       presence.trackName = this.trackName;
+    }
+    if (this.sharing && this.screenName) {
+      presence.screenSession = this.sessionId;
+      presence.screenTrack = this.screenName;
     }
     /* `update` لا `set`: إن منحه المالك الإذن قبل أن يكتمل دخوله فإنّ
        `set` كانت ستمحو `allowed: true` التي كتبها المالك. */
@@ -287,8 +334,24 @@ export class VoiceManager {
       this.subscribeTo(uid, { ...p, uid }, key);
     }
 
-    for (const uid of Array.from(this.subscribed.keys())) {
-      if (!val[uid]?.sessionId) this.dropRemote(uid);
+    /* الشاشة: الشرط نفسه لكن بلا «الكلام الحرّ» — الأستاذ أو من أذن له */
+    for (const [uid, p] of Object.entries(val)) {
+      if (uid === this.uid || !p.screenTrack || !p.screenSession) continue;
+      if (!(p.allowed || uid === this._ownerUid)) continue;
+      const id = uid + SCREEN_SUFFIX;
+      const key = `${p.screenSession}/${p.screenTrack}`;
+      if (this.subscribed.get(id) === key) continue;
+      if (this.pending.has(id) || this.retryTimers.has(id)) continue;
+      if (this.subscribed.has(id)) this.dropRemote(id);
+      this.subscribeTo(id, { ...p, uid, sessionId: p.screenSession, trackName: p.screenTrack }, key, true);
+    }
+
+    for (const id of Array.from(this.subscribed.keys())) {
+      const p = val[baseUid(id)];
+      const alive = isScreenId(id)
+        ? !!p?.screenTrack && (!!p.allowed || baseUid(id) === this._ownerUid)
+        : !!p?.sessionId;
+      if (!alive) this.dropRemote(id);
     }
   }
 
@@ -297,6 +360,11 @@ export class VoiceManager {
     this.retries.delete(uid);
     const t = this.retryTimers.get(uid);
     if (t) { clearTimeout(t); this.retryTimers.delete(uid); }
+    if (isScreenId(uid)) {
+      this.screenMid.delete(uid);
+      if (this.remoteStreams.delete(uid)) this.onRemoteScreen?.(baseUid(uid), null);
+      return;
+    }
     if (this.remoteStreams.delete(uid)) this.onRemoteGone?.(uid);
   }
 
@@ -307,7 +375,8 @@ export class VoiceManager {
       this.remoteStreams.set(uid, stream);
     }
     if (!stream.getTracks().includes(track)) stream.addTrack(track);
-    this.onRemoteStream?.(uid, stream);
+    if (isScreenId(uid)) this.onRemoteScreen?.(baseUid(uid), stream);
+    else this.onRemoteStream?.(uid, stream);
   }
 
   /* ── (٥) أيّ تفاوض فشل في منتصفه يُعاد إلى الحالة المستقرّة ── */
@@ -317,20 +386,25 @@ export class VoiceManager {
     try { await pc.setLocalDescription({ type: "rollback" }); } catch { /* ignore */ }
   }
 
-  private subscribeTo(uid: string, p: VoiceParticipant, key: string) {
+  private subscribeTo(uid: string, p: VoiceParticipant, key: string, screen = false) {
     this.pending.add(uid);
     this.chain = this.chain
       .then(async () => {
         const pc = this.pc;
         if (!pc || this.destroyed) return;
         const res = await pushTracks(this.sessionId, {
-          tracks: [{ location: "remote", sessionId: p.sessionId, trackName: p.trackName }],
+          tracks: [{
+            location: "remote", sessionId: p.sessionId, trackName: p.trackName,
+            /* الطبقة الكاملة أوّلاً؛ إن غابت (مشارِك بلا simulcast) فالمتاحة */
+            ...(screen ? { simulcast: { preferredRid: "f", priorityOrdering: "asciibetical", ridNotAvailable: "asciibetical" } } : {}),
+          }],
         }, { allowTrackErrors: true });
         const trackErr = firstTrackError(res);
         if (Array.isArray(res.tracks)) {
           for (const t of res.tracks) {
             if (!t.mid || t.errorCode) continue;
             this.midToUid.set(t.mid, uid);
+            if (screen) this.screenMid.set(uid, t.mid);
             const orphan = this.orphanTracks.get(t.mid);
             if (orphan) { this.orphanTracks.delete(t.mid); this.deliverTrack(uid, orphan); }
           }
@@ -451,10 +525,21 @@ export class VoiceManager {
   }
 
   private publish(track: MediaStreamTrack): Promise<void> {
+    const name = `mic-${this.uid}-${Date.now()}`;
+    return this.publishLocal(track, name, { direction: "sendonly" })
+      .then((tr) => {
+        this.sender = tr.sender;
+        this.trackName = name;
+        this.published = true;
+      });
+  }
+
+  /** ينشر مساراً محلّياً (ميكروفون أو شاشة) — كلّ التفاوض في السلسلة نفسها */
+  private publishLocal(track: MediaStreamTrack, name: string, init: RTCRtpTransceiverInit): Promise<RTCRtpTransceiver> {
     const run = this.chain.then(async () => {
       const pc = this.pc;
       if (!pc) throw new Error("no peer connection");
-      const tr = pc.addTransceiver(track, { direction: "sendonly" });
+      const tr = pc.addTransceiver(track, init);
       try {
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
@@ -470,7 +555,6 @@ export class VoiceManager {
             "no_mid",
           );
         }
-        const name = `mic-${this.uid}-${Date.now()}`;
         const body = {
           sessionDescription: { type: "offer", sdp },
           tracks: [{ location: "local", mid, trackName: name }],
@@ -492,9 +576,7 @@ export class VoiceManager {
         }
         if (!res.sessionDescription) throw new RealtimeError("no answer from SFU");
         await pc.setRemoteDescription(new RTCSessionDescription(res.sessionDescription));
-        this.sender = tr.sender;
-        this.trackName = name;
-        this.published = true;
+        return tr;
       } catch (e) {
         await this.rollback();
         try { tr.stop(); } catch { /* ignore */ }
@@ -503,8 +585,107 @@ export class VoiceManager {
     });
     /* السلسلة نفسها لا تحمل الخطأ — وإلّا توقّفت كل الاشتراكات بعده —
        لكنّ المُنادي يستلمه كاملاً. */
-    this.chain = run.catch(() => {});
+    this.chain = run.then(() => {}, () => {});
     return run;
+  }
+
+  /* ════════════════════════════════════════════════════════
+     مشاركة الشاشة — من متصفّح الحاسوب فقط
+     ════════════════════════════════════════════════════════ */
+  async startScreen(): Promise<ScreenResult> {
+    if (!this.canShare()) return "forbidden";
+    if (!this.pc) return "network";
+    if (this.sharing) return "ok";
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getDisplayMedia) return "unsupported";
+
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: { ideal: 5, max: 5 }, width: { max: 1920 }, height: { max: 1080 } },
+        audio: false,
+      });
+    } catch (e) {
+      const n = (e as { name?: string })?.name ?? "";
+      return n === "NotAllowedError" || n === "AbortError" ? "cancelled" : "unsupported";
+    }
+    const track = stream.getVideoTracks()[0];
+    if (!track) return "cancelled";
+    try { track.contentHint = "text"; } catch { /* متصفّح قديم */ }
+    /* زرّ «إيقاف المشاركة» الذي يضعه المتصفّح نفسه */
+    track.addEventListener("ended", () => { if (this.screenStream === stream) void this.stopScreen(); });
+
+    this.lastError = "";
+    try {
+      if (this.screenTr && this.screenName) {
+        await this.screenTr.sender.replaceTrack(track);   // مشاركة ثانية: بلا تفاوض
+      } else {
+        const name = `screen-${this.uid}-${Date.now()}`;
+        this.screenTr = await this.publishLocal(track, name, { direction: "sendonly", sendEncodings: SCREEN_LAYERS });
+        this.screenName = name;
+        try {
+          const params = this.screenTr.sender.getParameters();
+          params.degradationPreference = "maintain-resolution";
+          await this.screenTr.sender.setParameters(params);
+        } catch { /* اختياري */ }
+      }
+      await this.waitConnected();
+    } catch (e) {
+      const err = e as { message?: string; code?: string };
+      this.lastError = `screen: ${err.code ? err.code + " — " : ""}${err.message ?? String(e)}`;
+      console.error("[BacZone screen] فشل نشر الشاشة:", e);
+      stream.getTracks().forEach((t) => t.stop());
+      return err.code === "screen_budget" || err.code === "screen_disabled" ? "budget" : "network";
+    }
+    if (this.destroyed) { stream.getTracks().forEach((t) => t.stop()); return "network"; }
+
+    this.screenStream = stream;
+    this.sharing = true;
+    this.onScreenChange?.(stream);
+    try {
+      await update(this.myRef(), { screenSession: this.sessionId, screenTrack: this.screenName });
+    } catch (e) {
+      console.error("[BacZone screen] تعذّر إعلان الشاشة:", e);
+    }
+    return "ok";
+  }
+
+  async stopScreen() {
+    const was = this.sharing || !!this.screenStream;
+    this.sharing = false;
+    this.screenStream?.getTracks().forEach((t) => t.stop());
+    this.screenStream = null;
+    /* المسار يبقى على الخادم صامتاً بلا بيانات — المشاركة التالية بلا تفاوض */
+    try { await this.screenTr?.sender.replaceTrack(null); } catch { /* ignore */ }
+    if (was) this.onScreenChange?.(null);
+    if (!this.destroyed) {
+      try { await update(this.myRef(), { screenSession: null, screenTrack: null }); } catch { /* ignore */ }
+    }
+  }
+
+  /** المشاهد يختار طبقة الشاشة عنده وحده: «f» كاملة أو «h» خفيفة */
+  async setScreenLayer(uid: string, rid: "f" | "h") {
+    const mid = this.screenMid.get(uid + SCREEN_SUFFIX);
+    if (!mid || !this.sessionId) return;
+    try { await updateTracks(this.sessionId, [{ mid, simulcast: { preferredRid: rid } }]); } catch { /* تبقى الطبقة الحالية */ }
+  }
+
+  /** إحصاءات الاستقبال لشاشة مشارِك — لاكتشاف الشبكة الضعيفة */
+  async screenInboundStats(uid: string): Promise<{ lost: number; received: number; fps: number } | null> {
+    const pc = this.pc;
+    const mid = this.screenMid.get(uid + SCREEN_SUFFIX);
+    if (!pc || !mid) return null;
+    const tr = pc.getTransceivers().find((t) => t.mid === mid);
+    if (!tr) return null;
+    try {
+      const stats = await tr.receiver.getStats();
+      let out: { lost: number; received: number; fps: number } | null = null;
+      stats.forEach((r) => {
+        if (r.type === "inbound-rtp") {
+          out = { lost: r.packetsLost ?? 0, received: r.packetsReceived ?? 0, fps: r.framesPerSecond ?? 0 };
+        }
+      });
+      return out;
+    } catch { return null; }
   }
 
   /** ينتظر اكتمال الاتصال بالخادم — الصوت لا يمرّ قبله */
@@ -576,6 +757,12 @@ export class VoiceManager {
     this.unsubVoice?.();
     this.unsubConn?.();
     this.localStream?.getTracks().forEach((t) => t.stop());
+    this.screenStream?.getTracks().forEach((t) => t.stop());
+    if (this.sharing) this.onScreenChange?.(null);
+    this.screenStream = null;
+    this.screenTr = null;
+    this.sharing = false;
+    this.screenMid.clear();
     try { this.pc?.close(); } catch { /* ignore */ }
     this.pc = null;
     this.localStream = null;

@@ -119,6 +119,67 @@ function SupportAccountCard() {
   );
 }
 
+/* ════════════════════════════════════════════════════════════
+   حارس ميزانية البثّ — صوت الغرف ومشاركة الشاشة
+   SFU وTURN يتقاسمان 1000 GB مجّانية شهرياً. عند 85٪ يرفض الخادم
+   مشاركات الشاشة الجديدة (الصوت لا يتأثّر) — انظر api/realtime.
+   ════════════════════════════════════════════════════════════ */
+type RealtimeUsage = {
+  configured: boolean; month: string; sfuGB: number | null; turnGB: number | null;
+  usedGB: number; freeGB: number; stopAtGB: number; blocked: boolean; disabled: boolean; error?: string;
+};
+function RealtimeBudgetCard() {
+  const [u, setU] = useState<RealtimeUsage | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = async (refresh = false) => {
+    setBusy(true);
+    try {
+      const r = await fetch(`/api/realtime/usage${refresh ? "?refresh=1" : ""}`, { cache: "no-store" });
+      if (r.ok) setU(await r.json());
+    } finally { setBusy(false); }
+  };
+  useEffect(() => { void load(); }, []);
+  const pct = u && u.freeGB ? Math.min(100, (u.usedGB / u.freeGB) * 100) : 0;
+  const gb = (n: number | null) => (n === null ? "—" : `${n.toFixed(n < 10 ? 2 : 1)} GB`);
+  return (
+    <div className="rounded-xl border border-border bg-surface p-4">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-bold">📺 مشاركة الشاشة والصوت — استهلاك الشهر</p>
+        <button onClick={() => void load(true)} disabled={busy} className="rounded-lg border border-border px-2.5 py-1 text-[11px] font-bold disabled:opacity-50">
+          {busy ? "..." : "تحديث"}
+        </button>
+      </div>
+      {!u ? (
+        <p className="mt-2 text-xs text-text-muted">جارٍ القراءة…</p>
+      ) : !u.configured ? (
+        <p className="mt-2 text-[11px] leading-relaxed text-text-muted">
+          العدّاد غير مفعّل بعد. ليعمل الحارس أضف في Cloudflare ← Workers ← baczonedz ← Variables and Secrets:
+          <b dir="ltr" className="mx-1">CLOUDFLARE_ACCOUNT_ID</b> و
+          <b dir="ltr" className="mx-1">CLOUDFLARE_ANALYTICS_TOKEN</b>
+          (رمز API بصلاحية Account Analytics: Read فقط — مجّاني). حتى ذلك الحين تبقى المشاركة بسقفها المنخفض
+          (≈ 0.2 GB لكل مشاهد في الساعة)، ويمكن إيقافها كلّياً بـ<b dir="ltr" className="mx-1">SCREEN_SHARE_DISABLED=1</b>.
+        </p>
+      ) : (
+        <>
+          <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-border">
+            <div className="h-full rounded-full" style={{ width: `${pct}%`, background: u.blocked ? "#E5484D" : pct > 60 ? "#F5A524" : "#2A27D8" }} />
+          </div>
+          <p className="mt-2 text-xs">
+            <b>{gb(u.usedGB)}</b> من {u.freeGB} GB مجّانية ({u.month}) · يتوقّف الحارس عند {u.stopAtGB} GB
+          </p>
+          <p className="mt-1 text-[11px] text-text-muted">الخادم (SFU): {gb(u.sfuGB)} · العبور (TURN): {gb(u.turnGB)}</p>
+          {u.error && <p className="mt-1 text-[11px] text-text-muted" dir="ltr">{u.error}</p>}
+        </>
+      )}
+      {u && (u.disabled || u.blocked) && (
+        <p className="mt-2 rounded-lg bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-bold text-amber-700 dark:text-amber-400">
+          {u.disabled ? "مشاركة الشاشة موقوفة يدوياً (SCREEN_SHARE_DISABLED)." : "مشاركات الشاشة الجديدة متوقّفة حتى بداية الشهر — لا مصاريف إضافية."}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /* تقييمات التلاميذ لا تُعرض في لوحة الإدارة. تبقى البيانات ومكوّن الأستاذ
    محفوظين لعرض الملخّص داخل مساحة الأستاذ فقط. */
 
@@ -1164,6 +1225,7 @@ export default function AdminPage() {
         {/* ════ الغرف ════ */}
         {tab === "rooms" && (
           <div className="space-y-3">
+            <RealtimeBudgetCard />
             <div className="flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-2.5">
               <span className="text-sm font-bold">{activeRooms.length} غرفة</span>
               {activeRooms.length > 0 && (

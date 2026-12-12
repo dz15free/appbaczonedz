@@ -105,3 +105,15 @@ export function getIceServers(): Promise<RTCIceServer[]> {
   }
   return icePromise;
 }
+
+/* ── تبديل طبقة الشاشة عند المشاهد (simulcast) ──
+   الشاشة تُرسل بطبقتين: «f» كاملة و«h» بنصف الدقّة. المشاهد الذي ضعفت
+   شبكته ينزل إلى «h» وحده، ولا يتأثّر غيره ولا الصوت. */
+export async function updateTracks(sessionId: string, tracks: { mid: string; simulcast: { preferredRid: string } }[]): Promise<any> {
+  const res = await fetch(`${API}/sessions/${sessionId}/tracks/update`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ tracks }),
+  });
+  return parse(res, "tracks/update", true);
+}

@@ -13,9 +13,17 @@ import { verifyFirebaseIdToken } from "@/lib/firebase/server-auth";
                                         التي تحجب UDP (مدارس، شركات)
      REALTIME_REQUIRE_AUTH=1           اختياري — يشترط تسجيل الدخول لفتح جلسة صوت
 
+   حارس ميزانية مشاركة الشاشة (اختياري، مجّاني):
+     CLOUDFLARE_ACCOUNT_ID             معرّف الحساب
+     CLOUDFLARE_ANALYTICS_TOKEN        رمز API بصلاحية «Account Analytics: Read» فقط
+     REALTIME_FREE_GB=1000             الحصّة المجّانية الشهرية (SFU وTURN معاً)
+     SCREEN_SHARE_STOP_PCT=85          توقف المشاركات الجديدة عند هذه النسبة
+     SCREEN_SHARE_DISABLED=1           يوقف مشاركة الشاشة كلّياً (الصوت لا يتأثّر)
+
    نقاط مساعدة:
      GET /api/realtime/health  → هل الصوت مُعدّ؟ (افتحها في المتصفّح للتشخيص)
      GET /api/realtime/ice     → خوادم STUN/TURN للعميل
+     GET /api/realtime/usage   → استهلاك الشهر وحالة حارس الشاشة (لوحة الإدارة)
    ════════════════════════════════════════════════════════════ */
 const BASE = "https://rtc.live.cloudflare.com/v1";
 const APP_ID = process.env.CLOUDFLARE_REALTIME_APP_ID;
@@ -37,8 +45,92 @@ const ALLOWED: { method: string; re: RegExp }[] = [
   { method: "POST", re: new RegExp(`^sessions/${SID}/tracks/new$`) },
   { method: "PUT", re: new RegExp(`^sessions/${SID}/renegotiate$`) },
   { method: "PUT", re: new RegExp(`^sessions/${SID}/tracks/close$`) },
+  // طبقة الشاشة عند المشاهد (simulcast) — انظر setScreenLayer
+  { method: "PUT", re: new RegExp(`^sessions/${SID}/tracks/update$`) },
   { method: "GET", re: new RegExp(`^sessions/${SID}$`) },
 ];
+
+/* ════════════════════════════════════════════════════════════
+   حارس الميزانية
+
+   SFU وTURN يتقاسمان 1000 GB مجّانية في الشهر، وبعدها 0.05$ لكل GB.
+   الصوت خفيف جدّاً؛ الشاشة هي ما قد يستهلك. فنقرأ استهلاك الشهر من
+   تحليلات Cloudflare (مخزَّن 10 دقائق)، ونرفض **مشاركات الشاشة الجديدة**
+   عند 85٪ — فلا مصاريف بلا قرار صاحب المنصّة. الصوت لا يُمسّ أبداً.
+   ════════════════════════════════════════════════════════════ */
+const CF_ACCOUNT = process.env.CLOUDFLARE_ACCOUNT_ID;
+const CF_ANALYTICS = process.env.CLOUDFLARE_ANALYTICS_TOKEN;
+const FREE_GB = Number(process.env.REALTIME_FREE_GB || 1000);
+const STOP_PCT = Number(process.env.SCREEN_SHARE_STOP_PCT || 85);
+const SCREEN_OFF = process.env.SCREEN_SHARE_DISABLED === "1";
+
+type Usage = {
+  configured: boolean;
+  month: string;
+  sfuGB: number | null;
+  turnGB: number | null;
+  usedGB: number;
+  freeGB: number;
+  stopAtGB: number;
+  blocked: boolean;
+  disabled: boolean;
+  checkedAt: number;
+  error?: string;
+};
+let usageCache: Usage | null = null;
+
+async function egressGB(dataset: string, from: string, to: string): Promise<number> {
+  const query = `query($a:String!,$from:Date!,$to:Date!){viewer{accounts(filter:{accountTag:$a}){${dataset}(limit:1,filter:{date_geq:$from,date_leq:$to}){sum{egressBytes}}}}}`;
+  const r = await fetch("https://api.cloudflare.com/client/v4/graphql", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${CF_ANALYTICS}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ query, variables: { a: CF_ACCOUNT, from, to } }),
+    cache: "no-store",
+  });
+  const d = await r.json().catch(() => null);
+  if (!r.ok || d?.errors?.length) throw new Error(d?.errors?.[0]?.message || `graphql ${r.status}`);
+  const rows = d?.data?.viewer?.accounts?.[0]?.[dataset] ?? [];
+  const bytes = rows.reduce((n: number, row: { sum?: { egressBytes?: number } }) => n + (row?.sum?.egressBytes ?? 0), 0);
+  return bytes / 1e9;
+}
+
+async function realtimeUsage(force = false): Promise<Usage> {
+  const now = Date.now();
+  if (usageCache && now - usageCache.checkedAt < (force ? 60_000 : 10 * 60_000)) return usageCache;
+  const d = new Date();
+  const month = d.toISOString().slice(0, 7);
+  const from = `${month}-01`;
+  const to = d.toISOString().slice(0, 10);
+  const stopAtGB = Math.round(FREE_GB * STOP_PCT) / 100;
+  const base = { month, freeGB: FREE_GB, stopAtGB, disabled: SCREEN_OFF, checkedAt: now };
+  if (!CF_ACCOUNT || !CF_ANALYTICS) {
+    usageCache = { ...base, configured: false, sfuGB: null, turnGB: null, usedGB: 0, blocked: false };
+    return usageCache;
+  }
+  const errors: string[] = [];
+  const [sfu, turn] = await Promise.all([
+    egressGB("callsUsageAdaptiveGroups", from, to).catch((e) => { errors.push(`sfu: ${e.message}`); return null; }),
+    egressGB("callsTurnUsageAdaptiveGroups", from, to).catch((e) => { errors.push(`turn: ${e.message}`); return null; }),
+  ]);
+  const usedGB = (sfu ?? 0) + (turn ?? 0);
+  usageCache = {
+    ...base, configured: true, sfuGB: sfu, turnGB: turn, usedGB,
+    blocked: usedGB >= stopAtGB,
+    error: errors.length ? errors.join(" · ") : undefined,
+  };
+  return usageCache;
+}
+
+/** طلب نشرٍ لمسار شاشة محلّي؟ (اسمه يبدأ بـ screen-) */
+function isScreenPublish(joined: string, body: string | undefined) {
+  if (!body || !/^sessions\/[^/]+\/tracks\/new$/.test(joined)) return false;
+  try {
+    const b = JSON.parse(body);
+    return Array.isArray(b?.tracks) && b.tracks.some(
+      (t: { location?: string; trackName?: string }) => t?.location === "local" && String(t?.trackName ?? "").startsWith("screen-"),
+    );
+  } catch { return false; }
+}
 
 function json(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -64,6 +156,14 @@ async function proxy(req: NextRequest, path: string[]) {
   }
 
   const body = req.method === "GET" ? undefined : await req.text();
+
+  if (isScreenPublish(joined, body)) {
+    if (SCREEN_OFF) return json({ error: "Screen sharing is disabled", code: "screen_disabled" }, 429);
+    const u = await realtimeUsage().catch(() => null);
+    if (u?.blocked) {
+      return json({ error: `Monthly realtime usage ${u.usedGB.toFixed(1)} GB ≥ ${u.stopAtGB} GB`, code: "screen_budget" }, 429);
+    }
+  }
   try {
     const res = await fetch(`${BASE}/apps/${APP_ID}/${joined}`, {
       method: req.method,
@@ -143,6 +243,10 @@ export async function GET(req: NextRequest, ctx: Ctx) {
       turn: Boolean(TURN_ID && TURN_TOKEN) ? "configured" : "not configured (optional)",
       authRequired: REQUIRE_AUTH,
     });
+  }
+  if (path.length === 1 && path[0] === "usage") {
+    const u = await realtimeUsage(req.nextUrl.searchParams.get("refresh") === "1");
+    return json(u);
   }
   if (path.length === 1 && path[0] === "ice") {
     return json({ iceServers: await iceServers() });

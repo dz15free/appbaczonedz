@@ -24,10 +24,13 @@ export type IconName =
   | "target" | "star" | "book" | "ai" | "timer" | "lock" | "search" | "share"
   | "copy" | "trash" | "check" | "close" | "download" | "expand" | "collapse"
   | "eye" | "exit" | "send" | "clip" | "grid" | "home" | "compass" | "warn"
-  | "graduation" | "split" | "pause" | "play" | "sun" | "moon";
+  | "graduation" | "split" | "pause" | "play" | "sun" | "moon" | "screen";
 
 /** مسارات الأيقونات — كلّها على شبكة 24×24 */
 const PATHS: Record<IconName, string[]> = {
+  // شاشة حاسوب وسهم صاعد — مشاركة الشاشة
+  screen: ["M4.5 4.5h15a1.5 1.5 0 0 1 1.5 1.5v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 15.5V6a1.5 1.5 0 0 1 1.5-1.5z",
+           "M9 20.5h6M12 17v3.5", "M12 13.4V7.8M9.6 10.2 12 7.8l2.4 2.4"],
   // شاشتان جنباً إلى جنب — تقسيم مسرح الغرفة
   split: ["M4.6 5.5h4.6a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H4.6a1.5 1.5 0 0 1-1.5-1.5V7a1.5 1.5 0 0 1 1.5-1.5z",
           "M14.8 5.5h4.6A1.5 1.5 0 0 1 20.9 7v10a1.5 1.5 0 0 1-1.5 1.5h-4.6a1.5 1.5 0 0 1-1.5-1.5V7a1.5 1.5 0 0 1 1.5-1.5z"],

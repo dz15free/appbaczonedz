@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSpinner } from "@fortawesome/free-solid-svg-icons";
 import { RoomNotes } from "@/features/rooms/room-notes";
+import { ScreenStage } from "@/features/rooms/screen-stage";
 import { WaitingScreen } from "@/features/rooms/waiting-screen";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useMediaQuery } from "@/lib/use-media";
@@ -418,6 +419,9 @@ export function RoomStage({
           ]}
         />
       )}
+
+      {/* الشاشة المشارَكة تعلو المسرح كلّه — انظر screen-stage.tsx */}
+      <ScreenStage />
     </div>
   );
 }

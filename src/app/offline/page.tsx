@@ -30,7 +30,7 @@ export default function OfflinePage() {
       <div className="bz-offline-card">
         <div className="bz-offline-mark" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon-192.png?v=3" alt="" width={64} height={64} />
+          <img src="/icon-192.png?v=4" alt="" width={64} height={64} />
           <span className="bz-offline-dot" />
         </div>
 

@@ -137,7 +137,7 @@ export function InstallPrompt() {
           </button>
           <div className="bz-install-row">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icon-192.png?v=3" alt="" width={52} height={52} className="bz-install-icon" />
+            <img src="/icon-192.png?v=4" alt="" width={52} height={52} className="bz-install-icon" />
             <div className="min-w-0">
               <p className="bz-install-title">ثبّت BacZone على {ios ? "هاتفك" : "جهازك"}</p>
               <p className="bz-install-text">يفتح كتطبيق من شاشتك الرئيسية، أسرع وبلا شريط المتصفّح، وتصلك الإشعارات.</p>
@@ -161,7 +161,7 @@ export function InstallPrompt() {
             </button>
             <div className="bz-install-sheet-head">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/icon-192.png?v=3" alt="" width={60} height={60} className="bz-install-icon" />
+              <img src="/icon-192.png?v=4" alt="" width={60} height={60} className="bz-install-icon" />
               <h2 id="bz-install-h">
                 {sheet === "installed" ? "التطبيق مثبّت ✓" : "أضف BacZone إلى شاشتك الرئيسية"}
               </h2>

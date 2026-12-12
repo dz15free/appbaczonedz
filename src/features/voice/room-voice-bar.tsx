@@ -1,6 +1,7 @@
 "use client";
 
 import { publishSpeaking } from "@/features/voice/speaking-store";
+import { publishScreen, screenShareSupported } from "@/features/voice/screen-store";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getFullscreenHost, useFullscreenState } from "@/lib/fullscreen";
@@ -11,7 +12,7 @@ import { rtdb } from "@/lib/firebase/config";
 import { useAuth } from "@/features/auth/auth-provider";
 import {
   VoiceManager, monitorLevel, unlockAudio,
-  type VoiceParticipant, type MicResult,
+  type VoiceParticipant, type MicResult, type ScreenResult,
 } from "@/features/voice/voice-manager";
 import { RealtimeError } from "@/lib/realtime/client";
 
@@ -55,6 +56,13 @@ const MIC_NOTICE: Record<Exclude<MicResult, "ok">, Omit<Notice, "action">> = {
   busy: { kind: "error", title: "الميكروفون مشغول", body: "تطبيق آخر يستعمله الآن (مكالمة أو تسجيل). أغلقه ثمّ حاول ثانيةً." },
   network: { kind: "error", title: "خادم الصوت رفض إرسال صوتك", body: "أعد المحاولة بعد لحظة. إن تكرّر، افتح «افحص الصوت» لمعرفة السبب." },
   blocked: { kind: "error", title: "شبكتك تحجب الاتصال الصوتي", body: "الاستماع قد يعمل لكنّ إرسال الصوت لم يكتمل. جرّب بيانات الهاتف بدل Wi-Fi، أو افتح «افحص الصوت»." },
+};
+
+const SCREEN_NOTICE: Partial<Record<ScreenResult, Omit<Notice, "action">>> = {
+  forbidden: { kind: "info", title: "مشاركة الشاشة بإذن صاحب الغرفة", body: "اطلب الكلمة؛ حين يأذن لك تستطيع مشاركة شاشتك." },
+  unsupported: { kind: "info", title: "المشاركة من متصفّح الحاسوب", body: "ابدأ مشاركة الشاشة من Chrome أو Edge أو Firefox على الحاسوب. المشاهدة تعمل على كلّ الأجهزة." },
+  budget: { kind: "info", title: "مشاركة الشاشة متوقّفة مؤقّتاً", body: "بلغ استهلاكها الحدّ المجّاني لهذا الشهر. الصوت والسبورة والملفّات تعمل كالعادة." },
+  network: { kind: "error", title: "تعذّرت مشاركة الشاشة", body: "خادم البثّ لم يقبل الشاشة. أعد المحاولة بعد لحظة." },
 };
 
 function joinErrorNotice(e: unknown, canAdmin: boolean): Omit<Notice, "action"> {
@@ -132,6 +140,10 @@ export function RoomVoiceBar({
   useEffect(() => { publishSpeaking(speaking); }, [speaking]);
   useEffect(() => () => publishSpeaking({}), []);
   const [streams, setStreams] = useState<Record<string, MediaStream>>({});
+  /* الشاشات: البعيدة (uid → مجرى) وشاشتي أنا إن كنت أشارك */
+  const [screens, setScreens] = useState<Record<string, MediaStream>>({});
+  const [myScreen, setMyScreen] = useState<MediaStream | null>(null);
+  const [screenBusy, setScreenBusy] = useState(false);
   const [expanded, setExpanded] = useState(false);
   useFullscreenState();
 
@@ -186,6 +198,14 @@ export function RoomVoiceBar({
       stopMonitor(uid);
       monitors.current[uid] = monitorLevel(stream, (sp) => setSpeaking((p) => ({ ...p, [uid]: sp })));
     };
+    m.onRemoteScreen = (uid, stream) => {
+      setScreens((s) => {
+        if (stream) return s[uid] === stream ? s : { ...s, [uid]: stream };
+        if (!s[uid]) return s;
+        const n = { ...s }; delete n[uid]; return n;
+      });
+    };
+    m.onScreenChange = setMyScreen;
     m.onRemoteGone = (uid) => {
       stopMonitor(uid);
       setStreams((s) => { const n = { ...s }; delete n[uid]; return n; });
@@ -233,6 +253,8 @@ export function RoomVoiceBar({
       Object.values(monitors.current).forEach((stop) => stop());
       monitors.current = {};
       setStreams({});
+      setScreens({});
+      setMyScreen(null);
       setMicOn(false);
       setListening(false);
     };
@@ -317,6 +339,52 @@ export function RoomVoiceBar({
     startSelfMonitor(m);
   }
 
+  /* ── مشاركة الشاشة ── */
+  async function toggleScreen() {
+    const m = managerRef.current;
+    if (!m || screenBusy) return;
+    if (m.isSharing()) { await m.stopScreen(); return; }
+    setScreenBusy(true);
+    const res = await m.startScreen();
+    setScreenBusy(false);
+    if (res === "ok" || res === "cancelled") return;
+    const n = SCREEN_NOTICE[res];
+    if (!n) return;
+    const detail = canAdmin && res === "network" ? m.getLastError() : "";
+    setNotice({ ...n, body: detail ? `${n.body}
+التفاصيل: ${detail}` : n.body });
+  }
+  const toggleScreenRef = useRef(toggleScreen);
+  toggleScreenRef.current = toggleScreen;
+
+  const myAllowed = isOwner || !!participants.find((p) => p.uid === user?.uid)?.allowed;
+  const [shareSupported, setShareSupported] = useState(false);
+  useEffect(() => { setShareSupported(screenShareSupported()); }, []);
+
+  useEffect(() => {
+    const nameOf = (uid: string) => participants.find((p) => p.uid === uid)?.name || "المشارِك";
+    let active: { uid: string; name: string; stream: MediaStream; mine: boolean } | null = null;
+    if (myScreen && user) {
+      active = { uid: user.uid, name: user.displayName || "أنت", stream: myScreen, mine: true };
+    } else {
+      /* أكثر من مشارِك؟ الأستاذ أوّلاً */
+      const ids = Object.keys(screens);
+      const uid = ids.includes(ownerId ?? "") ? ownerId! : ids[ids.length - 1];
+      if (uid) active = { uid, name: nameOf(uid), stream: screens[uid], mine: false };
+    }
+    publishScreen({
+      active,
+      canShare: listening && myAllowed && shareSupported,
+      sharing: !!myScreen,
+      busy: screenBusy,
+      start: () => void toggleScreenRef.current(),
+      stop: () => void managerRef.current?.stopScreen(),
+      setLayer: (uid, rid) => void managerRef.current?.setScreenLayer(uid, rid),
+      stats: (uid) => managerRef.current?.screenInboundStats(uid) ?? Promise.resolve(null),
+    });
+  }, [screens, myScreen, participants, ownerId, user, listening, myAllowed, shareSupported, screenBusy]);
+  useEffect(() => () => publishScreen(null), []);
+
   const speakerUid = listening
     ? participants.find((p) => speaking[p.uid] && p.micOn && p.uid !== user?.uid)?.uid ?? null
     : null;
@@ -384,6 +452,21 @@ export function RoomVoiceBar({
         <span className="bz-vc-title">{label.t}</span>
         <span className="bz-vc-sub">{label.s}</span>
       </button>
+
+      {listening && myAllowed && shareSupported && (
+        <button
+          type="button"
+          onClick={() => void toggleScreen()}
+          disabled={screenBusy}
+          className="bz-vc-screen"
+          aria-pressed={!!myScreen}
+          aria-label={myScreen ? "أوقف مشاركة الشاشة" : "شارك شاشتك"}
+          title={myScreen ? "أوقف مشاركة الشاشة" : "شارك شاشتك مع الغرفة"}
+        >
+          <Icon name="screen" size={16} />
+          <span className="bz-vc-open-label">{myScreen ? "أوقف" : screenBusy ? "لحظة…" : "الشاشة"}</span>
+        </button>
+      )}
 
       <button
         type="button"
