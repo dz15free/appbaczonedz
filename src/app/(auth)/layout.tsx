@@ -61,7 +61,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           </h2>
 
           <p className="text-[15px] leading-relaxed text-white/55">
-            منصة واحدة تجمع الطلبة والأساتذة — دروس مباشرة، تمارين، ومتابعة يومية نحو الباك.
+            منصة واحدة تجمع التلاميذ والأساتذة — دروس مباشرة، تمارين، ومتابعة يومية نحو الباك.
           </p>
 
           <ul className="space-y-3 pt-1">

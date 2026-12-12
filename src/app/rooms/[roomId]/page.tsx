@@ -1639,8 +1639,11 @@ function PaidRoomGate({ room, uid, onUnlocked }: {
           <FontAwesomeIcon icon={faLock} className="h-8 w-8" />
         </span>
         <h1 className="mt-4 font-display text-xl font-extrabold">{room.name}</h1>
-        <p className="mt-1 text-sm text-text-muted">غرفة مدفوعة — ادفع بالبطاقة أو أدخل كود وصول</p>
-        <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3 py-1 text-sm font-bold text-amber-600">
+        {/* داخل التطبيق: لا سعر ولا دعوة للدفع (سياسة Google Play للمحتوى
+            الرقمي) — الكود وحده، وهو فتح لما حصل عليه التلميذ خارج التطبيق. */}
+        <p data-app-hide className="mt-1 text-sm text-text-muted">غرفة مدفوعة — ادفع بالبطاقة أو أدخل كود وصول</p>
+        <p data-app-only className="mt-1 text-sm text-text-muted">هذه الغرفة تُفتح بكود وصول.</p>
+        <div data-app-hide className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3 py-1 text-sm font-bold text-amber-600">
           <FontAwesomeIcon icon={faLock} className="h-3 w-3" /> {room.price} دج
         </div>
 
@@ -1654,7 +1657,7 @@ function PaidRoomGate({ room, uid, onUnlocked }: {
           className="mt-4 text-right"
         />
 
-        <button onClick={() => setShowPay(true)}
+        <button data-app-hide onClick={() => setShowPay(true)}
           className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-border py-2 text-xs font-bold text-text-muted transition hover:border-primary hover:text-primary active:scale-95">
           أو ادفع بالتواصل مع الإدارة
         </button>

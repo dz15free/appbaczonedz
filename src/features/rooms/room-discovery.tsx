@@ -229,7 +229,7 @@ export function LiveRoomCard({ room, uid, track }: { room: DiscoveryRoom; uid?: 
           )}
           {paid ? (
             <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-extrabold text-amber-600">
-              <FontAwesomeIcon icon={faLock} className="h-2.5 w-2.5" /> مدفوعة {room.price ? `· ${room.price} دج` : ""}
+              <FontAwesomeIcon icon={faLock} className="h-2.5 w-2.5" /> مدفوعة <span data-app-hide>{room.price ? `· ${room.price} دج` : ""}</span>
             </span>
           ) : (
             <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-extrabold text-emerald-600">مجّانية</span>
@@ -343,9 +343,10 @@ export function RoomAccessSheet({
         <div className="rounded-2xl border border-border bg-background p-3.5">
           <p className="text-sm font-extrabold text-text-primary">{room.name}</p>
           <p className="mt-0.5 text-[11.5px] text-text-muted">{room.ownerName}</p>
-          <p className="mt-2 text-2xl font-extrabold text-text-primary">
+          <p data-app-hide className="mt-2 text-2xl font-extrabold text-text-primary">
             {(room.price ?? 0).toLocaleString("en-US")} دج
           </p>
+          <p data-app-only className="mt-2 text-[12px] text-text-muted">تُفتح هذه الغرفة بكود وصول.</p>
         </div>
 
         {done ? (
@@ -355,14 +356,14 @@ export function RoomAccessSheet({
           </div>
         ) : (
           <>
-            <div className="rounded-2xl border border-border bg-surface p-3">
+            <div data-app-hide className="rounded-2xl border border-border bg-surface p-3">
               <p className="mb-2 text-[12px] font-extrabold text-text-primary">١ · الدفع الإلكتروني</p>
               <ChargilyPayButton itemType="room" itemId={room.id} price={room.price ?? 0} uid={uid} />
             </div>
 
             <div className="rounded-2xl border border-border bg-surface p-3">
-              <p className="mb-1.5 text-[12px] font-extrabold text-text-primary">٢ · الدفع عبر التواصل مع الإدارة</p>
-              <button onClick={() => setSupport(true)}
+              <p data-app-hide className="mb-1.5 text-[12px] font-extrabold text-text-primary">٢ · الدفع عبر التواصل مع الإدارة</p>
+              <button data-app-hide onClick={() => setSupport(true)}
                 className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/5 text-[12.5px] font-extrabold text-primary transition hover:bg-primary/10">
                 <FontAwesomeIcon icon={faComments} className="h-3.5 w-3.5" /> تواصل مع الإدارة
               </button>
@@ -385,7 +386,7 @@ export function RoomAccessSheet({
               </div>
             </div>
 
-            <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-text-muted">
+            <p data-app-hide className="flex items-start gap-1.5 text-[11px] leading-relaxed text-text-muted">
               <FontAwesomeIcon icon={faCircleInfo} className="mt-0.5 h-3 w-3 shrink-0 text-primary" />
               الدخول يُفتح فور تأكّد الدفع، ويبقى صالحاً لهذه الغرفة.
             </p>

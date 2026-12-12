@@ -52,7 +52,7 @@ export interface ExamSession {
   guard: ExamGuardOpts;
   /** يسمح بالتسليم بعد انتهاء الوقت (يبقى مسجّلاً كمتأخّر) */
   allowLate: boolean;
-  /** يُفتح للطلبة بعد أن يقرّر الأستاذ */
+  /** يُفتح للتلاميذ بعد أن يقرّر الأستاذ */
   solutionReleased?: boolean;
   /* ── الإيقاف المؤقّت ──
      لحظة الإيقاف. الوقت يتجمّد عندها، ويُستأنف بدفع `endsAt` بمقدار
@@ -161,9 +161,9 @@ export async function endExam(roomId: string) {
 /* ══════════ الإيقاف المؤقّت والاستئناف ══════════
    السيناريو: الأستاذ يوقف الوقت ليشرح نقطة (بالميكروفون أو على
    السبورة في الشاشة الثانية) ثم يستأنف. بلا هذا كان الوقت يمضي وهو
-   يشرح، فيُعاقب الطلبة على شرحه.
+   يشرح، فيُعاقب التلاميذ على شرحه.
 
-   `pausedHide`: أثناء الإيقاف يُحجب الموضوع عن الطلبة، وإلّا صار
+   `pausedHide`: أثناء الإيقاف يُحجب الموضوع عن التلاميذ، وإلّا صار
    الإيقاف وقتاً إضافياً للقراءة لمن انتبه له. */
 export async function pauseExam(roomId: string, hidePaper = true) {
   const snap = await get(ref(rtdb, examPath(roomId)));
@@ -206,7 +206,7 @@ export async function releaseSolution(roomId: string, on: boolean) {
 /**
  * إغلاق المحاكاة وإعادة الغرفة إلى وضعها الطبيعي.
  * **لا يُحذف شيء**: الأوراق والعلامات تبقى، ويستطيع الأستاذ التصحيح
- * لاحقاً وإطلاق النتائج بعد أن يغادر الطلبة.
+ * لاحقاً وإطلاق النتائج بعد أن يغادر التلاميذ.
  */
 export async function closeExam(roomId: string) {
   await remove(ref(rtdb, examPath(roomId)));

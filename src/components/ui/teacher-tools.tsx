@@ -17,14 +17,14 @@ import { LiveAvatar } from "@/components/ui/live-avatar";
    الأستاذ لا يراجع للبكالوريا: بطاقات المراجعة ومتتبّع الدروس وحاسبة
    المعدّل أدوات **تلميذ**، وعرضها له يملأ شاشته بما لا يستعمله ويُخفي
    ما يستعمله. فبدلها أدواتُ تدريس: ينشر، يُنشئ دورة، يفتح غرفة، يرى
-   طلبته وأرباحه.
+   تلاميذه وأرباحه.
 
    خمسة إجراءات لا خمسة عشر: القائمة الطويلة تُقرأ ولا تُستعمل. وكلّها
    روابط إلى أنظمة قائمة — لا نظام جديد خلف أيّ منها.
 ════════════════════════════════════════════════════════════ */
 
 const TOOLS = [
-  { href: "/community?compose=1", label: "أضف منشوراً", desc: "شارك نصيحة أو ملفّاً مع طلبتك", icon: faPenToSquare, tone: "bg-primary/10 text-primary" },
+  { href: "/community?compose=1", label: "أضف منشوراً", desc: "شارك نصيحة أو ملفّاً مع تلاميذك", icon: faPenToSquare, tone: "bg-primary/10 text-primary" },
   { href: "/courses/new",         label: "أنشئ دورة",   desc: "دورة كاملة تمرّ بمراجعة الإدارة", icon: faGraduationCap, tone: "bg-secondary/10 text-secondary" },
   { href: "/rooms?create=1",      label: "غرفة مراجعة", desc: "افتح حصّة مباشرة الآن أو جدولها", icon: faChalkboardUser, tone: "bg-danger/10 text-danger" },
   { href: "/library",             label: "أضف ملخّصاً", desc: "ارفع ملخّصاً إلى مكتبة البكالوريا", icon: faBookOpen, tone: "bg-emerald-500/10 text-emerald-600" },
@@ -42,7 +42,7 @@ export function TeacherTools({ uid }: { uid?: string }) {
             </span>
             أدوات التدريس
           </h2>
-          <p className="mt-0.5 text-[12px] text-text-muted">ما تحتاجه لإدارة محتواك وطلبتك.</p>
+          <p className="mt-0.5 text-[12px] text-text-muted">ما تحتاجه لإدارة محتواك وتلاميذك.</p>
         </div>
         <Link href="/profile"
           className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border border-border px-3 text-[12px] font-extrabold text-primary transition hover:bg-primary/5">
@@ -92,7 +92,7 @@ function MyStudents({ uid }: { uid: string }) {
 
       // اسم كل تلميذ ودوره من عقدته — قراءة واحدة لكل تلميذ ومحدودة بأربعين.
       // الدور يُقرأ لأنّ **الأدمن ليس تلميذاً**: دخوله الغرفة للإشراف كان
-      // يُدرجه في «آخر من حضر»، وهو ليس من طلبة الأستاذ فيُستبعد هنا.
+      // يُدرجه في «آخر من حضر»، وهو ليس من تلاميذ الأستاذ فيُستبعد هنا.
       const people = await Promise.all(
         ids.map((id) =>
           get(ref(rtdb, `users/${id}`))
@@ -136,7 +136,7 @@ function MyStudents({ uid }: { uid: string }) {
       {rows.length === 0 ? (
         <p className="mt-2 flex items-center gap-2 text-[11.5px] leading-relaxed text-text-muted">
           <FontAwesomeIcon icon={faDoorOpen} className="h-3 w-3 shrink-0 text-text-muted" />
-          لم يحضر أحد حصصك بعد — افتح غرفة مراجعة وسيظهر طلبتك هنا.
+          لم يحضر أحد حصصك بعد — افتح غرفة مراجعة وسيظهر تلاميذك هنا.
         </p>
       ) : (
         <ul className="mt-2 space-y-1.5">

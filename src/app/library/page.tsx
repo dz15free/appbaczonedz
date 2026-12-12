@@ -370,7 +370,7 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
             {e.chapter && <span className="rounded-full bg-border px-2 py-0.5 text-[10px] text-text-muted">{e.chapter}</span>}
             {e.isPaid && (
               <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold text-amber-600">
-                <FontAwesomeIcon icon={faLock} className="h-2.5 w-2.5" /> {e.price} دج
+                <FontAwesomeIcon icon={faLock} className="h-2.5 w-2.5" /> <span data-app-hide>{e.price} دج</span><span data-app-only>بكود</span>
               </span>
             )}
           </div>
@@ -483,13 +483,16 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
       {/* لوحة فتح القفل بالكود */}
       {showRedeem && locked && (
         <div className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/5 p-3">
-          <p className="text-xs font-semibold leading-relaxed">
+          <p data-app-hide className="text-xs font-semibold leading-relaxed">
             هذا الملخّص مدفوع ({e.price} دج). اختر طريقة الدفع المناسبة لك.
+          </p>
+          <p data-app-only className="text-xs font-semibold leading-relaxed">
+            هذا الملخّص يُفتح بكود وصول.
           </p>
 
           {/* الدفع الفوري أوّلاً — أسرع طريق، ومن لا يملك بطاقة يجد
               البديل تحته مباشرة. لا نُلغي التواصل مع الإدارة: بعض
-              الطلبة لا يملكون بطاقة أصلاً، وإغلاق الباب يخسرهم. */}
+              التلاميذ لا يملكون بطاقة أصلاً، وإغلاق الباب يخسرهم. */}
           <ChargilyPayButton
             itemType="library"
             itemId={e.id}
@@ -498,7 +501,7 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
             className="mt-2"
           />
 
-          <button onClick={() => setShowPay(true)}
+          <button data-app-hide onClick={() => setShowPay(true)}
             className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-border py-2 text-xs font-bold text-text-muted transition hover:border-primary hover:text-primary active:scale-95">
             <FontAwesomeIcon icon={faComments} className="h-3.5 w-3.5" />
             أو ادفع بالتواصل مع الإدارة

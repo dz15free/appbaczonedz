@@ -326,7 +326,7 @@ export default function AdminPage() {
              المُبلِّغ بسلسلة فارغة** — فيصل الأدمن بلاغاً بلا هويّة.
              بلاغ الرابط يحمل معاينته معه، فنتركها كما هي. */
           /* ردّ الخبّاشة في محادثة التلميذ الخاصّة: البلاغ يحمل نسخة الردّ (ولا يُقرأ حساب التلميذ) */
-          if (r.kind === "broken-link" || r.kind === "ai") return r;
+          if (r.kind === "broken-link" || r.kind === "ai" || r.kind === "user") return r;
           const path = r.kind === "post" ? `community/posts/${cid}/text` : `community/comments/${cid}/text`;
           const s2 = await get(ref(rtdb, path));
           return { ...r, contentPreview: (s2.val() as string) ?? r.contentPreview ?? "" };
@@ -530,7 +530,7 @@ export default function AdminPage() {
      يفترض أنّه يعرف الاسم سلفاً.
 
      والفرز الافتراضي بالدور لا بالتسجيل: الأدمن أوّلاً ثمّ الأساتذة
-     ثمّ الطلبة — لأنّ الفئتين الأوليين قليلتان وعليهما أغلب العمل
+     ثمّ التلاميذ — لأنّ الفئتين الأوليين قليلتان وعليهما أغلب العمل
      الإداري، فإبقاؤهما في الأعلى يوفّر تمريراً طويلاً. */
   const filteredUsers = appUsers.filter((u) =>
     (userFilter === "all"
@@ -607,7 +607,7 @@ export default function AdminPage() {
             <p className="mb-3 text-[11.5px] leading-relaxed text-text-muted">
               <b>تجريبي:</b> لا أموال حقيقية، لتجربة المسار كاملاً ببطاقات الاختبار.
               <br />
-              <b>مباشر:</b> عمليات حقيقية تُخصم من بطاقات الطلبة.
+              <b>مباشر:</b> عمليات حقيقية تُخصم من بطاقات التلاميذ.
               <br />
               التبديل هنا يسري <b>فوراً</b> بلا إعادة نشر — لكن تأكّد أنّ المفتاح
               السرّي في Cloudflare يطابق الوضع (<span className="font-mono">test_sk_</span> أو
@@ -619,7 +619,7 @@ export default function AdminPage() {
                   key={m}
                   onClick={async () => {
                     if (m === "live" && !confirm(
-                      "تحويل الدفع إلى الوضع المباشر؟\n\nستُخصم أموال حقيقية من الطلبة.\n" +
+                      "تحويل الدفع إلى الوضع المباشر؟\n\nستُخصم أموال حقيقية من التلاميذ.\n" +
                       "تأكّد أوّلاً أنّ CHARGILY_SECRET_KEY في Cloudflare يبدأ بـ live_sk_",
                     )) return;
                     await set(ref(rtdb, "settings/chargilyMode"), m);
@@ -1053,7 +1053,7 @@ export default function AdminPage() {
                 { id: "all",     label: "الكلّ",    n: userCounts.all,     cls: "border-border text-text-muted" },
                 { id: "admin",   label: "المشرفون", n: userCounts.admin,   cls: "border-primary/30 text-primary" },
                 { id: "teacher", label: "الأساتذة", n: userCounts.teacher, cls: "border-secondary/30 text-secondary" },
-                { id: "student", label: "الطلبة",   n: userCounts.student, cls: "border-border text-text-muted" },
+                { id: "student", label: "التلاميذ",   n: userCounts.student, cls: "border-border text-text-muted" },
                 { id: "banned",  label: "المحظورون", n: userCounts.banned,  cls: "border-danger/30 text-danger" },
               ] as const).map((t) => (
                 <button
@@ -1310,11 +1310,18 @@ export default function AdminPage() {
                         ? "🔗 رابط لا يعمل"
                         : r.kind === "ai"
                         ? "🤖 ردّ للخبّاشة مُبلَّغ عنه"
+                        : r.kind === "user"
+                        ? "👤 حساب مُبلَّغ عنه"
                         : `${r.kind === "post" ? "منشور" : "تعليق"} مُبلَّغ عنه`}
                     </span>
                   </div>
                 </div>
-                {r.contentPreview ? (
+                {r.kind === "user" && r.contentRef ? (
+                  <a href={`/u/${r.contentRef}`} target="_blank" rel="noopener noreferrer"
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-sm font-bold text-primary hover:bg-primary/5">
+                    افتح ملفّ الحساب المُبلَّغ عنه ←
+                  </a>
+                ) : r.contentPreview ? (
                   <p className="mt-2 line-clamp-3 rounded-lg border border-border bg-background p-2.5 text-sm italic">«{r.contentPreview}»</p>
                 ) : (
                   <p className="mt-2 rounded-lg border border-border bg-background p-2.5 text-sm italic text-text-muted">(المحتوى محذوف أو غير متاح)</p>

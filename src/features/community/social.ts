@@ -377,7 +377,7 @@ export async function votePost(postId: string, uid: string, value: 1 | -1, curre
   if (current === value) { await remove(r); return; }
   await set(r, value);
 
-  /* 🐛 لم يكن هناك أيّ إشعار للتصويت — يرفع الطلبة منشوراً فلا يعلم
+  /* 🐛 لم يكن هناك أيّ إشعار للتصويت — يرفع التلاميذ منشوراً فلا يعلم
      صاحبه. نُشعره الآن، وبأربعة قيود تمنع الإزعاج:
 
      ١) عند الرفع وحده. إشعار «أحدهم خفّض منشورك» عقاب لا خبر.

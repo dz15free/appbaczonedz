@@ -69,11 +69,13 @@ export function CoursePrice({ course, size = "sm" }: { course: Pick<Course, "typ
   }
   return (
     <span className="inline-flex items-baseline gap-2">
-      <span className={`font-extrabold text-text-primary ${size === "lg" ? "text-2xl" : "text-sm"}`}>
+      {/* داخل التطبيق لا سعر (سياسة Google Play للمحتوى الرقمي): «بكود وصول». */}
+      <span data-app-only className={`font-extrabold text-text-primary ${size === "lg" ? "text-lg" : "text-sm"}`}>بكود وصول</span>
+      <span data-app-hide className={`font-extrabold text-text-primary ${size === "lg" ? "text-2xl" : "text-sm"}`}>
         {(course.price ?? 0).toLocaleString("en-US")} دج
       </span>
       {Boolean(course.oldPrice) && (course.oldPrice ?? 0) > (course.price ?? 0) && (
-        <span className={`text-text-muted line-through ${size === "lg" ? "text-sm" : "text-[11px]"}`}>
+        <span data-app-hide className={`text-text-muted line-through ${size === "lg" ? "text-sm" : "text-[11px]"}`}>
           {(course.oldPrice ?? 0).toLocaleString("en-US")} دج
         </span>
       )}
@@ -194,7 +196,7 @@ export function CourseCardSkeleton() {
    لوح الحصول على الدورة
 
    طريقتان لا واحدة: البطاقة الذهبية/CIB عبر Chargily لمن يملكها،
-   والتواصل مع الإدارة لمن لا يملكها — وهم كثر بين طلبة البكالوريا.
+   والتواصل مع الإدارة لمن لا يملكها — وهم كثر بين تلاميذ البكالوريا.
    إغلاق أحد البابين يخسر قسماً منهم.
 
    ولا خطوات زائدة: اللوح يعرض السعر ثمّ الخيارين مباشرة.
@@ -226,7 +228,7 @@ export function CoursePurchaseSheet({
           <p className="text-sm font-extrabold text-text-primary">{course.title}</p>
           <p className="mt-0.5 text-[11.5px] text-text-muted">{course.teacherName}</p>
           <div className="mt-2"><CoursePrice course={course} size="lg" /></div>
-          <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-text-muted">
+          <p data-app-hide className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-text-muted">
             <FontAwesomeIcon icon={faCircleInfo} className="mt-0.5 h-3 w-3 shrink-0 text-primary" />
             بعد إتمام الدفع يُفتح لك محتوى الدورة كاملاً مدى الحياة، ويصلك إشعار بذلك.
           </p>
@@ -240,19 +242,20 @@ export function CoursePurchaseSheet({
         ) : (
           <>
             {/* الخيار الأوّل: الدفع الفوري */}
-            <div className="rounded-2xl border border-border bg-surface p-3">
+            <div data-app-hide className="rounded-2xl border border-border bg-surface p-3">
               <p className="mb-2 text-[12px] font-extrabold text-text-primary">١ · الدفع الإلكتروني</p>
               <ChargilyPayButton itemType="course" itemId={course.id} price={course.price ?? 0} uid={uid} />
             </div>
 
             {/* الخيار الثاني: التواصل مع الإدارة */}
             <div className="rounded-2xl border border-border bg-surface p-3">
-              <p className="mb-1.5 text-[12px] font-extrabold text-text-primary">٢ · الدفع عبر التواصل مع الإدارة</p>
-              <p className="mb-2.5 text-[11px] leading-relaxed text-text-muted">
+              <p data-app-hide className="mb-1.5 text-[12px] font-extrabold text-text-primary">٢ · الدفع عبر التواصل مع الإدارة</p>
+              <p data-app-hide className="mb-2.5 text-[11px] leading-relaxed text-text-muted">
                 راسل الإدارة، اتّفق على طريقة الدفع المناسبة، وبعد التأكّد من الدفع تمنحك
                 الإدارة كود وصول تُفعّله هنا — أو تفتح لك الدورة مباشرة.
               </p>
               <button
+                data-app-hide
                 onClick={() => setShowSupport(true)}
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/5 py-2.5 text-[12.5px] font-extrabold text-primary transition hover:bg-primary/10 active:scale-[0.98]"
               >

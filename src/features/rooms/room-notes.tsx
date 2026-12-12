@@ -418,7 +418,7 @@ export function RoomNotes({
 
   /* ── النشر ──
      زرّ «معاينة» نفسه ينشر — كما طلبت: الأستاذ يعاين فيرى الشكل النهائي،
-     وفي اللحظة نفسها تصل النسخة إلى الطلبة كاملةً لا نصف جملة. */
+     وفي اللحظة نفسها تصل النسخة إلى التلاميذ كاملةً لا نصف جملة. */
   const publish = useCallback(async () => {
     const next = edRef.current ? serialize(edRef.current) : htmlRef.current || html;
     const body = next.slice(0, MAX_CHARS);
@@ -853,7 +853,7 @@ export function RoomNotes({
         {editable && saving === "saving" && <span className="text-[11px] font-bold text-text-muted">جارٍ الحفظ…</span>}
         {editable && saving === "saved" && !unpublished && <span className="text-[11px] font-bold text-secondary">محفوظ ✓</span>}
 
-        {/* حالة النشر — الأستاذ يجب أن يعرف بنظرة أنّ الطلبة لم يروا
+        {/* حالة النشر — الأستاذ يجب أن يعرف بنظرة أنّ التلاميذ لم يروا
             آخر ما كتبه، وإلّا ظنّ أنّه وصلهم وهو لم يصل. */}
         {editable && unpublished && (
           <span className="bz-nchip is-draft">
@@ -862,7 +862,7 @@ export function RoomNotes({
         )}
         {editable && !unpublished && published !== null && !empty && (
           <span className="bz-nchip is-live">
-            <FontAwesomeIcon icon={faCheck} className="h-2.5 w-2.5" /> منشور للطلبة
+            <FontAwesomeIcon icon={faCheck} className="h-2.5 w-2.5" /> منشور للتلاميذ
           </span>
         )}
 
@@ -1192,8 +1192,8 @@ function HelpDialog({ onClose, editable }: { onClose: () => void; editable: bool
                 <code className="font-mono"> $…$ </code> أو
                 <code className="font-mono"> $$…$$ </code> فتتحوّل تلقائياً.
               </Help>
-              <Help t="لا يرى الطلبة شيئاً حتى تنشر">
-                ما تكتبه يُحفظ تلقائياً في <b>مسودّتك الخاصّة</b> — لا يراها الطلبة.
+              <Help t="لا يرى التلاميذ شيئاً حتى تنشر">
+                ما تكتبه يُحفظ تلقائياً في <b>مسودّتك الخاصّة</b> — لا يراها التلاميذ.
                 وحين تضغط <b>معاينة ونشر</b> ترى الشكل النهائي، وتصل النسخة كاملةً
                 إلى الجميع في اللحظة نفسها. وما دامت لديك تغييرات لم تُنشر تبقى شارة
                 <b> مسودّة — لم تُنشر بعد</b> ظاهرة أمامك.

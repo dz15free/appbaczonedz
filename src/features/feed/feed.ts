@@ -37,7 +37,7 @@ export type FeedType =
 export const FEED_TYPES: { id: FeedType; label: string; emoji: string; hint: string }[] = [
   { id: "question",   label: "سؤال",            emoji: "🧠", hint: "سؤال باختيارات وإجابة صحيحة وشرح" },
   { id: "quiz",       label: "تحدٍّ سريع",       emoji: "🎯", hint: "عدّة أسئلة متتالية مع نتيجة" },
-  { id: "poll",       label: "استفتاء",          emoji: "📊", hint: "رأي الطلبة — بلا إجابة صحيحة" },
+  { id: "poll",       label: "استفتاء",          emoji: "📊", hint: "رأي التلاميذ — بلا إجابة صحيحة" },
   { id: "flashcard",  label: "بطاقات مراجعة",    emoji: "📘", hint: "وجه/ظهر — تُحفظ في بطاقات التلميذ" },
   { id: "mistake",    label: "خطأ شائع",         emoji: "📝", hint: "الخطأ ← التصحيح ← لماذا ← نصيحة" },
   { id: "fact",       label: "معلومة",           emoji: "💡", hint: "حقيقة أو ملاحظة قصيرة" },

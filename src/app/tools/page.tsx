@@ -29,7 +29,7 @@ import { OG_DEFAULT } from "@/lib/seo";
 import { BRANCHES } from "@/features/calculator/branches";
 
 const TITLE = "أدوات البكالوريا — حاسبات ومخططات ومحاكاة مجانية";
-const DESC = "أدوات مجانية لطلبة البكالوريا في الجزائر: حساب المعدل، المعدل الموزون، مخطط المراجعة، مؤقت التركيز، ودليل التخصصات — أغلبها بلا تسجيل.";
+const DESC = "أدوات مجانية لتلاميذ البكالوريا في الجزائر: حساب المعدل، المعدل الموزون، مخطط المراجعة، مؤقت التركيز، ودليل التخصصات — أغلبها بلا تسجيل.";
 
 const TOOL_ICONS: Record<string, typeof faCalculator> = {
   "/calculate": faGaugeHigh,

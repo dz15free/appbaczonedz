@@ -303,7 +303,7 @@ export function ExamSetupSheet({
             </label>
             <p className="flex items-start gap-1.5 rounded-xl bg-primary/5 px-3 py-2 text-[11px] leading-relaxed text-text-muted">
               <FontAwesomeIcon icon={faCircleInfo} className="mt-0.5 h-3 w-3 shrink-0 text-primary" />
-              اجعل صلاحية ملفّ Drive «أي شخص لديه الرابط — مُشاهِد»، وإلّا رأى الطلبة صفحة طلب إذن
+              اجعل صلاحية ملفّ Drive «أي شخص لديه الرابط — مُشاهِد»، وإلّا رأى التلاميذ صفحة طلب إذن
               بدل الموضوع.
             </p>
             <button onClick={useCustom}
@@ -361,7 +361,7 @@ export function ExamSetupSheet({
 
             <p className="flex items-start gap-1.5 rounded-xl bg-primary/5 px-3 py-2 text-[11px] leading-relaxed text-text-muted">
               <FontAwesomeIcon icon={faCircleInfo} className="mt-0.5 h-3 w-3 shrink-0 text-primary" />
-              عند البدء تنتقل الغرفة إلى وضع الامتحان: تُغلق الدردشة ويرى الطلبة قاعة الامتحان.
+              عند البدء تنتقل الغرفة إلى وضع الامتحان: تُغلق الدردشة ويرى التلاميذ قاعة الامتحان.
               أدوات الغرفة كلّها تعود كما هي عند إنهاء المحاكاة.
             </p>
 

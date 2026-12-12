@@ -154,7 +154,7 @@ export default function CourseDetailsPage() {
           <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-amber-400/40 bg-amber-400/10 p-3">
             <CourseStatusBadge status={course.status} />
             <p className="text-[12px] font-bold text-amber-700">
-              معاينة خاصّة — هذه الدورة غير منشورة، ولا يراها الطلبة.
+              معاينة خاصّة — هذه الدورة غير منشورة، ولا يراها التلاميذ.
             </p>
           </div>
         )}

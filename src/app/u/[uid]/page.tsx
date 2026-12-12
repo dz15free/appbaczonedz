@@ -229,7 +229,7 @@ export default function UserProfilePage() {
           )}
         </div>
 
-        {/* الإنجازات — للطلبة فقط */}
+        {/* الإنجازات — للتلاميذ فقط */}
         {!isTeacher && (
           <div className="mt-4">
             <ProfileBadges

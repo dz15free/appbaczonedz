@@ -266,7 +266,7 @@ export function canTeacherDelete(status: CourseStatus): boolean {
 }
 
 /* المسوّدة والمرفوضة و«تعديلات مطلوبة» تُعدَّل كما كانت. والمنشورة
-   (والمقبولة والموقوفة) تُعدَّل **مباشرةً** أيضاً: تظهر التعديلات للطلبة
+   (والمقبولة والموقوفة) تُعدَّل **مباشرةً** أيضاً: تظهر التعديلات للتلاميذ
    فور الحفظ ويُبلَّغ الأدمن بملخّصها. أمّا أثناء المراجعة فلا تعديل —
    كي لا يتغيّر ما يراجعه الأدمن تحت يده. */
 export function canTeacherEdit(status: CourseStatus): boolean {
@@ -362,7 +362,7 @@ export async function publishCourse(course: Course) {
   });
   await addNotification(course.teacherId, {
     type: "course",
-    text: `🎉 نُشرت دورتك «${course.title}» — صارت متاحة للطلبة.`,
+    text: `🎉 نُشرت دورتك «${course.title}» — صارت متاحة للتلاميذ.`,
     link: `/courses/${course.id}`,
   });
 }

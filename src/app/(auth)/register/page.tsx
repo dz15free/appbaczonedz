@@ -93,7 +93,7 @@ export default function RegisterPage() {
     <div className="space-y-5">
       <div>
         <h1 className="font-display text-2xl font-extrabold">أنشئ حسابك 🎓</h1>
-        <p className="mt-1 text-sm text-text-muted">انضمّ إلى مجتمع طلبة الباك في دقيقة واحدة.</p>
+        <p className="mt-1 text-sm text-text-muted">انضمّ إلى مجتمع تلاميذ الباك في دقيقة واحدة.</p>
       </div>
 
       {msg && (
@@ -131,7 +131,7 @@ export default function RegisterPage() {
         </div>
         {accountType === "teacher" && (
           <p className="mt-2 text-[11px] leading-relaxed text-text-muted">
-            سيتمكّن الأساتذة من إنشاء غرف تدريس بشارة مميّزة واستقبال تقييمات الطلبة.
+            سيتمكّن الأساتذة من إنشاء غرف تدريس بشارة مميّزة واستقبال تقييمات التلاميذ.
           </p>
         )}
       </div>

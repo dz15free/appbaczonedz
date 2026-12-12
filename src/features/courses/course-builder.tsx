@@ -163,9 +163,9 @@ export function CourseBuilder({ course, content, teacher }: BuilderProps) {
   /* ── حفظ ── */
   async function persist(silent = false): Promise<string | null> {
     if (locked) return null;
-    /* الدورة المنشورة يراها الطلبة فوراً: لا تُحفظ ناقصةً */
+    /* الدورة المنشورة يراها التلاميذ فوراً: لا تُحفظ ناقصةً */
     if (live && !valid) {
-      setErr("أكمل الحقول الناقصة قبل الحفظ — التعديل يظهر للطلبة فوراً.");
+      setErr("أكمل الحقول الناقصة قبل الحفظ — التعديل يظهر للتلاميذ فوراً.");
       return null;
     }
     setSaving(true);
@@ -182,7 +182,7 @@ export function CourseBuilder({ course, content, teacher }: BuilderProps) {
         sessionVids.current = new Set();
         if (live) {
           await syncLiveEdit(courseId);
-          if (!silent) setMsg("نُشرت التعديلات للطلبة وأُبلغت الإدارة.");
+          if (!silent) setMsg("نُشرت التعديلات للتلاميذ وأُبلغت الإدارة.");
           return courseId;
         }
       } else {
@@ -316,7 +316,7 @@ export function CourseBuilder({ course, content, teacher }: BuilderProps) {
         <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-500/30 bg-emerald-500/8 p-3.5 text-[12.5px] leading-relaxed text-text-primary">
           <FontAwesomeIcon icon={faCircleInfo} className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
           <span>
-            <b>دورتك {COURSE_STATUS_LABEL[course!.status]}.</b> تعديلاتك تظهر للطلبة فور الضغط على «حفظ ونشر التعديلات»،
+            <b>دورتك {COURSE_STATUS_LABEL[course!.status]}.</b> تعديلاتك تظهر للتلاميذ فور الضغط على «حفظ ونشر التعديلات»،
             ويصل إشعار بملخّصها إلى الإدارة.
           </span>
         </div>
@@ -441,7 +441,7 @@ export function CourseBuilder({ course, content, teacher }: BuilderProps) {
                 </p>
                 <p className="mt-1 text-[11.5px] leading-relaxed text-text-muted">
                   {t === "free"
-                    ? "يسجّل التلميذ فوراً ويبدأ التعلّم. مناسبة لبناء ثقة الطلبة بك."
+                    ? "يسجّل التلميذ فوراً ويبدأ التعلّم. مناسبة لبناء ثقة التلاميذ بك."
                     : "يدفع التلميذ إلكترونياً أو عبر الإدارة، وتصلك حصّتك بعد خصم عمولة المنصّة."}
                 </p>
               </button>

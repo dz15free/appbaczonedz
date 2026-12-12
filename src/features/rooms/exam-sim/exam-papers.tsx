@@ -16,7 +16,7 @@ import {
 } from "@/features/rooms/exam-sim/exam-session";
 
 /* ════════════════════════════════════════════════════════════
-   أوراق الطلبة والتصحيح
+   أوراق التلاميذ والتصحيح
 
    بطاقات لا جدول: جدول بستّة أعمدة على هاتف بعرض ٣٦٠ بكسل يعني تمريراً
    أفقياً وقراءةً مستحيلة. كل ورقة بطاقة تُفتح فتُظهر الحلّ والمرفقات
@@ -51,7 +51,7 @@ export function ExamPapersPanel({
     setReleasing(true);
     try {
       const n = await releaseAllGrades(roomId, roomName, grades);
-      setMsg(`أُرسلت ${n} نتيجة إلى الطلبة.`);
+      setMsg(`أُرسلت ${n} نتيجة إلى التلاميذ.`);
       window.setTimeout(() => setMsg(""), 3000);
     } finally { setReleasing(false); }
   }
@@ -73,7 +73,7 @@ export function ExamPapersPanel({
   return (
     <div className="space-y-2.5 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[12.5px] font-extrabold text-text-primary">أوراق الطلبة ({papers.length})</p>
+        <p className="text-[12.5px] font-extrabold text-text-primary">أوراق التلاميذ ({papers.length})</p>
         {pendingRelease > 0 && (
           <button
             onClick={doReleaseAll}
@@ -315,7 +315,7 @@ export function ExamGradingSheet({
   }, [open, roomId]);
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="📝 أوراق الطلبة والتصحيح" maxHeight="90vh">
+    <BottomSheet open={open} onClose={onClose} title="📝 أوراق التلاميذ والتصحيح" maxHeight="90vh">
       <div className="-mx-1">
         <ExamPapersPanel
           roomId={roomId}

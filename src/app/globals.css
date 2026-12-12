@@ -6721,6 +6721,8 @@ html.bz-exam-mode .bz-exam-running { min-height: 100dvh; border: 0; border-radiu
    التطبيق يوفّر الرأس والتنقّل بنفسه، فتختفي نسخ الموقع منها.
    ════════════════════════════════════════════════════════════ */
 html[data-app="1"] [data-app-hide] { display: none !important; }
+/* نصّ لا يظهر إلّا داخل التطبيق (بديل ما يُخفى فيه، كدعوات الدفع). */
+html:not([data-app="1"]) [data-app-only] { display: none !important; }
 html[data-app="1"] .bz-shell-pad { padding-bottom: env(safe-area-inset-bottom, 0px) !important; }
 html[data-app="1"] body { overscroll-behavior-y: none; }
 /* داخل تطبيق Android تقع الصفحة تحت شريط التطبيق لا تحت الساعة، لكنّ WebView

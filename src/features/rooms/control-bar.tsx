@@ -478,7 +478,7 @@ export function RoomControlBar(p: RoomControlBarProps) {
               تضغط مرّتين، ولا ترى الخيارات المتاحة أصلاً. صارت
               الخيارات الثلاثة ظاهرة والحاليّ منها مميّز. */}
           {p.isOwner && p.ownerStatus && p.onPickStatus && (
-            <Section title="حالتك عند الطلبة" hint="تظهر إلى جانب اسمك في الغرفة">
+            <Section title="حالتك عند التلاميذ" hint="تظهر إلى جانب اسمك في الغرفة">
               {(["available", "busy", "brb"] as const).map((st) => (
                 <button
                   key={st}

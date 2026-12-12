@@ -766,7 +766,7 @@ function TeacherExamView({
 
       {/* ── تبويبان ── */}
       <div className="flex shrink-0 gap-1 border-b border-border bg-surface px-2 py-1.5 lg:hidden">
-        <TabBtn active={tab === "papers"} icon={faPenToSquare} label="أوراق الطلبة" onClick={() => setTab("papers")} />
+        <TabBtn active={tab === "papers"} icon={faPenToSquare} label="أوراق التلاميذ" onClick={() => setTab("papers")} />
         <TabBtn active={tab === "subject"} icon={faEye} label="الموضوع" onClick={() => setTab("subject")} />
       </div>
 
