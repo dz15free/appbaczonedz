@@ -804,6 +804,12 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
 }
 .dark .bz-pl { background: radial-gradient(38rem 26rem at 50% 38%, #161B3D 0%, #0A0D1C 62%, #0A0D1C 100%); }
 .bz-pl.is-leaving { opacity: 0; pointer-events: none; }
+/* شبكة أمان بلا JavaScript: الشاشة في HTML الخادم، وتختفي عادةً حين تعمل
+   الشيفرة. على شبكة ضعيفة (أو تطبيق آيفون المثبَّت من Safari) قد يتعثّر ملفّ
+   JS واحد فتبقى تدور إلى الأبد — فتختفي وحدها بعد 6 ثوانٍ، والصفحة تحتها
+   مُصيَّرة على الخادم ومقروءة. */
+.bz-pl { animation: bz-pl-giveup .3s ease 6s forwards; }
+@keyframes bz-pl-giveup { to { opacity: 0; visibility: hidden; } }
 .bz-pl.is-leaving .bz-pl-mark { transform: scale(1.06); transition: transform .28s cubic-bezier(.23, 1, .32, 1); }
 .bz-pl-mark { position: relative; display: grid; place-items: center; width: 116px; height: 116px; }
 .bz-pl-ring { position: absolute; inset: 0; width: 100%; height: 100%; animation: bz-pl-spin 1.1s linear infinite; }
@@ -1311,3 +1317,10 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
 .dark .bz-chat-bubble { background: #222A52; color: #F2F4FC; border-color: #313A68; }
 .bz-chat-name { color: #2A27D8; }
 .dark .bz-chat-name { color: #AEB8FF; }
+
+/* معادلات داخل نصّ عربيّ: المعادلة تبقى من اليسار إلى اليمين، معزولة عن
+   اتّجاه الجملة حولها، والطويلة منها تُمرَّر أفقياً بدل أن تخرج من الإطار. */
+.bz-mathtext .katex { direction: ltr; unicode-bidi: isolate; }
+.bz-mathtext .katex-display { direction: ltr; overflow-x: auto; overflow-y: hidden; padding: 2px 0; margin: .4em 0; }
+.bz-math-tabs { scrollbar-width: none; }
+.bz-math-tabs::-webkit-scrollbar { display: none; }

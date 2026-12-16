@@ -22,7 +22,9 @@ function isContentPath(p: string | null) {
   return !!p && CONTENT_PREFIXES.some((x) => p === x || p.startsWith(x + "/"));
 }
 const EXIT_MS = 280;
-const SAFETY_MS = 8000;
+/* لا تبقى الشاشة أكثر من هذا مهما تأخّر خطّ أو حساب (Safari على آيفون
+   قد لا يحلّ document.fonts.ready أبداً). */
+const SAFETY_MS = 5000;
 
 type PreloaderState = "visible" | "leaving" | "gone";
 

@@ -12,7 +12,8 @@ import {
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { initDrive, connectDrive, uploadToDrive, hasDriveToken, isDriveConfigured } from "@/lib/gdrive";
 import { AttachmentView } from "@/features/rooms/attachment-view";
-import { MathText, MATH_SNIPPETS, insertAtCursor } from "@/features/rooms/use-katex";
+import { MathText } from "@/features/rooms/use-katex";
+import { MathEditor } from "@/features/rooms/math-editor";
 import { saveFlashcard } from "@/features/study/save-flashcard";
 import {
   type Challenge, type ChallengeAnswer,
@@ -28,28 +29,6 @@ import {
    التلميذ: مساحة حل خاصة به وحده، يعدّلها ما دام التسليم مفتوحاً.
    الأستاذ: كل الحلول في لوحة واحدة، يقيّمها ويعرض أفضلها للجميع.
 ════════════════════════════════════════════════════════════ */
-
-/* شريط إدراج المعادلات — يكتب بصيغة $...$ ويُعرض منسّقاً */
-function MathBar({ taRef, onChange }: {
-  taRef: React.RefObject<HTMLTextAreaElement | null>;
-  onChange: (v: string) => void;
-}) {
-  return (
-    <div className="mt-2 flex flex-wrap gap-1">
-      {MATH_SNIPPETS.map((sn) => (
-        <button
-          key={sn.label}
-          type="button"
-          onClick={() => { if (taRef.current) insertAtCursor(taRef.current, sn, onChange); }}
-          title={sn.insert}
-          className="grid h-7 min-w-7 place-items-center rounded-lg bg-border px-1.5 text-xs font-bold text-text-primary transition active:scale-90 hover:bg-primary/10 hover:text-primary"
-        >
-          {sn.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /* ─────────── هوك مشترك ─────────── */
 export function useChallenge(roomId: string) {
@@ -233,16 +212,13 @@ export function StudentChallengeLayer({
           {canEdit ? (
             <>
               <label className="mt-4 block text-xs font-bold text-text-muted">مساحة حلّك (لا يراها إلا أنت والأستاذ)</label>
-              <textarea
-                ref={answerRef}
+              <MathEditor
+                taRef={answerRef}
                 value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder="اكتب خطوات حلّك هنا... (استعمل $x^2$ للمعادلات)"
+                onChange={setDraft}
+                placeholder="اكتب خطوات حلّك هنا… الصق معادلة أو اخترها من الرموز تحت"
                 rows={7}
-                dir="auto"
-                className="mt-1.5 w-full resize-y rounded-xl border border-border bg-background px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-primary"
               />
-              <MathBar taRef={answerRef} onChange={setDraft} />
 
               {/* إرفاق الحلّ: صورة الورقة أو ملفّ */}
               <div className="mt-3 rounded-xl border border-border p-3">
@@ -285,12 +261,6 @@ export function StudentChallengeLayer({
                 )}
                 {attErr && <p className="mt-1.5 text-[11px] font-bold text-danger">{attErr}</p>}
               </div>
-              {draft.includes("$") && (
-                <div className="mt-2 rounded-xl border border-border bg-background p-3">
-                  <p className="mb-1 text-[11px] font-bold text-text-muted">معاينة</p>
-                  <MathText text={draft} className="text-sm leading-relaxed text-text-primary" />
-                </div>
-              )}
               <button
                 onClick={send}
                 disabled={(!draft.trim() && !myAtt) || busy}
@@ -429,17 +399,15 @@ export function CreateChallengeSheet({ roomId, open, onClose }: {
         <p className="px-1 text-xs leading-relaxed text-text-muted">
           اكتب التمرين. سيحصل كل تلميذ على مساحة حل خاصة، وتصلك كل الحلول في لوحة واحدة.
         </p>
-        <textarea
-          ref={qRef}
+        <MathEditor
+          taRef={qRef}
           value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="مثال: احسب نهاية (x²−1)/(x−1) لمّا x يؤول إلى 1، مع تبرير كل خطوة. للمعادلات اكتبها بين $…$"
+          onChange={setQ}
+          placeholder="مثال: احسب نهاية (x²−1)/(x−1) لمّا x يؤول إلى 1، مع تبرير كل خطوة. الصق المعادلة كما هي أو اخترها من الرموز"
           rows={5}
-          dir="auto"
           autoFocus
-          className="mt-2 w-full resize-y rounded-xl border border-border bg-background px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-primary"
+          previewLabel="معاينة كما سيراها التلاميذ"
         />
-        <MathBar taRef={qRef} onChange={setQ} />
 
         {/* المرفق */}
         <div className="mt-3 rounded-xl border border-border p-3">
@@ -495,12 +463,6 @@ export function CreateChallengeSheet({ roomId, open, onClose }: {
             ))}
           </div>
         </div>
-        {q.includes("$") && (
-          <div className="mt-2 rounded-xl border border-border bg-background p-3">
-            <p className="mb-1 text-[11px] font-bold text-text-muted">معاينة كما سيراها التلاميذ</p>
-            <MathText text={q} className="text-sm leading-relaxed text-text-primary" />
-          </div>
-        )}
         <p className="mt-2 px-1 text-[11px] text-text-muted">
           بدء تحدٍّ جديد يمسح حلول التحدي السابق.
         </p>
