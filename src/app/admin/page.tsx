@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { SiteEditor } from "@/features/admin/site-editor";
 import { listenExcluded, setLeaderboardExcluded, deleteUserData } from "@/features/admin/moderation";
 import { GuideEditor } from "@/features/admin/guide-editor";
@@ -241,7 +241,10 @@ export default function AdminPage() {
   const router = useRouter();
   const { user, loading } = useAuth();
   const profile = useProfile(user?.uid);
-  const { settings } = useSiteSettings();
+  const { settings, loaded: settingsLoaded } = useSiteSettings();
+  /* الحقول تُملأ من الإعدادات مرّة واحدة عند وصولها. كانت تُعاد مع كلّ
+     تغيير، فحفظ بطاقة واحدة يمحو ما كُتب ولم يُحفظ في البطاقات الأخرى. */
+  const fieldsSynced = useRef(false);
 
   const [reports, setReports] = useState<Report[]>([]);
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
@@ -342,6 +345,8 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
+    if (!settingsLoaded || fieldsSynced.current) return;
+    fieldsSynced.current = true;
     setLogoUrl(settings.logoUrl ?? "");
     setFaviconUrl(settings.faviconUrl ?? "");
     setSiteName(settings.siteName ?? "BacZoneDZ");
@@ -372,7 +377,7 @@ export default function AdminPage() {
     setSidebarArticlesLabel(settings.sidebarArticles?.label ?? "");
     setSidebarArticlesLimit(String(settings.sidebarArticles?.limit ?? 4));
     setAllowReg(settings.allowRegistration !== false);
-  }, [settings]);
+  }, [settings, settingsLoaded]);
 
   // Reports
   useEffect(() => {
