@@ -1303,3 +1303,11 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
     line-height: 1.25;
   }
 }
+
+/* ── فقاعات الدردشة: رسائل الآخرين كانت `bg-background` فوق لوح `bg-surface`
+   — في الغرفة الداكنة لونان متقاربان جدّاً فتبدو الرسالة رماديّةً باهتة بلا
+   حدود، والاسم بأزرق داكن على كحليّ. الآن سطح مميّز بحدّ رفيع ونصّ واضح. ── */
+.bz-chat-bubble { background: #EEF0F7; color: #14143a; border: 1px solid #E0E4EF; }
+.dark .bz-chat-bubble { background: #222A52; color: #F2F4FC; border-color: #313A68; }
+.bz-chat-name { color: #2A27D8; }
+.dark .bz-chat-name { color: #AEB8FF; }

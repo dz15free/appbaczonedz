@@ -154,7 +154,7 @@ export function ChatPanel({ roomId, isOwner = false, canModerate = false }: { ro
           return (
             <div key={m.id} className="group flex flex-col items-start">
               <div className="flex w-full items-center justify-between gap-1">
-                <span className="text-xs font-bold text-primary">{m.userName}</span>
+                <span className="bz-chat-name text-xs font-bold">{m.userName}</span>
                 {(canModerate || isOwner || mine) && (
                   <button
                     onClick={() => deleteRoomMessage(roomId, m.id)}
@@ -168,7 +168,7 @@ export function ChatPanel({ roomId, isOwner = false, canModerate = false }: { ro
               {m.type === "text" && (
                 <div
                   className={`mt-1 max-w-[85%] rounded-md px-3 py-2 text-sm ${
-                    mine ? "bg-gradient-primary text-white" : "bg-background text-text-primary"
+                    mine ? "bg-gradient-primary text-white" : "bz-chat-bubble"
                   }`}
                 >
                   <RichText text={m.text ?? ""} compact />

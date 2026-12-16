@@ -6,7 +6,7 @@
 
 export type ModuleIcon =
   | "rooms" | "voice" | "courses" | "library" | "community" | "ai"
-  | "tools" | "specialties" | "achievements" | "files" | "groups" | "exam";
+  | "tools" | "specialties" | "achievements" | "files" | "groups" | "exam" | "screen" | "rating" | "messages" | "shelf";
 
 export interface PlatformModule {
   icon: ModuleIcon;
@@ -18,7 +18,8 @@ export interface PlatformModule {
 }
 
 export const MODULES: PlatformModule[] = [
-  { icon: "rooms", title: "غرف الدراسة المباشرة", desc: "سبورة مشتركة، فيديو متزامن، دردشة وملفّات: حصّة كاملة داخل المتصفّح.", href: "/features/study-rooms", tone: "indigo", tag: "مباشر" },
+  { icon: "rooms", title: "غرف الدراسة المباشرة", desc: "سبورة مشتركة، فيديو وPDF متزامنان، دردشة وأسئلة مجهولة واستفتاءات: حصّة كاملة على الهاتف أو الحاسوب.", href: "/features/study-rooms", tone: "indigo", tag: "مباشر" },
+  { icon: "screen", title: "مشاركة الشاشة", desc: "الأستاذ يعرض شرائحه أو برنامجه من حاسوبه، والتلاميذ يشاهدون بوضوح على أيّ جهاز وأيّ شبكة — 4G أو ADSL أو الألياف.", href: "/features/study-rooms", tone: "sky", tag: "جديد" },
   { icon: "voice", title: "الصوت الجماعي", desc: "الأستاذ يعطي الكلمة ويسحبها، ورفع اليد بالدور. خفيف على بيانات الهاتف.", href: "/features/group-voice", tone: "violet" },
   { icon: "courses", title: "الدورات", desc: "دورات من أساتذة: دروس مرتّبة، فيديو وملفّات، وتقدّمك محفوظ درساً درساً.", href: "/register", tone: "emerald" },
   { icon: "library", title: "ملخّصات لكلّ الشعب", desc: "ملخّص مجّاني لكلّ وحدة من المنهج، مرتّب حسب المادّة ومعاملها — يُقرأ ويُحمَّل بلا حساب.", href: "/summaries", tone: "amber", tag: "مجّاني" },
@@ -30,19 +31,23 @@ export const MODULES: PlatformModule[] = [
   { icon: "specialties", title: "دليل التخصّصات", desc: "ماذا تدرس، كيف تُقبل، وآخر معدّلات التوجيه بمصادرها الرسمية.", href: "/specialties", tone: "indigo" },
   { icon: "achievements", title: "الإنجازات والترتيب", desc: "نقاط ومستويات وأوسمة وسلسلة أيّام تحفّزك على الاستمرار.", href: "/features/achievements", tone: "amber" },
   { icon: "files", title: "عرض الملفّات", desc: "PDF وWord وPowerPoint تُعرض فوراً بلا تحميل، والأستاذ يكتب فوقها.", href: "/features/file-sharing", tone: "emerald" },
+  { icon: "shelf", title: "مكتبة الأساتذة", desc: "دروس ومواضيع وملفّات يرفعها الأساتذة، مرتّبة حسب المادّة والفصل.", href: "/register", tone: "teal" },
+  { icon: "messages", title: "الرسائل الخاصّة", desc: "تواصل مع زملائك وأساتذتك مباشرة، مع إشعار فوريّ على هاتفك.", href: "/register", tone: "sky" },
+  { icon: "rating", title: "تقييم الأساتذة", desc: "بعد كلّ حصّة يقيّم التلاميذ أستاذهم بالنجوم وتعليق، فتعرف من يشرح جيّداً قبل أن تنضمّ.", href: "/register", tone: "rose" },
 ];
 
 export const STUDENT_POINTS = [
-  "احضر حصصاً مباشرة على سبورة تفاعلية، واسأل بالصوت أو الكتابة.",
+  "احضر حصصاً مباشرة: سبورة، صوت، وشاشة الأستاذ أمامك — على هاتفك.",
+  "راجع بملخّصات كلّ الوحدات وحوليات البكالوريا بحلولها، مجّاناً.",
   "حلّ تحدّيات الأستاذ في مساحتك الخاصّة، دون أن يرى غيرك حلّك.",
   "تابع دوراتك، وراجع بالبطاقات ومؤقّت التركيز وبرنامج المراجعة.",
   "احسب معدّلك وموزونك، واختر تخصّصك بأرقام التوجيه الحقيقية.",
 ];
 
 export const TEACHER_POINTS = [
-  "أنشئ غرفة في ثوانٍ، واشرح على السبورة بالصوت والملفّات.",
+  "أنشئ غرفة في ثوانٍ، واشرح على السبورة أو شارك شاشة حاسوبك بالصوت.",
   "اطرح تحدّياً وشاهد حلول تلاميذك كلّهم في لوحة واحدة.",
-  "انشر دوراتك وملخّصاتك، مجّانية أو مدفوعة، ليقيّمها تلاميذك.",
+  "انشر دوراتك وملخّصاتك، وتابع تقييمات تلاميذك وأرباحك من لوحتك.",
   "نظّم تلاميذك في مجموعات، وأرسل ملخّص الحصّة بعد نهايتها.",
 ];
 

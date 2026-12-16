@@ -11,6 +11,10 @@ import {
   faClipboardCheck,
   faCompass,
   faFileLines,
+  faDesktop,
+  faStar,
+  faComments,
+  faBook,
   faGraduationCap,
   faHandPointUp,
   faLayerGroup,
@@ -73,6 +77,10 @@ const MODULE_ICON: Record<ModuleIcon, typeof faUsers> = {
   specialties: faCompass,
   achievements: faTrophy,
   files: faFileLines,
+  screen: faDesktop,
+  rating: faStar,
+  messages: faComments,
+  shelf: faBook,
 };
 
 export default async function LandingPage() {

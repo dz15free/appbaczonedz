@@ -997,7 +997,7 @@ export function RoomNotes({
       )}
 
       {/* ── سطح المستند ── */}
-      <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">
+      <div className="bz-notes-scroll min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">
         {editable && !preview ? (
           <div
             ref={edRef}

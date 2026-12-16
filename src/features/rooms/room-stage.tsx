@@ -6,6 +6,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSpinner } from "@fortawesome/free-solid-svg-icons";
 import { RoomNotes } from "@/features/rooms/room-notes";
 import { ScreenStage } from "@/features/rooms/screen-stage";
+import { useScreen } from "@/features/voice/screen-store";
 import { WaitingScreen } from "@/features/rooms/waiting-screen";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useMediaQuery } from "@/lib/use-media";
@@ -143,11 +144,13 @@ function PaneHead({
       <span className="flex-1" />
       {isOwner && (
         <span className="flex shrink-0 items-center gap-0.5">
-          <button type="button" title="تبديل الشاشتين" aria-label="تبديل الشاشتين"
-            onClick={onSwap}
-            className="grid h-6 w-6 place-items-center rounded-lg text-[var(--bz-ink-3)] transition hover:bg-[var(--bz-blue-050)] hover:text-[var(--bz-blue)]">
-            <Icon name="redo" size={12} />
-          </button>
+          {onSwap && (
+            <button type="button" title="تبديل الشاشتين" aria-label="تبديل الشاشتين"
+              onClick={onSwap}
+              className="grid h-6 w-6 place-items-center rounded-lg text-[var(--bz-ink-3)] transition hover:bg-[var(--bz-blue-050)] hover:text-[var(--bz-blue)]">
+              <Icon name="redo" size={12} />
+            </button>
+          )}
           <button type="button" title="اجعلها الشاشة الوحيدة" aria-label="اجعلها الشاشة الوحيدة"
             onClick={onExpand}
             className="grid h-6 w-6 place-items-center rounded-lg text-[var(--bz-ink-3)] transition hover:bg-[var(--bz-blue-050)] hover:text-[var(--bz-blue)]">
@@ -166,13 +169,19 @@ function PaneHead({
 
 export function RoomStage({
   roomId, roomName, subject, isOwner, isPrivileged,
-  tool, second, ratio, memberCount, ownerStatus,
+  tool, second: secondTool, ratio, memberCount, ownerStatus,
   onPickTool, onRatio, onSwap, onCloseSecond, onExpand,
   examLayer, examPaused,
 }: RoomStageProps) {
+  /* الشاشة المشتركة شاشةً ثانية: حالتها في عقدة المشارِك (لا في `stage`)،
+     فحين تُوضع بجانب الأداة تأخذ المنطقة «ب»، وتتنحّى الشاشة الثانية
+     المختارة (إن وُجدت) دون أن تُمحى — تعود حين تُرفع الشاشة أو تنتهي. */
+  const sc = useScreen();
+  const screenDocked = !!sc.active && !!sc.docked;
+  const second = screenDocked ? null : secondTool;
   const mounted = useRef<Set<RoomTool>>(new Set([tool]));
   mounted.current.add(tool);
-  if (second) mounted.current.add(second);
+  if (secondTool) mounted.current.add(secondTool);
   const has = (t: RoomTool) => mounted.current.has(t);
   useEffect(() => {
     mounted.current.add(tool);
@@ -180,7 +189,7 @@ export function RoomStage({
   }, [tool, second]);
 
   const examOn = Boolean(examLayer);
-  const split = Boolean(second) && second !== tool;
+  const split = (Boolean(second) && second !== tool) || screenDocked;
 
   /* ── وضع العرض: قياس الجهاز لا تخمينه ── */
   const wide = useMediaQuery("(min-width: 1024px)");
@@ -192,6 +201,8 @@ export function RoomStage({
      لكل جهاز، فلا يفرض الأستاذ على هاتفٍ ما لا يتّسع له. */
   const [phonePick, setPhonePick] = useState<"a" | "b">("a");
   useEffect(() => { if (!split) setPhonePick("a"); }, [split]);
+  /* على الهاتف: حين تُوضع الشاشة بجانب الأداة يراها التلميذ أوّلاً */
+  useEffect(() => { if (screenDocked) setPhonePick("b"); }, [screenDocked]);
   const singleSplit = split && mode === "single";
   const showA = !singleSplit || phonePick === "a";
   const showB = split && (!singleSplit || phonePick === "b");
@@ -307,9 +318,11 @@ export function RoomStage({
       <PaneHead
         tool={t}
         isOwner={isOwner}
-        onSwap={onSwap}
-        onClose={onCloseSecond}
-        onExpand={() => onExpand?.(t)}
+        /* الشاشة بجانب الأداة: الإغلاق والتكبير يرفعان الشاشة فتعود الأداة
+           وحدها، والتبديل لا معنى له (الشاشة ليست سطحاً في `stage`). */
+        onSwap={screenDocked ? undefined : onSwap}
+        onClose={screenDocked ? () => sc.setDocked?.(false) : onCloseSecond}
+        onExpand={() => (screenDocked ? sc.setDocked?.(false) : onExpand?.(t))}
       />
     ) : undefined;
   const visibleOf = (t: RoomTool) => {
@@ -372,9 +385,9 @@ export function RoomStage({
               examOn
               paused={examPaused}
               isOwner={isOwner}
-              onSwap={onSwap}
-              onClose={onCloseSecond}
-              onExpand={() => onExpand?.(tool)}
+              onSwap={screenDocked ? undefined : onSwap}
+              onClose={screenDocked ? () => sc.setDocked?.(false) : onCloseSecond}
+              onExpand={() => (screenDocked ? sc.setDocked?.(false) : onExpand?.(tool))}
             />
           )}
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{examLayer}</div>
@@ -405,7 +418,7 @@ export function RoomStage({
 
       {/* الهاتف العموديّ: مبدّل بين الشاشتين بدل تقسيمٍ لا يُقرأ.
           صفٌّ في التخطيط لا طبقة عائمة — انظر `StageSwitcher`. */}
-      {singleSplit && second && (
+      {singleSplit && (second || screenDocked) && (
         <StageSwitcher
           value={phonePick}
           onPick={setPhonePick}
@@ -415,13 +428,25 @@ export function RoomStage({
               label: examOn ? "الامتحان" : TOOL_LABEL[tool].label,
               icon: examOn ? ("book" as IconName) : TOOL_LABEL[tool].icon,
             },
-            { k: "b", label: TOOL_LABEL[second].label, icon: TOOL_LABEL[second].icon },
+            second
+              ? { k: "b", label: TOOL_LABEL[second].label, icon: TOOL_LABEL[second].icon }
+              : { k: "b", label: "الشاشة", icon: "screen" as IconName },
           ]}
         />
       )}
 
-      {/* الشاشة المشارَكة تعلو المسرح كلّه — انظر screen-stage.tsx */}
-      <ScreenStage />
+      {/* الشاشة المشارَكة: بجانب الأداة (شاشة ثانية) أو تعلو المسرح كلّه —
+          انظر screen-stage.tsx */}
+      {screenDocked ? (
+        <div
+          className="bz-pane relative z-[3] flex min-h-0 min-w-0 flex-col overflow-hidden bg-background"
+          style={{ gridArea: mode === "single" ? "a" : "b", visibility: showB ? "visible" : "hidden" }}
+        >
+          <ScreenStage ownerStatus={ownerStatus} docked />
+        </div>
+      ) : (
+        <ScreenStage ownerStatus={ownerStatus} />
+      )}
     </div>
   );
 }

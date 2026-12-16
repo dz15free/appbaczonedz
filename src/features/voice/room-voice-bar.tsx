@@ -61,8 +61,8 @@ const MIC_NOTICE: Record<Exclude<MicResult, "ok">, Omit<Notice, "action">> = {
 const SCREEN_NOTICE: Partial<Record<ScreenResult, Omit<Notice, "action">>> = {
   forbidden: { kind: "info", title: "مشاركة الشاشة بإذن صاحب الغرفة", body: "اطلب الكلمة؛ حين يأذن لك تستطيع مشاركة شاشتك." },
   unsupported: { kind: "info", title: "المشاركة من متصفّح الحاسوب", body: "ابدأ مشاركة الشاشة من Chrome أو Edge أو Firefox على الحاسوب. المشاهدة تعمل على كلّ الأجهزة." },
-  budget: { kind: "info", title: "مشاركة الشاشة متوقّفة مؤقّتاً", body: "بلغ استهلاكها الحدّ المجّاني لهذا الشهر. الصوت والسبورة والملفّات تعمل كالعادة." },
-  network: { kind: "error", title: "تعذّرت مشاركة الشاشة", body: "خادم البثّ لم يقبل الشاشة. أعد المحاولة بعد لحظة." },
+  budget: { kind: "info", title: "مشاركة الشاشة غير متاحة الآن", body: "الصوت والسبورة والملفّات تعمل كالعادة. جرّب المشاركة لاحقاً." },
+  network: { kind: "error", title: "تعذّرت مشاركة الشاشة", body: "تحقّق من الإنترنت وأعد المحاولة بعد لحظة." },
 };
 
 function joinErrorNotice(e: unknown, canAdmin: boolean): Omit<Notice, "action"> {
@@ -144,6 +144,7 @@ export function RoomVoiceBar({
   const [screens, setScreens] = useState<Record<string, MediaStream>>({});
   const [myScreen, setMyScreen] = useState<MediaStream | null>(null);
   const [screenBusy, setScreenBusy] = useState(false);
+  const [screenPaused, setScreenPaused] = useState(false);
   const [expanded, setExpanded] = useState(false);
   useFullscreenState();
 
@@ -206,6 +207,7 @@ export function RoomVoiceBar({
       });
     };
     m.onScreenChange = setMyScreen;
+    m.onScreenPaused = setScreenPaused;
     m.onRemoteGone = (uid) => {
       stopMonitor(uid);
       setStreams((s) => { const n = { ...s }; delete n[uid]; return n; });
@@ -339,14 +341,21 @@ export function RoomVoiceBar({
     startSelfMonitor(m);
   }
 
+  const toggleMicRef = useRef(toggleMic);
+  toggleMicRef.current = toggleMic;
+
   /* ── مشاركة الشاشة ── */
-  async function toggleScreen() {
+  async function toggleScreen(dock = false) {
     const m = managerRef.current;
     if (!m || screenBusy) return;
-    if (m.isSharing()) { await m.stopScreen(); return; }
+    if (m.isSharing()) {
+      if (dock && user) { await m.setScreenDock(user.uid, true); return; }
+      await m.stopScreen(); return;
+    }
     setScreenBusy(true);
     const res = await m.startScreen();
     setScreenBusy(false);
+    if (res === "ok" && dock && user) await m.setScreenDock(user.uid, true);
     if (res === "ok" || res === "cancelled") return;
     const n = SCREEN_NOTICE[res];
     if (!n) return;
@@ -356,6 +365,12 @@ export function RoomVoiceBar({
   }
   const toggleScreenRef = useRef(toggleScreen);
   toggleScreenRef.current = toggleScreen;
+  async function switchWindow() {
+    const m = managerRef.current;
+    if (!m) return;
+    const res = await m.switchScreen();
+    if (res === "network") setNotice({ ...SCREEN_NOTICE.network! });
+  }
 
   const myAllowed = isOwner || !!participants.find((p) => p.uid === user?.uid)?.allowed;
   const [shareSupported, setShareSupported] = useState(false);
@@ -378,11 +393,24 @@ export function RoomVoiceBar({
       sharing: !!myScreen,
       busy: screenBusy,
       start: () => void toggleScreenRef.current(),
+      startDocked: () => void toggleScreenRef.current(true),
+      docked: !!active && !!participants.find((p) => p.uid === active!.uid)?.screenDock,
+      canDock: !!active && (active.mine || isOwner),
+      setDocked: (d) => { if (active) void managerRef.current?.setScreenDock(active.uid, d); },
       stop: () => void managerRef.current?.stopScreen(),
       setLayer: (uid, rid) => void managerRef.current?.setScreenLayer(uid, rid),
+      paused: screenPaused,
+      setPaused: (p) => void managerRef.current?.setScreenPaused(p),
+      switchWindow: () => void switchWindow(),
+      micOn,
+      micBusy,
+      toggleMic: () => void toggleMicRef.current(),
+      people: participants.map((p) => ({ uid: p.uid, name: p.name, micOn: !!p.micOn, screenPaused: !!p.screenPaused })),
+      speaking,
+      ownerId,
       stats: (uid) => managerRef.current?.screenInboundStats(uid) ?? Promise.resolve(null),
     });
-  }, [screens, myScreen, participants, ownerId, user, listening, myAllowed, shareSupported, screenBusy]);
+  }, [screens, myScreen, participants, ownerId, user, listening, myAllowed, shareSupported, screenBusy, screenPaused, micOn, micBusy, speaking, isOwner]);
   useEffect(() => () => publishScreen(null), []);
 
   const speakerUid = listening

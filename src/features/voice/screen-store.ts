@@ -20,10 +20,34 @@ export type ScreenState = {
   start?: () => void;
   stop?: () => void;
   setLayer?: (uid: string, rid: "f" | "h") => void;
+  /** إيقاف/استئناف شاشتي مؤقّتاً، وتبديل النافذة بلا قطع */
+  paused: boolean;
+  setPaused?: (p: boolean) => void;
+  switchWindow?: () => void;
+  /** الميكروفون — يتحكّم فيه المشارِك من لوحته دون الرجوع إلى الشريط */
+  micOn: boolean;
+  micBusy: boolean;
+  toggleMic?: () => void;
+  /** من في الصوت ومن يتكلّم — لإطار الأستاذ على الشاشة */
+  people: { uid: string; name: string; micOn: boolean; screenPaused: boolean }[];
+  speaking: Record<string, boolean>;
+  ownerId?: string;
+  /** الشاشة معروضة شاشةً ثانية بجانب الأداة */
+  docked?: boolean;
+  /** يملك نقلها بين «فوق الأداة» و«بجانبها»: المشارِك وصاحب الغرفة */
+  canDock?: boolean;
+  setDocked?: (dock: boolean) => void;
+  /** يبدأ المشاركة ويضعها بجانب الأداة مباشرة */
+  startDocked?: () => void;
+  /** دعوة «شارك شاشتك» عند فتح غرفة بدأت بمشاركة الشاشة */
+  invite?: boolean;
   stats?: (uid: string) => Promise<{ lost: number; received: number; fps: number } | null>;
 };
 
-const EMPTY: ScreenState = { active: null, canShare: false, sharing: false, busy: false };
+const EMPTY: ScreenState = {
+  active: null, canShare: false, sharing: false, busy: false,
+  paused: false, micOn: false, micBusy: false, people: [], speaking: {},
+};
 let state: ScreenState = EMPTY;
 const listeners = new Set<() => void>();
 
@@ -31,6 +55,10 @@ export function publishScreen(next: Partial<ScreenState> | null) {
   state = next === null ? EMPTY : { ...state, ...next };
   listeners.forEach((l) => l());
 }
+
+/** يعرض دعوة المشاركة مرّة واحدة (تُطوى عند المشاركة أو الإغلاق) */
+export function requestShareInvite() { publishScreen({ invite: true }); }
+export function dismissShareInvite() { publishScreen({ invite: false }); }
 
 export function useScreen(): ScreenState {
   return useSyncExternalStore(

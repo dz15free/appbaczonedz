@@ -45,6 +45,7 @@ import dynamic from "next/dynamic";
 import { loginHrefFor } from "@/features/auth/use-require-auth";
 import { WorkspaceBar, LiveBadge, BarButton, Segmented } from "@/components/ui/workspace";
 import { RoomStage } from "@/features/rooms/room-stage";
+import { requestShareInvite } from "@/features/voice/screen-store";
 import { useStageSplit } from "@/features/rooms/use-stage-split";
 import { SpeakerRail } from "@/features/rooms/speaker-rail";
 import { RoomControlBar } from "@/features/rooms/control-bar";
@@ -251,6 +252,9 @@ export default function RoomPage() {
     startApplied.current = true;
     if (start === "exam") setExamSetupOpen(true);
     else if (start === "whiteboard" || start === "video" || start === "notes" || start === "files") setTool(start);
+    /* «مشاركة الشاشة»: المتصفّح لا يفتح نافذة اختيار الشاشة إلّا بضغطة من
+       المستخدم، فنفتح على السبورة ونعرض دعوةً بزرّ «شارك شاشتك». */
+    else if (start === "screen") { setTool("whiteboard"); requestShareInvite(); }
     url.searchParams.delete("start");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
     // eslint-disable-next-line react-hooks/exhaustive-deps

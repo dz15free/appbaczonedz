@@ -10,6 +10,7 @@ import { createRoom, type RoomType } from "@/features/rooms/rooms";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useProfile } from "@/features/auth/use-profile";
 import { Input, Button } from "@/components/ui/field";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faArrowLeft,
@@ -36,13 +37,25 @@ const TYPES: { id: RoomType; label: string; description: string; icon: typeof fa
    الغرفة عليه مباشرة، بدل شاشة ترحيب ثمّ البحث عن الأداة. الاختيار لا
    يُحفظ في الغرفة: يُمرَّر في الرابط مرّة واحدة ويطبّقه صاحب الغرفة
    عند دخوله، بالصلاحيات نفسها التي يغيّر بها الأداة من داخلها. */
-type StartTool = "whiteboard" | "video" | "notes" | "files" | "exam";
-const START_TOOLS: { id: StartTool; label: string; hint: string; emoji: string; teacherOnly?: boolean }[] = [
-  { id: "whiteboard", label: "السبورة", hint: "شرح وحلّ تمارين", emoji: "✏️" },
-  { id: "video", label: "فيديو", hint: "مشاهدة جماعية متزامنة", emoji: "🎬" },
-  { id: "notes", label: "ملاحظات", hint: "ملخّص يُكتب أمام الجميع", emoji: "📝" },
-  { id: "files", label: "ملفّات", hint: "موضوع أو درس PDF", emoji: "📄" },
-  { id: "exam", label: "محاكاة البكالوريا", hint: "امتحان بوقت حقيقي", emoji: "🎓", teacherOnly: true },
+type StartTool = "whiteboard" | "video" | "screen" | "notes" | "files" | "exam";
+const START_TOOLS: { id: StartTool; label: string; hint: string; icon: IconName; teacherOnly?: boolean }[] = [
+  { id: "whiteboard", label: "السبورة", hint: "شرح وحلّ تمارين", icon: "pen" },
+  { id: "screen", label: "مشاركة الشاشة", hint: "شرائح أو برنامج من حاسوبك", icon: "screen" },
+  { id: "video", label: "فيديو", hint: "مشاهدة جماعية متزامنة", icon: "video" },
+  { id: "files", label: "ملفّات", hint: "موضوع أو درس PDF", icon: "file" },
+  { id: "notes", label: "ملاحظات", hint: "ملخّص يُكتب أمام الجميع", icon: "note" },
+  { id: "exam", label: "محاكاة البكالوريا", hint: "امتحان بوقت حقيقي", icon: "graduation", teacherOnly: true },
+];
+
+/* ما في كلّ غرفة — يظهر في المعاينة على الحاسوب */
+const ROOM_FEATURES: { icon: IconName; label: string }[] = [
+  { icon: "mic", label: "صوت مباشر بإذن صاحب الغرفة" },
+  { icon: "screen", label: "مشاركة الشاشة من الحاسوب" },
+  { icon: "pen", label: "سبورة مشتركة بالمعادلات" },
+  { icon: "video", label: "فيديو وPDF متزامنان للجميع" },
+  { icon: "chat", label: "دردشة وأسئلة مجهولة" },
+  { icon: "poll", label: "استفتاءات وتحدّيات" },
+  { icon: "timer", label: "مؤقّت وملخّص الحصّة" },
 ];
 
 export const ROOM_SUBJECTS = ALL_SUBJECTS.map((s) => ({ id: s.id, name: s.name, label: s.name }));
@@ -70,7 +83,8 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
   /* الاسم اختياري: بلا اسم تُسمّى الغرفة بما ستفعلونه واسم صاحبها،
      مثل «فيديو مع سارة» — فتُنشأ في ضغطتين. */
   const firstName = (user?.displayName || profile?.name || "").trim().split(/\s+/)[0];
-  const startLabel = START_TOOLS.find((t) => t.id === start)?.label ?? "مراجعة";
+  const startTool = START_TOOLS.find((t) => t.id === start);
+  const startLabel = start === "screen" ? "عرض" : startTool?.label ?? "مراجعة";
   const defaultName = firstName ? `${startLabel} مع ${firstName}` : `${startLabel} — غرفة دراسة`;
 
   async function handleCreate() {
@@ -114,19 +128,19 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="create-room-title"
-        className="flex max-h-[100dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] border border-border bg-surface shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-[28px]"
+        className="bz-newroom flex max-h-[100dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] border border-border bg-surface shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-[28px] lg:max-w-5xl"
         onClick={(e) => e.stopPropagation()}
       >
         <header className="flex shrink-0 items-start gap-3 border-b border-border px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-7 sm:pt-5">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
-            <FontAwesomeIcon icon={faGraduationCap} className="h-5 w-5" />
+          <span className="bz-newroom-mark grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-white">
+            <Icon name="plus" size={20} />
           </span>
           <div className="min-w-0 flex-1">
             <h2 id="create-room-title" className="font-display text-xl font-extrabold tracking-tight sm:text-2xl">
               غرفة جديدة
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-text-muted sm:text-sm">
-              اختر أداة البداية، والغرفة جاهزة في ضغطة.
+              اختر ما تبدؤون به، والغرفة جاهزة في ضغطة. كلّ الأدوات متاحة داخلها.
             </p>
           </div>
           <button
@@ -139,14 +153,14 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7 sm:py-6">
-          <div className="space-y-6">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:overflow-hidden">
+          <div className="space-y-6 px-5 py-5 sm:px-7 sm:py-6 lg:overflow-y-auto">
             <section>
               <div className="mb-3">
-                <h3 className="text-sm font-extrabold text-text-primary">بأيّ أداة تبدأ الغرفة؟</h3>
-                <p className="mt-0.5 text-[11px] text-text-muted">هذه أوّل ما يظهر فقط — كل الأدوات تبقى متاحة داخل الغرفة، وتنتقل بينها متى شئت.</p>
+                <h3 className="text-sm font-extrabold text-text-primary">بماذا تبدؤون؟</h3>
+                <p className="mt-0.5 text-[11px] text-text-muted">أوّل ما يظهر عند الدخول فقط — تنتقلون بين الأدوات متى شئتم.</p>
               </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {START_TOOLS.filter((t) => !t.teacherOnly || isTeacher).map((t) => {
                   const selected = start === t.id;
                   return (
@@ -155,15 +169,13 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
                       type="button"
                       onClick={() => setStart(t.id)}
                       aria-pressed={selected}
-                      className={`flex min-h-[84px] flex-col items-center justify-center gap-1 rounded-2xl border p-2.5 text-center transition active:scale-[.98] ${
-                        selected
-                          ? "border-primary bg-primary/10 text-primary dark:bg-primary/25 dark:text-white"
-                          : "border-border bg-background text-text-primary hover:border-primary/40"
-                      }`}
+                      className="bz-newroom-tool"
                     >
-                      <span className="text-xl" aria-hidden="true">{t.emoji}</span>
-                      <span className="text-[13px] font-extrabold leading-tight">{t.label}</span>
-                      <span className={`text-[10px] leading-tight ${selected ? "text-primary/80 dark:text-white/75" : "text-text-muted"}`}>{t.hint}</span>
+                      <span className="bz-newroom-tool-ic" aria-hidden="true"><Icon name={t.icon} size={19} /></span>
+                      <span className="min-w-0 text-start">
+                        <span className="block text-[13px] font-extrabold leading-tight">{t.label}</span>
+                        <span className="bz-newroom-tool-hint mt-0.5 block text-[10.5px] leading-snug">{t.hint}</span>
+                      </span>
                     </button>
                   );
                 })}
@@ -294,7 +306,7 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
                           className={`h-11 w-full rounded-xl border bg-background px-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10 ${priceErr ? "border-danger" : "border-border"}`}
                         />
                         {priceErr && <p role="alert" className="mt-1.5 text-xs font-semibold text-danger">{priceErr}</p>}
-                        <p className="mt-2 text-[11px] leading-relaxed text-text-muted">سيتواصل التلاميذ مع الإدارة للدفع والحصول على كود الدخول.</p>
+                        <p data-app-hide className="mt-2 text-[11px] leading-relaxed text-text-muted">يدخلها التلاميذ بكود وصول تعطيه لهم.</p>
                       </div>
                     )}
                   </div>
@@ -311,6 +323,30 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
               </p>
             )}
           </div>
+
+          {/* المعاينة — الحاسوب: كيف ستبدو الغرفة، وما فيها */}
+          <aside className="bz-newroom-preview hidden lg:flex" aria-label="معاينة الغرفة">
+            <div className="bz-newroom-card">
+              <div className="bz-newroom-card-top">
+                <span className="bz-newroom-live"><i aria-hidden="true" />مباشر</span>
+                <span className="bz-newroom-type">
+                  <FontAwesomeIcon icon={TYPES.find((t) => t.id === type)?.icon ?? faGlobe} className="h-3 w-3" />
+                  {TYPES.find((t) => t.id === type)?.label}
+                </span>
+              </div>
+              <span className="bz-newroom-card-ic"><Icon name={startTool?.icon ?? "pen"} size={26} /></span>
+              <b className="bz-newroom-card-name">{name.trim() || defaultName}</b>
+              <span className="bz-newroom-card-sub">
+                {siteSubjects.find((x) => x.id === subject)?.name ?? "مراجعة عامّة"} · تبدأ بـ{startTool?.label ?? "السبورة"}
+              </span>
+            </div>
+            <p className="bz-newroom-feat-title">في كلّ غرفة</p>
+            <ul className="bz-newroom-feats">
+              {ROOM_FEATURES.map((f) => (
+                <li key={f.label}><span><Icon name={f.icon} size={14} /></span>{f.label}</li>
+              ))}
+            </ul>
+          </aside>
         </div>
 
         <footer

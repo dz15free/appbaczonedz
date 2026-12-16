@@ -6,6 +6,7 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { StatusDot } from "@/components/ui/status-dot";
 import type { RoomTool } from "@/features/rooms/use-active-tool";
 import type { OwnerStatus } from "@/features/rooms/rooms";
+import { useScreen } from "@/features/voice/screen-store";
 
 /* ════════════════════════════════════════════════════════════
    شريط التحكّم — مدخل واحد لكل فعل في الغرفة
@@ -205,7 +206,13 @@ export function RoomControlBar(p: RoomControlBarProps) {
   const [pauseOpen, setPauseOpen] = useState(false);
   const close = () => setAllOpen(false);
   const canSplit = p.isOwner && !!p.onOpenSecond;
-  const splitOn = !!p.second;
+  /* الشاشة المشتركة شاشةً ثانية — حالتها من مخزن الشاشة لا من `stage` */
+  const sc = useScreen();
+  const screenDocked = !!sc.active && !!sc.docked;
+  const splitOn = !!p.second || screenDocked;
+  const screenOption = sc.active
+    ? (sc.canDock ? () => sc.setDocked?.(true) : null)
+    : (sc.canShare ? () => sc.startDocked?.() : null);
 
   /* ── الأسطح ── قرار الأستاذ يُبثّ للصفّ */
   const surfaces: CtlAction[] = TOOL_META.map((t) => ({
@@ -248,7 +255,11 @@ export function RoomControlBar(p: RoomControlBarProps) {
       primary: true,
       rank: 4,
       hint: splitOn ? "أغلق الشاشة الثانية وارجع إلى شاشة واحدة" : "افتح سطحاً ثانياً بجانب المعروض",
-      onClick: () => { if (splitOn) p.onCloseSecond?.(); else setSplitOpen(true); },
+      onClick: () => {
+        if (!splitOn) { setSplitOpen(true); return; }
+        if (screenDocked) sc.setDocked?.(false);
+        if (p.second) p.onCloseSecond?.();
+      },
     });
   }
   if (p.isOwner && p.examRunning) {
@@ -513,15 +524,31 @@ export function RoomControlBar(p: RoomControlBarProps) {
               <button
                 key={t.id}
                 type="button"
-                onClick={() => { p.onOpenSecond?.(t.id); setSplitOpen(false); }}
+                onClick={() => { if (screenDocked) sc.setDocked?.(false); p.onOpenSecond?.(t.id); setSplitOpen(false); }}
                 className={`flex min-h-[80px] flex-col items-center justify-center gap-1.5 rounded-2xl border p-2.5 text-center transition active:scale-[0.98] sm:min-h-[74px] ${
-                  p.second === t.id ? TONE.primary : TONE.default
+                  p.second === t.id && !screenDocked ? TONE.primary : TONE.default
                 }`}
               >
                 <Icon name={t.icon} size={20} />
                 <span className="text-[11.5px] font-extrabold leading-tight">{t.label}</span>
               </button>
             ))}
+            {/* الشاشة المشتركة: تُوضع بجانب المعروض. إن لم تكن مشاركةٌ بعد
+                تبدأ من هنا وتُوضع مباشرة. على الهاتف تبدأ من الحاسوب فقط. */}
+            <button
+              type="button"
+              disabled={!screenOption || sc.busy}
+              onClick={() => { screenOption?.(); setSplitOpen(false); }}
+              className={`flex min-h-[80px] flex-col items-center justify-center gap-1.5 rounded-2xl border p-2.5 text-center transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55 sm:min-h-[74px] ${
+                screenDocked ? TONE.primary : TONE.default
+              }`}
+            >
+              <Icon name="screen" size={20} />
+              <span className="text-[11.5px] font-extrabold leading-tight">الشاشة المشتركة</span>
+              <span className="text-[10px] font-bold leading-tight opacity-70">
+                {sc.active ? (sc.canDock ? (sc.active.mine ? "شاشتك" : `شاشة ${sc.active.name}`) : "يتحكّم بها صاحبها") : screenOption ? "شارك شاشتك" : "من الحاسوب"}
+              </span>
+            </button>
           </div>
         </div>
       </BottomSheet>

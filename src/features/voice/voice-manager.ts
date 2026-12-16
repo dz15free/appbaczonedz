@@ -24,6 +24,10 @@ export interface VoiceParticipant {
   /** مشاركة الشاشة: المسار وجلسته — يُكتبان بعد اكتمال الاتصال فقط */
   screenTrack?: string;
   screenSession?: string;
+  /** أوقف المشارِك شاشته مؤقّتاً (المسار باقٍ، والاستئناف بلا نافذة اختيار) */
+  screenPaused?: boolean;
+  /** الشاشة معروضة شاشةً ثانية بجانب أداة الغرفة بدل أن تغطّيها */
+  screenDock?: boolean;
 }
 
 /** نتيجة محاولة مشاركة الشاشة */
@@ -143,6 +147,7 @@ export class VoiceManager {
   private screenTr: RTCRtpTransceiver | null = null;
   private screenName = "";
   private sharing = false;
+  private screenPaused = false;
   /** مسارات وصلت قبل أن نعرف صاحبها — تُسلَّم حين يُعرف */
   private orphanTracks = new Map<string, MediaStreamTrack>();
   private remoteStreams = new Map<string, MediaStream>();
@@ -165,6 +170,7 @@ export class VoiceManager {
   onRemoteScreen?: (uid: string, stream: MediaStream | null) => void;
   /** مشاركتي أنا بدأت أو توقّفت (ومنه زرّ «أوقف المشاركة» في المتصفّح) */
   onScreenChange?: (stream: MediaStream | null) => void;
+  onScreenPaused?: (paused: boolean) => void;
   onRemoteGone?: (uid: string) => void;
   onParticipants?: (list: VoiceParticipant[]) => void;
   onPermissionChange?: (allowed: boolean) => void;
@@ -188,6 +194,7 @@ export class VoiceManager {
   /** الشاشة للأستاذ ولمن أذن له صراحةً — «الكلام الحرّ» لا يفتحها للجميع */
   canShare() { return this.isOwner || this.allowed; }
   isSharing() { return this.sharing; }
+  isScreenPaused() { return this.screenPaused; }
   isMicOn() { return this.micOn; }
   getLastError() { return this.lastError; }
   getLocalStream() { return this.localStream; }
@@ -297,6 +304,7 @@ export class VoiceManager {
     if (this.sharing && this.screenName) {
       presence.screenSession = this.sessionId;
       presence.screenTrack = this.screenName;
+      if (this.screenPaused) presence.screenPaused = true;
     }
     /* `update` لا `set`: إن منحه المالك الإذن قبل أن يكتمل دخوله فإنّ
        `set` كانت ستمحو `allowed: true` التي كتبها المالك. */
@@ -642,24 +650,70 @@ export class VoiceManager {
     this.sharing = true;
     this.onScreenChange?.(stream);
     try {
-      await update(this.myRef(), { screenSession: this.sessionId, screenTrack: this.screenName });
+      await update(this.myRef(), { screenSession: this.sessionId, screenTrack: this.screenName, screenPaused: null, screenDock: null });
     } catch (e) {
       console.error("[BacZone screen] تعذّر إعلان الشاشة:", e);
     }
     return "ok";
   }
 
+  /** تبديل النافذة المشارَكة بلا قطع: المسار نفسه، والمشاهدون لا يلاحظون إلّا الصورة الجديدة */
+  async switchScreen(): Promise<ScreenResult> {
+    if (!this.sharing || !this.screenTr) return this.startScreen();
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: { ideal: 5, max: 5 }, width: { max: 1920 }, height: { max: 1080 } },
+        audio: false,
+      });
+    } catch { return "cancelled"; }
+    const track = stream.getVideoTracks()[0];
+    if (!track) return "cancelled";
+    try { track.contentHint = "text"; } catch { /* ignore */ }
+    track.addEventListener("ended", () => { if (this.screenStream === stream) void this.stopScreen(); });
+    try { await this.screenTr.sender.replaceTrack(this.screenPaused ? null : track); } catch {
+      stream.getTracks().forEach((t) => t.stop());
+      return "network";
+    }
+    const old = this.screenStream;
+    this.screenStream = stream;
+    old?.getTracks().forEach((t) => t.stop());
+    this.onScreenChange?.(stream);
+    return "ok";
+  }
+
+  /** إيقاف مؤقّت للشاشة: لا يُرسل شيء (ولا استهلاك)، والاستئناف فوريّ بلا نافذة اختيار */
+  async setScreenPaused(paused: boolean) {
+    if (!this.sharing || !this.screenTr || paused === this.screenPaused) return;
+    const track = this.screenStream?.getVideoTracks()[0] ?? null;
+    try { await this.screenTr.sender.replaceTrack(paused ? null : track); } catch { return; }
+    this.screenPaused = paused;
+    this.onScreenPaused?.(paused);
+    try { await update(this.myRef(), { screenPaused: paused ? true : null }); } catch { /* ignore */ }
+  }
+
   async stopScreen() {
     const was = this.sharing || !!this.screenStream;
     this.sharing = false;
+    if (this.screenPaused) { this.screenPaused = false; this.onScreenPaused?.(false); }
     this.screenStream?.getTracks().forEach((t) => t.stop());
     this.screenStream = null;
     /* المسار يبقى على الخادم صامتاً بلا بيانات — المشاركة التالية بلا تفاوض */
     try { await this.screenTr?.sender.replaceTrack(null); } catch { /* ignore */ }
     if (was) this.onScreenChange?.(null);
     if (!this.destroyed) {
-      try { await update(this.myRef(), { screenSession: null, screenTrack: null }); } catch { /* ignore */ }
+      try { await update(this.myRef(), { screenSession: null, screenTrack: null, screenPaused: null, screenDock: null }); } catch { /* ignore */ }
     }
+  }
+
+  /** الشاشة بجانب الأداة (شاشة ثانية) أو فوقها — يكتبها المشارِك أو صاحب
+      الغرفة في عقدة المشارِك نفسها، فلا حاجة إلى حقل جديد في `stage`. */
+  async setScreenDock(uid: string, dock: boolean) {
+    /* لا نكتب في عقدة غائبة: `update` كانت ستُنشئ «شبحاً» في القائمة */
+    if (uid !== this.uid && !this.lastSnapshot?.[uid]?.screenTrack) return;
+    try {
+      await update(ref(rtdb, `${this.voicePath()}/${uid}`), { screenDock: dock ? true : null });
+    } catch { /* ignore */ }
   }
 
   /** المشاهد يختار طبقة الشاشة عنده وحده: «f» كاملة أو «h» خفيفة */

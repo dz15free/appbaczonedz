@@ -226,7 +226,7 @@ export function VideoPicker({ onPick, onCancel }: { onPick: (url: string) => voi
   return (
     /* يتبع مظهر الغرفة (فاتح/داكن) بدل صندوق أسود ثابت */
     <div className="absolute inset-0 z-30 overflow-y-auto bg-background text-text-primary">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 pb-6 pt-5">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 pb-6 pt-5 xl:max-w-4xl 2xl:max-w-5xl">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-extrabold leading-tight">ماذا ستشاهدون معاً؟</h2>
