@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LessonToggle } from "@/features/summaries/summary-progress";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -118,7 +119,7 @@ export default async function SummaryPage({ params }: Props) {
                 <h2 id="bz-sum-about">ماذا يغطّي هذا الملخّص؟</h2>
                 {/* الوصف الكامل يخلط عناوين أجنبية بنصّ عربي فيضطرب ترتيبه: للّغات الأجنبية مقدّمة قصيرة والعناوين في القائمة */}
                 <p>{lang === "ar" ? description : `ملخّص ${s.subject} لبكالوريا 2027 — الوحدة ${s.unitNo}، في ${pagesWord(s.pages)} PDF مجّانية. دروسه:`}</p>
-                <ol className="bz-sum-lessons">{lessons.map((l, i) => <li key={l.id}><span>{String(i + 1).padStart(2, "0")}</span><div><b lang={lang} dir="auto">{l.title}</b>{l.unit && l.unit !== s.unit ? <small lang={lang} dir="auto">{l.unit}</small> : null}</div></li>)}</ol>
+                <ol className="bz-sum-lessons">{lessons.map((l, i) => <li key={l.id}><span>{String(i + 1).padStart(2, "0")}</span><div><b lang={lang} dir="auto">{l.title}</b>{l.unit && l.unit !== s.unit ? <small lang={lang} dir="auto">{l.unit}</small> : null}</div><LessonToggle id={l.id} title={l.title} /></li>)}</ol>
               </section>
               <section className="bz-sum-viewer" aria-label="معاينة الملخّص">
                 <object data={file} type="application/pdf" aria-label={`ملخص ${unitName(s)}`}>

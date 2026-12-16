@@ -102,6 +102,7 @@ const TEACH_DROPDOWN = [
 const BAC_TOOLS_DROPDOWN = [
   { href: "/calculate", label: "حساب معدل البكالوريا", icon: faCalculator, external: false, desc: "اعرف معدلك حسب شعبتك" },
   { href: "/tools/weighted-average", label: "حساب المعدل الموزون", icon: faScaleBalanced, external: false, desc: "قارن فرصك في الميادين" },
+  { href: "/annales", label: "حوليات البكالوريا", icon: faFileLines, external: false, desc: "2008–2026 بحلولها وتقدّمك" },
   { href: "/tools/exam-simulator", label: "محاكاة البكالوريا", icon: faClipboardCheck, external: false, desc: "تدرّب في توقيت الامتحان" },
   { href: "/tools/study-planner", label: "إنشاء برنامج مراجعة", icon: faCalendarCheck, external: false, desc: "حوّل أسبوعك إلى خطة" },
   { href: "/tools/planner", label: "مخطط البكالوريا", icon: faCalendarDays, external: false, desc: "خطط قابلة للطباعة" },

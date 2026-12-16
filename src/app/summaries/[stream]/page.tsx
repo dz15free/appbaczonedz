@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StreamProgress, UnitProgress } from "@/features/summaries/summary-progress";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -67,6 +68,7 @@ export default async function StreamSummaries({ params }: Props) {
       </header>
       <PublicSidebarLayout placement="guides">
         <div className="mx-auto w-full max-w-6xl px-5 pb-16 pt-7 sm:px-6 sm:pt-10">
+          <StreamProgress lessons={[...new Set(groups.flatMap((g) => g.units.flatMap((u) => u.lessons)))]} streamName={stream.name} />
           <nav className="bz-sum-jump" aria-label="موادّ الشعبة">{groups.map((g) => <a key={g.track} href={`#${g.track}`}>{g.subject}{g.coef ? <small>معامل {g.coef}</small> : null}</a>)}</nav>
           {groups.map((g) => <section key={g.track} id={g.track} className="bz-sum-subject" aria-labelledby={`h-${g.track}`}>
             <div className="bz-sum-subject-head">
@@ -78,12 +80,14 @@ export default async function StreamSummaries({ params }: Props) {
                 <span className="bz-sum-unit-no">الوحدة {s.unitNo}</span>
                 <h3 lang={summaryLang(s)} dir="auto">{unitName(s)}</h3>
                 <span className="bz-sum-unit-meta"><FontAwesomeIcon icon={faFilePdf} /> {s.pages} ص · {lessonsWord(s.lessons.length)}</span>
+                <UnitProgress lessons={s.lessons} />
               </Link>)}
             </div>
           </section>)}
           <aside className="bz-guide-actions"><div><span>بعد المراجعة</span><h2>قِس أين وصلت</h2></div><div className="bz-guide-action-links">
             <Link href="/tools/tracker"><FontAwesomeIcon icon={faListCheck} className="h-3 w-3" /> متتبّع دروس {stream.name} <FontAwesomeIcon icon={faArrowLeft} className="ms-auto h-3 w-3" /></Link>
             <Link href={`/calculate/${stream.slug}`}><FontAwesomeIcon icon={faCalculator} className="h-3 w-3" /> احسب معدّل بكالوريا {stream.name} <FontAwesomeIcon icon={faArrowLeft} className="ms-auto h-3 w-3" /></Link>
+            <Link href="/annales"><FontAwesomeIcon icon={faListCheck} className="h-3 w-3" /> حوليات {stream.name} بحلولها <FontAwesomeIcon icon={faArrowLeft} className="ms-auto h-3 w-3" /></Link>
             <Link href="/tools/exam-simulator"><FontAwesomeIcon icon={faBookOpen} className="h-3 w-3" /> تدرّب على مواضيع البكالوريا <FontAwesomeIcon icon={faArrowLeft} className="ms-auto h-3 w-3" /></Link>
           </div></aside>
         </div>

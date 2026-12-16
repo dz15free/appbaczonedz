@@ -54,6 +54,7 @@ const PUBLIC_NAV = [
 const BAC_TOOLS = [
   { href: "/calculate", label: "حساب معدل البكالوريا", desc: "اعرف معدلك حسب شعبتك", icon: faCalculator },
   { href: "/tools/weighted-average", label: "حساب المعدل الموزون", desc: "قارن فرصك في الميادين", icon: faScaleBalanced },
+  { href: "/annales", label: "حوليات البكالوريا", desc: "2008–2026 بحلولها وتقدّمك", icon: faFileLines },
   { href: "/tools/exam-simulator", label: "محاكاة البكالوريا", desc: "تدرّب في توقيت الامتحان", icon: faVideo },
   { href: "/tools/study-planner", label: "إنشاء برنامج مراجعة", desc: "حوّل أسبوعك إلى خطة", icon: faCalendarCheck },
   { href: "/tools/planner", label: "مخطط البكالوريا", desc: "خطط قابلة للطباعة", icon: faCalendarDays },
