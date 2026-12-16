@@ -1,5 +1,6 @@
 "use client";
 
+import { OwnerRoleTag } from "@/features/rooms/use-room-roles";
 import { StageFaces } from "@/features/rooms/stage-faces";
 import { bzPrompt } from "@/components/ui/confirm";
 import { toast } from "@/components/ui/toast";
@@ -796,7 +797,14 @@ export default function RoomPage() {
             )}
           </div>
           <div className="flex items-center gap-1.5 text-[10.5px] leading-tight text-[var(--bz-ink-3)]">
-              <span className="truncate">
+            {room?.ownerName && (
+              <span className="flex min-w-0 shrink items-center gap-1">
+                <span className="truncate">{room.ownerName}</span>
+                <OwnerRoleTag role={room.ownerRole} className="!py-0 !text-[9.5px]" />
+                <span className="opacity-50">·</span>
+              </span>
+            )}
+              <span className="shrink-0 truncate">
               {room?.subject ? `${room.subject} · ` : ""}
               {members.length} متصل
             </span>

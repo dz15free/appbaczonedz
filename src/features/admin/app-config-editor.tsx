@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import { ref, onValue, set } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
+import { parseRoomRoles, ROOM_ROLE_DEFAULTS, type RoomRoleConfig } from "@/features/rooms/use-room-roles";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faMobileScreenButton, faScrewdriverWrench, faCodeBranch, faToggleOn,
   faToggleOff, faHouse, faArrowUp, faArrowDown, faEye, faEyeSlash,
-  faBullhorn, faFloppyDisk,
+  faBullhorn, faFloppyDisk, faPeopleRoof,
 } from "@fortawesome/free-solid-svg-icons";
 
 /* ════════════════════════════════════════════════════════════
@@ -60,6 +61,7 @@ interface AppConfig {
   homeOrder: SectionId[];
   hiddenSections: Partial<Record<SectionId, boolean>>;
   ads: { enabled: boolean } & Record<AdId, boolean>;
+  rooms: RoomRoleConfig;
 }
 
 const DEFAULTS: AppConfig = {
@@ -71,6 +73,7 @@ const DEFAULTS: AppConfig = {
   homeOrder: SECTIONS.map((s) => s.id),
   hiddenSections: {},
   ads: { enabled: true, banner: true, interstitial: true, appOpen: true, rewarded: true },
+  rooms: ROOM_ROLE_DEFAULTS,
 };
 
 const VERSION = /^\d+(\.\d+)*$/;
@@ -107,6 +110,7 @@ function parse(raw: unknown): AppConfig {
       appOpen: ads.appOpen !== false,
       rewarded: ads.rewarded !== false,
     },
+    rooms: parseRoomRoles(r.rooms),
   };
 }
 
@@ -193,6 +197,11 @@ export function AppConfigEditor() {
         homeOrder: draft.homeOrder,
         hiddenSections: draft.hiddenSections,
         ads: draft.ads,
+        rooms: {
+          showRole: draft.rooms.showRole,
+          teacherLabel: draft.rooms.teacherLabel.trim().slice(0, 20) || ROOM_ROLE_DEFAULTS.teacherLabel,
+          studentLabel: draft.rooms.studentLabel.trim().slice(0, 20) || ROOM_ROLE_DEFAULTS.studentLabel,
+        },
         updatedAt: Date.now(),
       });
       setMsg({ kind: "ok", text: "حُفظ. يصل إلى التطبيقات المفتوحة خلال ثوانٍ." });
@@ -296,6 +305,23 @@ export function AppConfigEditor() {
               <Toggle on={draft.ads[a.id]} label={a.label}
                 onClick={() => setDraft({ ...draft, ads: { ...draft.ads, [a.id]: !draft.ads[a.id] } })} />
             </Row>
+          ))}
+        </div>
+      </Box>
+
+      <Box icon={faPeopleRoof} title="الغرف" hint="صفة صاحب الغرفة بجانب اسمه — في البطاقات ورأس الغرفة، في الموقع والتطبيق.">
+        <Row label="إظهار صفة صاحب الغرفة" hint={draft.rooms.showRole ? `«${draft.rooms.teacherLabel}» أو «${draft.rooms.studentLabel}» بجانب الاسم` : "الاسم وحده"}>
+          <Toggle on={draft.rooms.showRole} label="إظهار صفة صاحب الغرفة"
+            onClick={() => setDraft({ ...draft, rooms: { ...draft.rooms, showRole: !draft.rooms.showRole } })} />
+        </Row>
+        <div className={draft.rooms.showRole ? "grid gap-2.5 sm:grid-cols-2" : "pointer-events-none grid gap-2.5 opacity-40 sm:grid-cols-2"}>
+          {([["teacherLabel", "اسم الأستاذ", "أستاذ"], ["studentLabel", "اسم التلميذ", "تلميذ"]] as const).map(([k, label, ph]) => (
+            <label key={k} className="block rounded-lg border border-border px-3 py-2.5">
+              <span className="text-xs font-semibold text-text-muted">{label}</span>
+              <input value={draft.rooms[k]} maxLength={20} placeholder={ph}
+                onChange={(e) => setDraft({ ...draft, rooms: { ...draft.rooms, [k]: e.target.value } })}
+                className="mt-1 w-full bg-transparent text-sm font-bold outline-none" />
+            </label>
           ))}
         </div>
       </Box>

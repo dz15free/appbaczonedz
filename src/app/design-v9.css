@@ -1324,3 +1324,18 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
 .bz-mathtext .katex-display { direction: ltr; overflow-x: auto; overflow-y: hidden; padding: 2px 0; margin: .4em 0; }
 .bz-math-tabs { scrollbar-width: none; }
 .bz-math-tabs::-webkit-scrollbar { display: none; }
+
+/* ═══ رأس الصفحات العامّة: الشعار والاسم لا يُعصَران ═══
+   القائمة (ثمانية روابط بأيقوناتها ≈ 820px) أعرض ممّا يبقى في الرأس (عرضه 1152px على الأكثر)،
+   فكان المتصفّح يعصر «BacZone» حتى يختفي الاسم ويخرج الشعار من إطاره فوق
+   الرابط المجاور. الآن العلامة لا تنكمش، ومن 1280px تصير الروابط نصّاً
+   أضيق بلا أيقونات (سهم القوائم يبقى). */
+@media (min-width: 768px) {
+  .bz-public-brand { flex: 0 0 auto; max-width: none; }
+}
+.bz-pubheader-inner > nav { min-width: 0; }
+@media (min-width: 1280px) {
+  .bz-pubheader-inner > nav { gap: 2px; }
+  .bz-pubheader-inner > nav .bz-pubnav { padding: 0 10px; gap: 5px; }
+  .bz-pubheader-inner > nav .bz-pubnav > svg:first-child { display: none; }
+}

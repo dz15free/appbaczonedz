@@ -1,5 +1,6 @@
 "use client";
 
+import { OwnerRoleTag } from "@/features/rooms/use-room-roles";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -213,6 +214,7 @@ export default function RoomsPage() {
                             </span>
                           )}
                           <span className="truncate">{r.ownerName}</span>
+                          <OwnerRoleTag role={r.ownerRole} />
                           {r.isPaid && <span className="bz-roomcard-paid">{r.price} دج</span>}
                           {r.isPaid && <ContentRatingBadge itemId={r.id} showEmpty />}
                         </span>
