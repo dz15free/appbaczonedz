@@ -48,6 +48,10 @@ export function useMediaQuery(query: string): boolean {
  * يأكل ثلث الشاشة ويعرض قائمةً لا يظهر منها سطران. الشرط شرطان:
  * عرض ≥768px **وارتفاع** ≥600px، وهو ما يستثني الهاتف الأفقي
  * ويُدخل كل الألواح والحواسيب.
+ *
+ * والحاسوب المحمول (768px) بنافذة متصفّح ارتفاعها ~550px يُستثنى بهذا
+ * الشرط فيأخذ تخطيط الهاتف: الدردشة تحت المسرح بعرض الشاشة. فالفأرة
+ * (`pointer: fine`) مع عرض ≥1024px تكفي هي أيضاً.
  */
 export const useHasSideDock = () =>
-  useMediaQuery("(min-width: 768px) and (min-height: 600px)");
+  useMediaQuery("(min-width: 768px) and (min-height: 600px), (min-width: 1024px) and (pointer: fine)");

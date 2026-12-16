@@ -1252,7 +1252,9 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
    فلا يبقى للفيديو إلّا شريط رفيع. في وضع السينما يصير المسرح بعرض
    الشاشة وارتفاعها، والدردشة لوح زجاجي في الطرف فوقه — كما في غرف
    المشاهدة الجماعية حين يُدار الهاتف. */
-@media (max-height: 560px) and (orientation: landscape) {
+/* `pointer: coarse`: للهاتف وحده. حاسوب محمول بنافذة متصفّح قصيرة (≤ 560px)
+   كان يُطابق هذا الشرط فتصير دردشته لوحاً زجاجياً داكناً رمادياً فوق مسرح فاتح. */
+@media (max-height: 560px) and (orientation: landscape) and (pointer: coarse) {
   .bz-room[data-float] .bz-room-body { position: relative; }
   /* المسرح يملأ الشاشة: الرأس وصفّ «تغيير الفيديو» يعودان حين يُعاد
      الهاتف عمودياً؛ شريط الميكروفون والأدوات يبقى في الأسفل. */
