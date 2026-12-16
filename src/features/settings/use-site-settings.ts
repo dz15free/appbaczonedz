@@ -123,6 +123,9 @@ export interface SiteSettings {
   maintenanceMsg?: string;    // رسالة الصيانة
   bacExamDate?: string;       // تاريخ البكالوريا
   bacResultsDate?: string;    // تاريخ نتائج البكالوريا
+  /** سطر تحت العدّاد، مثلاً «لم يُعلن عنه رسمياً بعد» — فارغ = لا شيء */
+  bacExamNote?: string;
+  bacResultsNote?: string;
   siteBanner?: { text: string; active: boolean }; // البانر
   allowRegistration?: boolean; // السماح بالتسجيل الجديد
   lessonsUrl?: string;         // رابط صفحة الدروس والملخّصات (خارجي)

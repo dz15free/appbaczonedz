@@ -31,7 +31,28 @@ function FullCountdown({ d }: { d: { days: number; hours: number; minutes: numbe
   );
 }
 
-export function HomeHeroSlider({ name, welcomeTitle }: { name: string; welcomeTitle?: string }) {
+const AR_MONTHS = ["جانفي", "فيفري", "مارس", "أفريل", "ماي", "جوان", "جويلية", "أوت", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+
+/** «13 جوان 2027 · لم يُعلن عنه رسمياً بعد» — التاريخ مع التحفّظ. */
+function NoteLine({ text, date }: { text: string; date: string | null }) {
+  const m = date?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  // كالعدّاد نفسه: تاريخ مضى يُقرأ في السنة القادمة.
+  let year = m ? Number(m[1]) : 0;
+  if (m && new Date(`${date}T00:00:00`) <= new Date()) year += 1;
+  const when = m ? `${Number(m[3])} ${AR_MONTHS[Number(m[2]) - 1]} ${year}` : "";
+  return (
+    <p className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold leading-snug text-white/80">
+      <span aria-hidden>ⓘ</span>
+      <span>{when ? `${when} · ` : ""}{text}</span>
+    </p>
+  );
+}
+
+export function HomeHeroSlider({ name, welcomeTitle, examNote, resultsNote }: {
+  name: string; welcomeTitle?: string;
+  /** سطر من لوحة الإدارة تحت العدّاد — مثلاً «لم يُعلن عنه رسمياً بعد» */
+  examNote?: string; resultsNote?: string;
+}) {
   /* نبدأ بحكمة اليوم لأنّها متطابقة على الخادم والمتصفّح، ثم نُبدّلها
      بحكمة الزيارة بعد التركيب — فلا تحذير Hydration ولا وميض. */
   const [quote, setQuote] = useState(() => quoteOfDay());
@@ -104,6 +125,7 @@ export function HomeHeroSlider({ name, welcomeTitle }: { name: string; welcomeTi
                   <span className="font-display text-5xl font-extrabold tabular-nums text-white sm:text-6xl">{bac.days}</span>
                   <span className="mb-1.5 text-base font-bold text-white/70">يوم متبقّي</span>
                 </div>
+                {examNote && <NoteLine text={examNote} date={examDate} />}
                 <p className="mt-2 text-xs text-white/50">
                   {bac.days > 60 ? "📚 نظّم وقتك من الآن" : bac.days > 21 ? "💪 المراجعة تتسارع، ركّز!" : "🔥 الأيام الأخيرة — كل دقيقة تُحسب"}
                 </p>
@@ -134,6 +156,7 @@ export function HomeHeroSlider({ name, welcomeTitle }: { name: string; welcomeTi
             ) : (
               <FullCountdown d={results} />
             )}
+            {resultsNote && <NoteLine text={resultsNote} date={resultsDate} />}
             <p className="mt-2 text-xs text-white/50">🎯 نتمنّى لك نتائج تليق بتعبك</p>
           </div>
         )}

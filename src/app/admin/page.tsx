@@ -297,6 +297,8 @@ export default function AdminPage() {
   const [maintenanceMsg, setMaintenanceMsg] = useState("");
   const [bacDate, setBacDate] = useState("");
   const [resultsDate, setResultsDate] = useState("");
+  const [examNote, setExamNote] = useState("");
+  const [resultsNote, setResultsNote] = useState("");
   const [telegramUrl, setTelegramUrl] = useState("");
   const [instagramUrl, setInstagramUrl] = useState("");
   const [facebookUrl, setFacebookUrl] = useState("");
@@ -352,6 +354,8 @@ export default function AdminPage() {
     setBannerActive(!!settings.siteBanner?.active);
     setBacDate(settings.bacExamDate ?? "");
     setResultsDate(settings.bacResultsDate ?? "");
+    setExamNote(settings.bacExamNote ?? "");
+    setResultsNote(settings.bacResultsNote ?? "");
     setTelegramUrl(settings.telegramUrl ?? "");
     setInstagramUrl(settings.instagramUrl ?? "");
     setFacebookUrl(settings.facebookUrl ?? "");
@@ -881,13 +885,19 @@ export default function AdminPage() {
               <input type="date" value={bacDate} onChange={(e) => setBacDate(e.target.value)}
                 className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:border-primary" />
               {settings.bacExamDate && <p className="text-xs text-text-muted">الحالي: <span className="font-bold text-secondary">{settings.bacExamDate}</span></p>}
-              <SaveBtn onClick={() => save("bacDate", () => saveSetting("bacExamDate", bacDate))} loading={!!saving.bacDate} />
+              <label className="text-xs font-semibold text-text-muted">ملاحظة تحت العدّاد (اتركها فارغة حين يُعلَن الموعد رسمياً)</label>
+              <input value={examNote} onChange={(e) => setExamNote(e.target.value)} maxLength={140} placeholder="مثلاً: لم يُعلن عنه رسمياً بشكل نهائي بعد"
+                className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:border-primary" />
+              <SaveBtn onClick={() => save("bacDate", async () => { await saveSetting("bacExamDate", bacDate); await saveSetting("bacExamNote", examNote.trim() || undefined); })} loading={!!saving.bacDate} />
             </Card>
             <Card icon={faCalendarDays} title="تاريخ نتائج البكالوريا" hint="عدّاد النتائج في الشريحة الترحيبية">
               <input type="date" value={resultsDate} onChange={(e) => setResultsDate(e.target.value)}
                 className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:border-primary" />
               {settings.bacResultsDate && <p className="text-xs text-text-muted">الحالي: <span className="font-bold text-secondary">{settings.bacResultsDate}</span></p>}
-              <SaveBtn onClick={() => save("resultsDate", () => saveSetting("bacResultsDate", resultsDate))} loading={!!saving.resultsDate} />
+              <label className="text-xs font-semibold text-text-muted">ملاحظة تحت العدّاد (اتركها فارغة حين يُعلَن الموعد رسمياً)</label>
+              <input value={resultsNote} onChange={(e) => setResultsNote(e.target.value)} maxLength={140} placeholder="مثلاً: لم يُعلن عنه رسمياً بشكل نهائي بعد"
+                className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:border-primary" />
+              <SaveBtn onClick={() => save("resultsDate", async () => { await saveSetting("bacResultsDate", resultsDate); await saveSetting("bacResultsNote", resultsNote.trim() || undefined); })} loading={!!saving.resultsDate} />
             </Card>
             <Card icon={faGlobe} title="روابط التواصل الاجتماعي" hint="تظهر في الصفحة الرئيسية">
               <label className="text-xs font-semibold text-text-muted">تيليغرام</label>
