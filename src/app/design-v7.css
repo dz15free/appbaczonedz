@@ -1264,13 +1264,18 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
 
 .bz-newroom-preview {
   flex-direction: column; gap: 12px; padding: 24px 22px; border-inline-start: 1px solid var(--bz-line, #E0E4EF);
-  background: linear-gradient(180deg, rgb(42 39 216 / .04), transparent 60%); overflow-y: auto;
+  background: linear-gradient(180deg, rgb(42 39 216 / .04), transparent 60%); overflow-y: auto; min-height: 0;
 }
+/* عمود flex: كانت البطاقة «تنكمش» في الشاشات القصيرة (الحاسوب المحمول)
+   حتى تصير شريطاً رفيعاً يقصّ أيقونتها واسمها. لا شيء هنا ينكمش —
+   العمود كلّه يُمرَّر بدلاً من ذلك. */
+.bz-newroom-preview > * { flex-shrink: 0; }
 .bz-newroom-card {
   position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px; border-radius: 20px; color: #fff;
   background: radial-gradient(120% 140% at 100% 0%, #2A27D8 0, #121766 55%, #0b0d24 100%); box-shadow: 0 20px 44px -18px rgb(18 23 102 / .55); overflow: hidden;
 }
-.bz-newroom-card-top { display: flex; width: 100%; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.bz-newroom-card-top { display: flex; width: 100%; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; }
+.bz-newroom-live, .bz-newroom-type { white-space: nowrap; }
 .bz-newroom-live { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 99px; background: rgb(255 255 255 / .12); }
 .bz-newroom-live i { width: 7px; height: 7px; border-radius: 99px; background: #FF5A5F; }
 .bz-newroom-type { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; opacity: .85; }
