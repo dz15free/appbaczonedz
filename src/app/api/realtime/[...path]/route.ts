@@ -14,7 +14,7 @@ import { verifyFirebaseIdToken } from "@/lib/firebase/server-auth";
      REALTIME_REQUIRE_AUTH=1           اختياري — يشترط تسجيل الدخول لفتح جلسة صوت
 
    حارس ميزانية مشاركة الشاشة (اختياري، مجّاني):
-     CLOUDFLARE_ACCOUNT_ID             معرّف الحساب
+     CLOUDFLARE_ACCOUNT_ID             معرّف الحساب (اختياري: يُؤخذ من R2_ACCOUNT_ID)
      CLOUDFLARE_ANALYTICS_TOKEN        رمز API بصلاحية «Account Analytics: Read» فقط
      REALTIME_FREE_GB=1000             الحصّة المجّانية الشهرية (SFU وTURN معاً)
      SCREEN_SHARE_STOP_PCT=85          توقف المشاركات الجديدة عند هذه النسبة
@@ -58,7 +58,9 @@ const ALLOWED: { method: string; re: RegExp }[] = [
    تحليلات Cloudflare (مخزَّن 10 دقائق)، ونرفض **مشاركات الشاشة الجديدة**
    عند 85٪ — فلا مصاريف بلا قرار صاحب المنصّة. الصوت لا يُمسّ أبداً.
    ════════════════════════════════════════════════════════════ */
-const CF_ACCOUNT = process.env.CLOUDFLARE_ACCOUNT_ID;
+/* معرّف الحساب موجود أصلاً في wrangler.toml باسم R2_ACCOUNT_ID (الحساب نفسه)،
+   فلا حاجة لإضافته من اللوحة — يكفي الرمز وحده. */
+const CF_ACCOUNT = process.env.CLOUDFLARE_ACCOUNT_ID || process.env.R2_ACCOUNT_ID;
 const CF_ANALYTICS = process.env.CLOUDFLARE_ANALYTICS_TOKEN;
 const FREE_GB = Number(process.env.REALTIME_FREE_GB || 1000);
 const STOP_PCT = Number(process.env.SCREEN_SHARE_STOP_PCT || 85);

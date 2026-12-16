@@ -153,10 +153,9 @@ function RealtimeBudgetCard() {
         <p className="mt-2 text-xs text-text-muted">جارٍ القراءة…</p>
       ) : !u.configured ? (
         <p className="mt-2 text-[11px] leading-relaxed text-text-muted">
-          العدّاد غير مفعّل بعد. ليعمل الحارس أضف في Cloudflare ← Workers ← baczonedz ← Variables and Secrets:
-          <b dir="ltr" className="mx-1">CLOUDFLARE_ACCOUNT_ID</b> و
-          <b dir="ltr" className="mx-1">CLOUDFLARE_ANALYTICS_TOKEN</b>
-          (رمز API بصلاحية Account Analytics: Read فقط — مجّاني). حتى ذلك الحين تبقى المشاركة بسقفها المنخفض
+          العدّاد غير مفعّل بعد. ليعمل الحارس أضف في Cloudflare ← Workers ← baczonedz ← Settings ← Variables and Secrets
+          سرّاً (Secret) باسم <b dir="ltr" className="mx-1">CLOUDFLARE_ANALYTICS_TOKEN</b>
+          (رمز API بصلاحية Account Analytics: Read فقط — مجّاني). معرّف الحساب معروف مسبقاً. حتى ذلك الحين تبقى المشاركة بسقفها المنخفض
           (≈ 0.2 GB لكل مشاهد في الساعة)، ويمكن إيقافها كلّياً بـ<b dir="ltr" className="mx-1">SCREEN_SHARE_DISABLED=1</b>.
         </p>
       ) : (
