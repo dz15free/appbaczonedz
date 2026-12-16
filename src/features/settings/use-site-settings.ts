@@ -241,7 +241,10 @@ const FAVICON_URL = DEFAULT_FAVICON;
 const LEGACY_LOGO_HOST = "blogger.googleusercontent.com";
 
 function normalizeBranding(s: SiteSettings): SiteSettings {
-  const stale = (v?: string) => !v || v.includes(LEGACY_LOGO_HOST);
+  const stale = (v?: string) => !v || v.includes(LEGACY_LOGO_HOST)
+    /* الشعار الافتراضيّ القديم بلا رقم نسخة: مخزَّن «immutable» سنةً في المتصفّح
+       وCloudflare، فيبقى الشعار القديم (المستطيل) ظاهراً. نحوّله إلى الحالي. */
+    || /^\/icon\.svg(\?v=[0-4])?$/.test(v);
   return {
     ...s,
     logoUrl: stale(s.logoUrl) ? LOGO_URL : s.logoUrl,

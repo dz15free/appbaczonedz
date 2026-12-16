@@ -12,7 +12,10 @@ type RawSettings = Partial<SiteSettings> & {
 
 function normalize(raw: RawSettings | null): SiteSettings {
   const merged = { ...DEFAULTS, ...(raw ?? {}) } as SiteSettings & { footerLinksCleared?: boolean };
-  const stale = (value?: string) => !value || value.includes(LEGACY_LOGO_HOST);
+  const stale = (value?: string) => !value || value.includes(LEGACY_LOGO_HOST)
+    /* الشعار الافتراضيّ القديم بلا رقم نسخة: مخزَّن «immutable» سنةً في المتصفّح
+       وCloudflare، فيبقى الشعار القديم (المستطيل) ظاهراً. نحوّله إلى الحالي. */
+    || /^\/icon\.svg(\?v=[0-4])?$/.test(value);
   const sidebar = raw?.sidebar;
   const rawWidgets = sidebar?.widgets;
   const widgets = Array.isArray(rawWidgets)

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { DEFAULT_LOGO } from "@/lib/brand-assets";
 import { useSiteSettings } from "@/features/settings/use-site-settings";
 import { LEGAL_LINKS } from "@/features/settings/legal-links";
 import { BRANCHES } from "@/features/calculator/branches";
@@ -39,7 +40,7 @@ export function SiteFooter({
             <div className="bz-footer-brand-block">
               <div className="flex items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={settings.logoUrl || "/icon.svg"} alt={settings.siteName || "BacZone"} width={48} height={48} className="h-12 w-12 rounded-2xl object-contain" />
+                <img src={settings.logoUrl || DEFAULT_LOGO} alt={settings.siteName || "BacZone"} width={48} height={48} className="h-12 w-12 rounded-2xl object-contain" />
                 <span className="font-display text-2xl font-black text-white">{settings.siteName || "BacZone"}</span>
               </div>
               <p>{landingDescription || copyright}</p>

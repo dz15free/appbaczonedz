@@ -87,7 +87,7 @@ export const metadata: Metadata = {
       { url: "/favicon.ico?v=4", sizes: "16x16 32x32 48x48 64x64 128x128" },
       { url: "/icon-192.png?v=4", sizes: "192x192", type: "image/png" },
       { url: "/icon-512.png?v=4", sizes: "512x512", type: "image/png" },
-      { url: "/icon.svg?v=4", type: "image/svg+xml" },
+      { url: "/icon.svg?v=5", type: "image/svg+xml" },
     ],
     apple: [{ url: "/apple-touch-icon.png?v=4", sizes: "180x180", type: "image/png" }],
     shortcut: "/favicon.ico?v=4",

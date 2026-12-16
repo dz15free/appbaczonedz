@@ -14,7 +14,7 @@
    ════════════════════════════════════════════════════════════ */
 
 /** الشعار المعروض في الواجهة (SVG — يكبر بلا تحبّب) */
-export const DEFAULT_LOGO = "/icon.svg";
+export const DEFAULT_LOGO = "/icon.svg?v=5";
 
 /** أيقونة التبويب والشاشة الرئيسية (PNG — أوسع دعماً من SVG) */
 export const DEFAULT_FAVICON = "/icon-192.png";
