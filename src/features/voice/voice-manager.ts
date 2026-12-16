@@ -26,8 +26,8 @@ export interface VoiceParticipant {
   screenSession?: string;
   /** أوقف المشارِك شاشته مؤقّتاً (المسار باقٍ، والاستئناف بلا نافذة اختيار) */
   screenPaused?: boolean;
-  /** الشاشة معروضة شاشةً ثانية بجانب أداة الغرفة بدل أن تغطّيها */
-  screenDock?: boolean;
+  /** مكان الشاشة: "main" سطح المسرح · "side" (أو true من نسخة سابقة) بجانب الأداة */
+  screenDock?: "main" | "side" | boolean;
 }
 
 /** نتيجة محاولة مشاركة الشاشة */
@@ -708,11 +708,11 @@ export class VoiceManager {
 
   /** الشاشة بجانب الأداة (شاشة ثانية) أو فوقها — يكتبها المشارِك أو صاحب
       الغرفة في عقدة المشارِك نفسها، فلا حاجة إلى حقل جديد في `stage`. */
-  async setScreenDock(uid: string, dock: boolean) {
+  async setScreenDock(uid: string, dock: "main" | "side" | null) {
     /* لا نكتب في عقدة غائبة: `update` كانت ستُنشئ «شبحاً» في القائمة */
     if (uid !== this.uid && !this.lastSnapshot?.[uid]?.screenTrack) return;
     try {
-      await update(ref(rtdb, `${this.voicePath()}/${uid}`), { screenDock: dock ? true : null });
+      await update(ref(rtdb, `${this.voicePath()}/${uid}`), { screenDock: dock });
     } catch { /* ignore */ }
   }
 

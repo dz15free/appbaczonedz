@@ -32,13 +32,13 @@ export type ScreenState = {
   people: { uid: string; name: string; micOn: boolean; screenPaused: boolean }[];
   speaking: Record<string, boolean>;
   ownerId?: string;
-  /** الشاشة معروضة شاشةً ثانية بجانب الأداة */
-  docked?: boolean;
-  /** يملك نقلها بين «فوق الأداة» و«بجانبها»: المشارِك وصاحب الغرفة */
+  /** مكان الشاشة: «main» سطح المسرح · «side» بجانب الأداة · null نافذة عائمة */
+  dock?: "main" | "side" | null;
+  /** يملك تغيير مكانها: المشارِك وصاحب الغرفة */
   canDock?: boolean;
-  setDocked?: (dock: boolean) => void;
-  /** يبدأ المشاركة ويضعها بجانب الأداة مباشرة */
-  startDocked?: () => void;
+  setDock?: (dock: "main" | "side" | null) => void;
+  /** يبدأ المشاركة ويضعها في المكان المطلوب مباشرة */
+  startWith?: (dock: "main" | "side") => void;
   /** دعوة «شارك شاشتك» عند فتح غرفة بدأت بمشاركة الشاشة */
   invite?: boolean;
   stats?: (uid: string) => Promise<{ lost: number; received: number; fps: number } | null>;

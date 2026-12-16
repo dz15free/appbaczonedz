@@ -208,23 +208,41 @@ export function RoomControlBar(p: RoomControlBarProps) {
   const canSplit = p.isOwner && !!p.onOpenSecond;
   /* الشاشة المشتركة شاشةً ثانية — حالتها من مخزن الشاشة لا من `stage` */
   const sc = useScreen();
-  const screenDocked = !!sc.active && !!sc.docked;
+  const screenDocked = !!sc.active && sc.dock === "side";
   const splitOn = !!p.second || screenDocked;
   const screenOption = sc.active
-    ? (sc.canDock ? () => sc.setDocked?.(true) : null)
-    : (sc.canShare ? () => sc.startDocked?.() : null);
+    ? (sc.canDock ? () => sc.setDock?.("side") : null)
+    : (sc.canShare ? () => sc.startWith?.("side") : null);
+
+  /* «الشاشة» سطحاً مثل السبورة — في ورقة الأدوات فقط: زرّ «الشاشة» في
+     شريط الصوت يبدأها نافذةً عائمة، وهذا يجعلها سطح المسرح نفسه. */
+  const screenMainNow = !!sc.active && sc.dock === "main";
+  const screenMainAction = sc.active
+    ? (sc.canDock ? () => sc.setDock?.("main") : null)
+    : (sc.canShare ? () => sc.startWith?.("main") : null);
 
   /* ── الأسطح ── قرار الأستاذ يُبثّ للصفّ */
   const surfaces: CtlAction[] = TOOL_META.map((t) => ({
     id: `tool-${t.id}`,
     icon: t.icon,
     label: t.label,
-    active: p.tool === t.id,
+    active: p.tool === t.id && !screenMainNow,
     primary: true,
     rank: { whiteboard: 1, notes: 2, files: 5, video: 9, welcome: 10 }[t.id as string] ?? 8,
     hint: `${t.label} — يُعرض على شاشة الصفّ كلّه`,
-    onClick: () => p.onPickTool(t.id),
+    /* الشاشة في المسرح؟ اختيار أداة يعيدها نافذةً عائمة فوقها، لا يوقفها */
+    onClick: () => { if (screenMainNow) sc.setDock?.(null); p.onPickTool(t.id); },
   }));
+  if (p.isOwner && screenMainAction) {
+    surfaces.push({
+      id: "tool-screen",
+      icon: "screen",
+      label: "الشاشة",
+      active: screenMainNow,
+      hint: "شاشة حاسوبك سطحاً للمسرح، مثل السبورة",
+      onClick: screenMainAction,
+    });
+  }
 
   /* ── أنشطة الحصّة ── */
   const activities: CtlAction[] = p.isOwner
@@ -257,7 +275,7 @@ export function RoomControlBar(p: RoomControlBarProps) {
       hint: splitOn ? "أغلق الشاشة الثانية وارجع إلى شاشة واحدة" : "افتح سطحاً ثانياً بجانب المعروض",
       onClick: () => {
         if (!splitOn) { setSplitOpen(true); return; }
-        if (screenDocked) sc.setDocked?.(false);
+        if (screenDocked) sc.setDock?.(null);
         if (p.second) p.onCloseSecond?.();
       },
     });
@@ -524,7 +542,7 @@ export function RoomControlBar(p: RoomControlBarProps) {
               <button
                 key={t.id}
                 type="button"
-                onClick={() => { if (screenDocked) sc.setDocked?.(false); p.onOpenSecond?.(t.id); setSplitOpen(false); }}
+                onClick={() => { if (screenDocked) sc.setDock?.(null); p.onOpenSecond?.(t.id); setSplitOpen(false); }}
                 className={`flex min-h-[80px] flex-col items-center justify-center gap-1.5 rounded-2xl border p-2.5 text-center transition active:scale-[0.98] sm:min-h-[74px] ${
                   p.second === t.id && !screenDocked ? TONE.primary : TONE.default
                 }`}

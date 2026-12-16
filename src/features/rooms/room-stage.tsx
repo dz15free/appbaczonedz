@@ -177,8 +177,14 @@ export function RoomStage({
      فحين تُوضع بجانب الأداة تأخذ المنطقة «ب»، وتتنحّى الشاشة الثانية
      المختارة (إن وُجدت) دون أن تُمحى — تعود حين تُرفع الشاشة أو تنتهي. */
   const sc = useScreen();
-  const screenDocked = !!sc.active && !!sc.docked;
+  const screenDocked = !!sc.active && sc.dock === "side";
+  /* «في المسرح»: الشاشة هي السطح الأوّل نفسه (مثل السبورة)، والأداة تحتها
+     مخفيّة بحالها. ولوحة «شارك شاشتك» لغرفة بدأت بالمشاركة تحتلّ الإطار
+     نفسه قبل أن تبدأ — لا نافذة منبثقة فوق السبورة. */
+  const inviteSlot = !sc.active && !!sc.invite && isOwner;
+  const screenMain = (!!sc.active && sc.dock === "main") || inviteSlot;
   const second = screenDocked ? null : secondTool;
+  const undock = () => sc.setDock?.(null);
   const mounted = useRef<Set<RoomTool>>(new Set([tool]));
   mounted.current.add(tool);
   if (secondTool) mounted.current.add(secondTool);
@@ -203,6 +209,7 @@ export function RoomStage({
   useEffect(() => { if (!split) setPhonePick("a"); }, [split]);
   /* على الهاتف: حين تُوضع الشاشة بجانب الأداة يراها التلميذ أوّلاً */
   useEffect(() => { if (screenDocked) setPhonePick("b"); }, [screenDocked]);
+  useEffect(() => { if (screenMain) setPhonePick("a"); }, [screenMain]);
   const singleSplit = split && mode === "single";
   const showA = !singleSplit || phonePick === "a";
   const showB = split && (!singleSplit || phonePick === "b");
@@ -320,14 +327,14 @@ export function RoomStage({
         isOwner={isOwner}
         /* الشاشة بجانب الأداة: الإغلاق والتكبير يرفعان الشاشة فتعود الأداة
            وحدها، والتبديل لا معنى له (الشاشة ليست سطحاً في `stage`). */
-        onSwap={screenDocked ? undefined : onSwap}
-        onClose={screenDocked ? () => sc.setDocked?.(false) : onCloseSecond}
-        onExpand={() => (screenDocked ? sc.setDocked?.(false) : onExpand?.(t))}
+        onSwap={screenDocked || screenMain ? undefined : onSwap}
+        onClose={screenDocked ? undock : onCloseSecond}
+        onExpand={() => (screenDocked ? undock() : onExpand?.(t))}
       />
     ) : undefined;
   const visibleOf = (t: RoomTool) => {
     if (examOn && t !== second) return false;          // الامتحان يحتلّ المنطقة الأولى
-    if (t === tool) return showA;
+    if (t === tool) return showA && !screenMain;
     if (split && t === second) return showB;
     return false;
   };
@@ -385,9 +392,9 @@ export function RoomStage({
               examOn
               paused={examPaused}
               isOwner={isOwner}
-              onSwap={screenDocked ? undefined : onSwap}
-              onClose={screenDocked ? () => sc.setDocked?.(false) : onCloseSecond}
-              onExpand={() => (screenDocked ? sc.setDocked?.(false) : onExpand?.(tool))}
+              onSwap={screenDocked || screenMain ? undefined : onSwap}
+              onClose={screenDocked ? undock : onCloseSecond}
+              onExpand={() => (screenDocked ? undock() : onExpand?.(tool))}
             />
           )}
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{examLayer}</div>
@@ -425,8 +432,8 @@ export function RoomStage({
           items={[
             {
               k: "a",
-              label: examOn ? "الامتحان" : TOOL_LABEL[tool].label,
-              icon: examOn ? ("book" as IconName) : TOOL_LABEL[tool].icon,
+              label: screenMain ? "الشاشة" : examOn ? "الامتحان" : TOOL_LABEL[tool].label,
+              icon: screenMain ? ("screen" as IconName) : examOn ? ("book" as IconName) : TOOL_LABEL[tool].icon,
             },
             second
               ? { k: "b", label: TOOL_LABEL[second].label, icon: TOOL_LABEL[second].icon }
@@ -437,12 +444,14 @@ export function RoomStage({
 
       {/* الشاشة المشارَكة: بجانب الأداة (شاشة ثانية) أو تعلو المسرح كلّه —
           انظر screen-stage.tsx */}
-      {screenDocked ? (
+      {screenDocked || screenMain ? (
         <div
-          className="bz-pane relative z-[3] flex min-h-0 min-w-0 flex-col overflow-hidden bg-background"
-          style={{ gridArea: mode === "single" ? "a" : "b", visibility: showB ? "visible" : "hidden" }}
+          className="bz-pane relative z-[4] flex min-h-0 min-w-0 flex-col overflow-hidden bg-background"
+          style={screenDocked
+            ? { gridArea: mode === "single" ? "a" : "b", visibility: showB ? "visible" : "hidden" }
+            : { gridArea: "a", visibility: showA ? "visible" : "hidden" }}
         >
-          <ScreenStage ownerStatus={ownerStatus} docked />
+          <ScreenStage ownerStatus={ownerStatus} place={screenDocked ? "side" : "main"} slot={inviteSlot} />
         </div>
       ) : (
         <ScreenStage ownerStatus={ownerStatus} />

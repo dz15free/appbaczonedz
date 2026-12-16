@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { LiveAvatar } from "@/components/ui/live-avatar";
 import { useScreen, dismissShareInvite, screenShareSupported, type ScreenState } from "@/features/voice/screen-store";
@@ -26,6 +26,148 @@ import type { OwnerStatus } from "@/features/rooms/rooms";
    المشاهد وحده؛ وبعد 30 ثانية مستقرّة نعود إلى الكاملة. لا نقيس عدد
    الصور: الشاشة الثابتة (شريحة) لا تُرسل صوراً جديدة أصلاً.
 ════════════════════════════════════════════════════════════ */
+
+/* ════════════════════════════════════════════════════════════
+   نافذة عائمة — تُسحب من رأسها وتُكبَّر وتُصغَّر من زاويتها
+
+   الشاشة لا تغطّي السبورة رغماً عنك: تضعها حيث تريد على المسرح
+   وبالحجم الذي تريد. الموضع يُحفظ على هذا الجهاز (لكلّ دور مفتاحه)،
+   ويُعاد ضبطه داخل حدود المسرح كلّما تغيّر حجمه.
+   ════════════════════════════════════════════════════════════ */
+type Box = { x: number; y: number; w?: number };
+const MIN_W = 240;
+const GAP = 8;
+
+function useFloatWindow(key: string, enabled: boolean, resizable = true) {
+  const ref = useRef<HTMLElement | null>(null);
+  const [box, setBox] = useState<Box | null>(null);
+  const moved = useRef(false);
+
+  useEffect(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(key) || "null") as Box | null;
+      if (v && Number.isFinite(v.x) && Number.isFinite(v.y)) setBox(v);
+    } catch { /* ignore */ }
+  }, [key]);
+
+  /** يبقي النافذة كاملةً داخل المسرح */
+  const clamp = useCallback((b: Box): Box => {
+    const el = ref.current;
+    const parent = el?.offsetParent as HTMLElement | null;
+    if (!el || !parent) return b;
+    const pw = parent.clientWidth, ph = parent.clientHeight;
+    const w = resizable && b.w ? Math.round(Math.min(Math.max(b.w, MIN_W), Math.max(MIN_W, pw - GAP * 2))) : undefined;
+    const ew = w ?? el.offsetWidth;
+    const eh = el.offsetHeight;
+    return {
+      x: Math.round(Math.min(Math.max(b.x, GAP), Math.max(GAP, pw - ew - GAP))),
+      y: Math.round(Math.min(Math.max(b.y, GAP), Math.max(GAP, ph - eh - GAP))),
+      w,
+    };
+  }, [resizable]);
+
+  // بعد كلّ رسم (تغيّر الحجم يغيّر الارتفاع) وعند تغيّر حجم النافذة
+  useLayoutEffect(() => {
+    if (!enabled || !box) return;
+    const c = clamp(box);
+    if (c.x !== box.x || c.y !== box.y || c.w !== box.w) setBox(c);
+  }, [enabled, box, clamp]);
+  useEffect(() => {
+    if (!enabled) return;
+    const on = () => setBox((b) => (b ? clamp(b) : b));
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, [enabled, clamp]);
+
+  const current = (): Box => {
+    const el = ref.current!;
+    const pr = (el.offsetParent as HTMLElement).getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return { x: r.left - pr.left, y: r.top - pr.top, w: resizable ? r.width : undefined };
+  };
+
+  const track = (e: React.PointerEvent, next: (dx: number, dy: number, start: Box) => Box) => {
+    if (!enabled || !ref.current?.offsetParent || (e.pointerType === "mouse" && e.button !== 0)) return;
+    const start = current();
+    const sx = e.clientX, sy = e.clientY;
+    let last = start;
+    moved.current = false;
+    const move = (ev: PointerEvent) => {
+      const dx = ev.clientX - sx, dy = ev.clientY - sy;
+      if (!moved.current && Math.abs(dx) + Math.abs(dy) < 4) return;
+      moved.current = true;
+      ev.preventDefault();
+      last = clamp(next(dx, dy, start));
+      setBox(last);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      document.body.style.userSelect = "";
+      if (moved.current) { try { localStorage.setItem(key, JSON.stringify(last)); } catch { /* ignore */ } }
+    };
+    document.body.style.userSelect = "none";
+    window.addEventListener("pointermove", move, { passive: false });
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  };
+
+  /** السحب من الرأس — الأزرار فيه تبقى أزراراً */
+  const onDragStart = (e: React.PointerEvent, allowButtons = false) => {
+    if (!allowButtons && (e.target as HTMLElement).closest("button")) return;
+    track(e, (dx, dy, st) => ({ ...st, x: st.x + dx, y: st.y + dy }));
+  };
+  /** الزاوية السفلى اليسرى: يكبر نحو وسط المسرح وتبقى الحافّة اليمنى في مكانها */
+  const onResizeStart = (e: React.PointerEvent) => {
+    e.stopPropagation();
+    track(e, (dx, _dy, st) => {
+      const right = st.x + (st.w ?? 0);
+      const w = Math.min(Math.max(MIN_W, (st.w ?? 0) - dx), right - GAP);
+      return { x: right - w, y: st.y, w };
+    });
+  };
+  const reset = () => { setBox(null); try { localStorage.removeItem(key); } catch { /* ignore */ } };
+
+  const style: React.CSSProperties | undefined = enabled && box
+    ? { left: box.x, top: box.y, right: "auto", bottom: "auto", transform: "none", ...(box.w ? { width: box.w } : {}) }
+    : undefined;
+
+  /** هل انتهت الضغطة سحباً؟ (فلا تُعدّ نقرة) */
+  const wasDragged = () => moved.current;
+
+  return { ref, style, onDragStart, onResizeStart, wasDragged, reset };
+}
+
+/** مقبض تغيير الحجم في الزاوية */
+function ResizeGrip({ onPointerDown }: { onPointerDown: (e: React.PointerEvent) => void }) {
+  return (
+    <span className="bz-float-grip" onPointerDown={onPointerDown} role="separator" aria-label="اسحب لتكبير النافذة أو تصغيرها" title="اسحب لتكبير النافذة أو تصغيرها">
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 5 5 1M1 9 9 1M1 11.5 11.5 1" /></svg>
+    </span>
+  );
+}
+
+/** الشارة الصغيرة — تُسحب أيضاً، والضغطة (بلا سحب) تعيد النافذة */
+function ScreenPill({ storageKey, paused, onOpen, children }: {
+  storageKey: string; paused?: boolean; onOpen: () => void; children: React.ReactNode;
+}) {
+  const fw = useFloatWindow(storageKey, true, false);
+  return (
+    <button
+      ref={(el) => { fw.ref.current = el; }}
+      type="button"
+      className="bz-screen-pill"
+      data-paused={paused || undefined}
+      style={fw.style}
+      onPointerDown={(e) => fw.onDragStart(e, true)}
+      onClick={() => { if (!fw.wasDragged()) onOpen(); }}
+      title="اضغط لتعيدها، أو اسحبها إلى مكان آخر"
+    >
+      {children}
+    </button>
+  );
+}
 
 type Presence = "present" | "brb" | "busy" | "paused" | "connecting" | "absent";
 
@@ -79,34 +221,57 @@ function PresenterFrame({
   );
 }
 
-export function ScreenStage({ ownerStatus, docked }: { ownerStatus?: OwnerStatus; docked?: boolean }) {
+/** مكان الشاشة: «main» سطح المسرح نفسه (مثل السبورة) · «side» شاشة ثانية
+    بجانب الأداة · بلا قيمة: نافذة عائمة فوق المسرح تُحرَّك وتُكبَّر */
+export type ScreenPlace = "main" | "side";
+
+export function ScreenStage({ ownerStatus, place, slot }: { ownerStatus?: OwnerStatus; place?: ScreenPlace; slot?: boolean }) {
   const sc = useScreen();
   const active = sc.active;
-  if (!active) return sc.invite ? <ShareInvite sc={sc} /> : null;
+  if (!active) return sc.invite ? <ShareInvite sc={sc} slot={slot} /> : null;
   return active.mine
-    ? <PresenterStudio sc={sc} ownerStatus={ownerStatus} docked={docked} />
-    : <ViewerScreen sc={sc} ownerStatus={ownerStatus} docked={docked} />;
+    ? <PresenterStudio sc={sc} ownerStatus={ownerStatus} place={place} />
+    : <ViewerScreen sc={sc} ownerStatus={ownerStatus} place={place} />;
 }
 
-/** زرّ النقل بين «فوق الأداة» و«بجانبها» — للمشارِك وصاحب الغرفة */
-function DockButton({ sc, docked }: { sc: ScreenState; docked?: boolean }) {
-  if (!sc.canDock || !sc.setDocked) return null;
-  return (
-    <button type="button" className="bz-screen-dockbtn" onClick={() => sc.setDocked?.(!docked)}
-      title={docked ? "اعرض الشاشة وحدها على المسرح كلّه" : "ضع الشاشة بجانب السبورة أو الأداة المفتوحة"}>
-      <Icon name={docked ? "expand" : "split"} size={14} />
-      <span>{docked ? "وحدها" : "بجانب الأداة"}</span>
+/** أزرار المكان — للمشارِك وصاحب الغرفة: في المسرح · بجانب الأداة · نافذة عائمة */
+function PlaceButtons({ sc, place }: { sc: ScreenState; place?: ScreenPlace }) {
+  if (!sc.canDock || !sc.setDock) return null;
+  const btn = (to: ScreenPlace | null, icon: "split" | "square" | "pip", label: string, title: string) => (
+    <button type="button" className="bz-screen-dockbtn" onClick={() => sc.setDock?.(to)} title={title}>
+      <Icon name={icon} size={14} />
+      <span>{label}</span>
     </button>
+  );
+  return (
+    <>
+      {place !== "side" && btn("side", "split", "بجانب الأداة", "ضع الشاشة بجانب السبورة أو الأداة المفتوحة")}
+      {place !== "main" && btn("main", "square", "في المسرح", "اجعل الشاشة سطح المسرح نفسه، مثل السبورة")}
+      {place && btn(null, "pip", "نافذة عائمة", "نافذة تنقلها وتكبّرها وتصغّرها فوق المسرح")}
+    </>
   );
 }
 
 /* ════════════════════════════════════════════════════════════
    المشاهد
    ════════════════════════════════════════════════════════════ */
-function ViewerScreen({ sc, ownerStatus, docked }: { sc: ScreenState; ownerStatus?: OwnerStatus; docked?: boolean }) {
+function ViewerScreen({ sc, ownerStatus, place }: { sc: ScreenState; ownerStatus?: OwnerStatus; place?: ScreenPlace }) {
+  const docked = !!place;
   const active = sc.active!;
   const uid = active.uid;
-  const [minimized, setMinimized] = useState(false);
+  /* «full» تعلو المسرح · «float» نافذة تُحرَّك · «min» شارة صغيرة.
+     الاختيار يُحفظ على الجهاز: من فضّلها نافذةً يجدها نافذةً في الحصّة التالية. */
+  const [view, setViewState] = useState<"full" | "float" | "min">("full");
+  useEffect(() => {
+    try { const v = localStorage.getItem("bz-screen-view"); if (v === "float") setViewState("float"); } catch { /* ignore */ }
+  }, []);
+  const setView = (v: "full" | "float" | "min") => {
+    setViewState(v);
+    if (v !== "min") { try { localStorage.setItem("bz-screen-view", v); } catch { /* ignore */ } }
+  };
+  const minimized = view === "min" && !docked;
+  const floating = view === "float" && !docked;
+  const fw = useFloatWindow("bz-screen-float-viewer", floating);
   const [light, setLight] = useState(false);
   const [firstFrame, setFirstFrame] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -115,7 +280,7 @@ function ViewerScreen({ sc, ownerStatus, docked }: { sc: ScreenState; ownerStatu
   scRef.current = sc;
 
   // مشاركة جديدة تظهر دائماً ولو كان المشاهد قد صغّر السابقة
-  useEffect(() => { setMinimized(false); setLight(false); setFirstFrame(false); }, [uid]);
+  useEffect(() => { setViewState((v) => (v === "min" ? "full" : v)); setLight(false); setFirstFrame(false); }, [uid]);
 
   useEffect(() => {
     const v = videoRef.current;
@@ -126,7 +291,7 @@ function ViewerScreen({ sc, ownerStatus, docked }: { sc: ScreenState; ownerStatu
     if (v.readyState >= 2) setFirstFrame(true);
     void v.play().catch(() => {});
     return () => v.removeEventListener("loadeddata", onFrame);
-  }, [active.stream, minimized]);
+  }, [active.stream, minimized, floating]);
 
   /* الدوالّ من مرجع: تُنشر من جديد مع كلّ تغيّر في الحضور، ولو كانت في
      الاعتماديات لأُعيد العدّ من الصفر وبقي المشاهد عالقاً في «h». */
@@ -156,14 +321,14 @@ function ViewerScreen({ sc, ownerStatus, docked }: { sc: ScreenState; ownerStatu
   const presence = presenceOf(sc, uid, ownerStatus, { paused, firstFrame });
   const isHost = uid === sc.ownerId;
 
-  if (minimized && !docked) {
+  if (minimized) {
     return (
-      <button type="button" className="bz-screen-pill" onClick={() => setMinimized(false)}>
+      <ScreenPill storageKey="bz-screen-pill-viewer" onOpen={() => setView("full")}>
         <span className="bz-screen-dot" aria-hidden="true" />
         <Icon name="screen" size={15} />
         <span>شاشة {active.name}</span>
         <em>عُد إليها</em>
-      </button>
+      </ScreenPill>
     );
   }
 
@@ -175,19 +340,39 @@ function ViewerScreen({ sc, ownerStatus, docked }: { sc: ScreenState; ownerStatu
   };
 
   return (
-    <div ref={boxRef} className="bz-screen" data-docked={docked || undefined} role="region" aria-label={`شاشة ${active.name}`}>
-      <div className="bz-screen-head">
+    <div
+      ref={(el) => { boxRef.current = el; fw.ref.current = el; }}
+      className="bz-screen"
+      data-docked={docked || undefined}
+      data-float={floating || undefined}
+      style={fw.style}
+      role="region"
+      aria-label={`شاشة ${active.name}`}
+    >
+      <div className="bz-screen-head" onPointerDown={floating ? fw.onDragStart : undefined}
+        title={floating ? "اسحب من هنا لتنقل النافذة" : undefined}>
         <span className="bz-screen-live"><span className="bz-screen-dot" aria-hidden="true" />مباشر</span>
         <b className="truncate">شاشة {active.name}</b>
         {light && <span className="bz-screen-tag" title="الصورة أقلّ وضوحاً قليلاً حتى تتحسّن شبكتك">شبكتك ضعيفة</span>}
         <span className="flex-1" />
-        <DockButton sc={sc} docked={docked} />
+        {!floating && <PlaceButtons sc={sc} place={place} />}
+        {!docked && (
+          floating ? (
+            <button type="button" onClick={() => setView("full")} aria-label="كبّر على المسرح كلّه" title="كبّر على المسرح كلّه">
+              <Icon name="square" size={14} />
+            </button>
+          ) : (
+            <button type="button" onClick={() => setView("float")} aria-label="نافذة صغيرة تُحرَّك" title="نافذة صغيرة تنقلها حيث تريد">
+              <Icon name="pip" size={15} />
+            </button>
+          )
+        )}
         <button type="button" onClick={fullscreen} aria-label="ملء الشاشة" title="ملء الشاشة">
           <Icon name="expand" size={15} />
         </button>
         {!docked && (
-          <button type="button" onClick={() => setMinimized(true)} aria-label="صغّر الشاشة" title="صغّر لترى السبورة">
-            <Icon name="collapse" size={15} />
+          <button type="button" onClick={() => setView("min")} aria-label="اطوِ الشاشة" title="اطوِ إلى شارة لترى السبورة كاملة">
+            <Icon name="minus" size={15} />
           </button>
         )}
       </div>
@@ -213,6 +398,7 @@ function ViewerScreen({ sc, ownerStatus, docked }: { sc: ScreenState; ownerStatu
           />
         </div>
       </div>
+      {floating && <ResizeGrip onPointerDown={fw.onResizeStart} />}
     </div>
   );
 }
@@ -220,11 +406,13 @@ function ViewerScreen({ sc, ownerStatus, docked }: { sc: ScreenState; ownerStatu
 /* ════════════════════════════════════════════════════════════
    المشارِك — استوديو العرض
    ════════════════════════════════════════════════════════════ */
-function PresenterStudio({ sc, ownerStatus, docked }: { sc: ScreenState; ownerStatus?: OwnerStatus; docked?: boolean }) {
+function PresenterStudio({ sc, ownerStatus, place }: { sc: ScreenState; ownerStatus?: OwnerStatus; place?: ScreenPlace }) {
   const active = sc.active!;
+  const docked = !!place;
   const [ownMode, setMode] = useState<"card" | "full" | "pill">("card");
-  /* بجانب الأداة: الاستوديو يملأ شاشته الثانية، فلا تكبير ولا طيّ */
+  /* في المسرح أو بجانب الأداة: الاستوديو يملأ إطاره، فلا تكبير ولا طيّ */
   const mode = docked ? "full" : ownMode;
+  const fw = useFloatWindow("bz-screen-float-studio", mode === "card");
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -240,17 +428,18 @@ function PresenterStudio({ sc, ownerStatus, docked }: { sc: ScreenState; ownerSt
 
   if (mode === "pill") {
     return (
-      <button type="button" className="bz-screen-pill" data-paused={sc.paused || undefined} onClick={() => setMode("card")}>
+      <ScreenPill storageKey="bz-screen-pill-studio" paused={sc.paused} onOpen={() => setMode("card")}>
         <span className="bz-screen-dot" aria-hidden="true" />
         <span>{sc.paused ? "شاشتك متوقّفة" : "تشارك شاشتك"}</span>
         <em>افتح الاستوديو</em>
-      </button>
+      </ScreenPill>
     );
   }
 
   return (
-    <div className="bz-studio" data-mode={mode} role="region" aria-label="استوديو العرض">
-      <div className="bz-studio-head">
+    <div ref={(el) => { fw.ref.current = el; }} className="bz-studio" data-mode={mode} style={fw.style} role="region" aria-label="استوديو العرض">
+      <div className="bz-studio-head" onPointerDown={mode === "card" ? fw.onDragStart : undefined}
+        title={mode === "card" ? "اسحب من هنا لتنقل الاستوديو" : undefined}>
         <span className="bz-screen-live" data-paused={sc.paused || undefined}>
           <span className="bz-screen-dot" aria-hidden="true" />
           {sc.paused ? "متوقّفة" : "مباشر"}
@@ -259,13 +448,15 @@ function PresenterStudio({ sc, ownerStatus, docked }: { sc: ScreenState; ownerSt
           {sc.paused ? "شاشتك متوقّفة مؤقّتاً" : viewers > 0 ? `يراها ${viewers} الآن` : "شاشتك جاهزة للصفّ"}
         </b>
         <span className="flex-1" />
-        <DockButton sc={sc} docked={docked} />
+        <PlaceButtons sc={sc} place={place} />
         {!docked && (
           <>
-            <button type="button" onClick={() => setMode(mode === "full" ? "card" : "full")}
-              aria-label={mode === "full" ? "صغّر الاستوديو" : "كبّر الاستوديو"} title={mode === "full" ? "صغّر" : "كبّر"}>
-              <Icon name={mode === "full" ? "collapse" : "expand"} size={14} />
-            </button>
+            {/* «في المسرح» يغني عن «كبّر» لمن يملك تغيير المكان */}
+            {!(sc.canDock && sc.setDock) && <button type="button" onClick={() => setMode(mode === "full" ? "card" : "full")}
+              aria-label={mode === "full" ? "نافذة صغيرة تُحرَّك" : "كبّر على المسرح كلّه"}
+              title={mode === "full" ? "نافذة صغيرة تنقلها حيث تريد" : "كبّر على المسرح كلّه"}>
+              <Icon name={mode === "full" ? "pip" : "square"} size={14} />
+            </button>}
             <button type="button" onClick={() => setMode("pill")} aria-label="اطوِ الاستوديو" title="اطوِ إلى شارة">
               <Icon name="minus" size={14} />
             </button>
@@ -318,6 +509,7 @@ function PresenterStudio({ sc, ownerStatus, docked }: { sc: ScreenState; ownerSt
         </button>
       </div>
       <p className="bz-studio-tip">نصيحة: شارك نافذة الدرس (الشرائح أو البرنامج) بدل هذه الصفحة.</p>
+      {mode === "card" && <ResizeGrip onPointerDown={fw.onResizeStart} />}
     </div>
   );
 }
@@ -325,11 +517,11 @@ function PresenterStudio({ sc, ownerStatus, docked }: { sc: ScreenState; ownerSt
 /* ════════════════════════════════════════════════════════════
    دعوة المشاركة — غرفة أُنشئت بـ«مشاركة الشاشة»
    ════════════════════════════════════════════════════════════ */
-function ShareInvite({ sc }: { sc: ScreenState }) {
+function ShareInvite({ sc, slot }: { sc: ScreenState; slot?: boolean }) {
   const [supported, setSupported] = useState(true);
   useEffect(() => { setSupported(screenShareSupported()); }, []);
   return (
-    <div className="bz-invite" role="dialog" aria-label="شارك شاشتك">
+    <div className="bz-invite" data-slot={slot || undefined} role={slot ? "region" : "dialog"} aria-label="شارك شاشتك">
       <span className="bz-invite-ic"><Icon name="screen" size={26} /></span>
       <b>شارك شاشتك مع الصفّ</b>
       <span>
@@ -340,7 +532,7 @@ function ShareInvite({ sc }: { sc: ScreenState }) {
       <div className="bz-invite-actions">
         {supported && (
           <button type="button" className="is-primary" disabled={!sc.canShare || sc.busy}
-            onClick={() => { dismissShareInvite(); sc.start?.(); }}>
+            onClick={() => { if (sc.startWith) sc.startWith("main"); else { dismissShareInvite(); sc.start?.(); } }}>
             <Icon name="screen" size={16} /> {sc.canShare ? "شارك شاشتك" : "لحظة… نتّصل بالصوت"}
           </button>
         )}

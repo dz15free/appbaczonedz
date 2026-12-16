@@ -345,17 +345,18 @@ export function RoomVoiceBar({
   toggleMicRef.current = toggleMic;
 
   /* ── مشاركة الشاشة ── */
-  async function toggleScreen(dock = false) {
+  async function toggleScreen(dock?: "main" | "side") {
     const m = managerRef.current;
     if (!m || screenBusy) return;
     if (m.isSharing()) {
-      if (dock && user) { await m.setScreenDock(user.uid, true); return; }
+      if (dock && user) { await m.setScreenDock(user.uid, dock); return; }
       await m.stopScreen(); return;
     }
     setScreenBusy(true);
     const res = await m.startScreen();
     setScreenBusy(false);
-    if (res === "ok" && dock && user) await m.setScreenDock(user.uid, true);
+    if (res === "ok") publishScreen({ invite: false });
+    if (res === "ok" && dock && user) await m.setScreenDock(user.uid, dock);
     if (res === "ok" || res === "cancelled") return;
     const n = SCREEN_NOTICE[res];
     if (!n) return;
@@ -393,10 +394,13 @@ export function RoomVoiceBar({
       sharing: !!myScreen,
       busy: screenBusy,
       start: () => void toggleScreenRef.current(),
-      startDocked: () => void toggleScreenRef.current(true),
-      docked: !!active && !!participants.find((p) => p.uid === active!.uid)?.screenDock,
+      startWith: (d) => void toggleScreenRef.current(d),
+      dock: (() => {
+        const v = active ? participants.find((p) => p.uid === active!.uid)?.screenDock : undefined;
+        return v === "main" ? "main" : v ? "side" : null;
+      })(),
       canDock: !!active && (active.mine || isOwner),
-      setDocked: (d) => { if (active) void managerRef.current?.setScreenDock(active.uid, d); },
+      setDock: (d) => { if (active) void managerRef.current?.setScreenDock(active.uid, d); },
       stop: () => void managerRef.current?.stopScreen(),
       setLayer: (uid, rid) => void managerRef.current?.setScreenLayer(uid, rid),
       paused: screenPaused,

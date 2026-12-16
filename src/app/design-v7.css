@@ -1302,3 +1302,36 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
 @container (max-width: 560px) {
   .bz-notes-scroll .bz-sheet { padding: 18px 16px 36px; border-radius: 14px; }
 }
+
+/* ── نافذة الشاشة العائمة: تُسحب من رأسها، تُكبَّر وتُصغَّر من زاويتها ── */
+.bz-screen[data-float] {
+  inset: auto; bottom: 14px; inset-inline-start: 14px; width: clamp(300px, 34vw, 560px);
+  border-radius: 16px; overflow: hidden; border: 1px solid rgb(255 255 255 / .12);
+  box-shadow: 0 24px 60px rgb(11 13 36 / .45), 0 2px 8px rgb(11 13 36 / .2);
+}
+.bz-screen[data-float] .bz-screen-body { flex: none; aspect-ratio: 16 / 9; }
+.bz-screen[data-float] .bz-screen-head { min-height: 40px; padding: 5px 8px; }
+.bz-screen[data-float] .bz-screen-head, .bz-studio[data-mode="card"] .bz-studio-head { cursor: grab; touch-action: none; user-select: none; }
+.bz-screen[data-float] .bz-screen-head:active, .bz-studio[data-mode="card"] .bz-studio-head:active { cursor: grabbing; }
+.bz-screen[data-float] .bz-screen-frame { inset-inline-start: 8px; bottom: 8px; }
+.bz-screen[data-float] .bz-presenter { padding: 4px 9px 4px 5px; gap: 7px; }
+.bz-screen[data-float] .bz-presenter-av { width: 30px; height: 30px; }
+.bz-screen[data-float] .bz-presenter-role, .bz-screen[data-float] .bz-screen-tag { display: none; }
+.bz-screen[data-float] .bz-presenter-name { font-size: 12px; }
+.bz-studio[data-mode="card"] .bz-screen-dockbtn { padding: 0; width: 30px; justify-content: center; }
+.bz-studio[data-mode="card"] .bz-screen-dockbtn span { display: none; }
+.bz-float-grip {
+  position: absolute; z-index: 3; left: 0; bottom: 0; width: 22px; height: 22px; display: grid; place-items: center;
+  cursor: nesw-resize; touch-action: none; color: rgb(255 255 255 / .75); background: rgb(11 13 36 / .55); border-top-right-radius: 10px;
+}
+.bz-float-grip svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
+.bz-studio .bz-float-grip { color: var(--bz-ink-2, #5b5f7a); background: rgb(18 23 102 / .06); }
+.dark .bz-studio .bz-float-grip { color: rgb(255 255 255 / .7); background: rgb(255 255 255 / .08); }
+.bz-float-grip:hover { color: #FFC857; }
+.bz-screen-pill { touch-action: none; }
+
+/* لوحة «شارك شاشتك» داخل إطار المسرح — سطح مثل السبورة، لا نافذة منبثقة */
+.bz-invite[data-slot] {
+  inset: 0; top: 0; left: 0; transform: none; width: auto; border-radius: 0; box-shadow: none; justify-content: center; padding: 32px 24px;
+}
+.bz-invite[data-slot] > span:not(.bz-invite-ic) { max-width: 460px; }
