@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCalculator, faFileLines, faArrowLeft, faChartLine, faScaleBalanced, faCalendarDays, faBullhorn, faBookOpen, faBell, faBellSlash, faGraduationCap, faCheck, faClipboardCheck, faPlay, faEnvelope, faCommentDots } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useSiteSettings } from "@/features/settings/use-site-settings";
+import { useSiteSettings, pastExamsHref } from "@/features/settings/use-site-settings";
 import { AdSlot, useHasAd } from "@/components/ui/ad-slot";
 import "./promo-cards.css";
 import { isPushSupported, subscribePush, unsubscribePush } from "@/lib/push";
@@ -37,13 +37,14 @@ function FacebookIcon({ className = "" }: { className?: string }) {
 export function FeatureCards() {
   const { settings } = useSiteSettings();
   const avgUrl = settings.averageCalcUrl || "https://www.baczonedz.com/p/blog-page_14.html";
-  const pastUrl = settings.pastExamsUrl || "https://www.baczonedz.com/p/blog-page_9.html";
+  const pastUrl = pastExamsHref(settings.pastExamsUrl);
+  const pastExternal = !pastUrl.startsWith("/");
   const weightedUrl = settings.weightedCalcUrl || "https://www.baczonedz.com/p/2026.html";
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {/* مواضيع وحلول سابقة (أولاً) */}
-      <a href={pastUrl} target="_blank" rel="noopener noreferrer"
+      <a href={pastUrl} {...(pastExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
         className="group relative overflow-hidden rounded-2xl border border-border bg-surface p-5 transition hover:-translate-y-1 hover:border-secondary/40 hover:shadow-glass">
         <div className="pointer-events-none absolute -left-6 -top-6 h-24 w-24 rounded-full bg-secondary/10 blur-2xl transition group-hover:scale-150" />
         <div className="relative flex items-center gap-4">

@@ -920,8 +920,8 @@ export default function AdminPage() {
               <label className="text-xs font-semibold text-text-muted">حاسبة المعدّل</label>
               <input value={averageCalcUrl} onChange={(e) => setAverageCalcUrl(e.target.value)} placeholder="https://..."
                 className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:border-primary" dir="ltr" />
-              <label className="text-xs font-semibold text-text-muted">مواضيع وحلول سابقة</label>
-              <input value={pastExamsUrl} onChange={(e) => setPastExamsUrl(e.target.value)} placeholder="https://..."
+              <label className="text-xs font-semibold text-text-muted">مواضيع وحلول سابقة (فارغ أو رابط المدوّنة القديم = صفحة الحوليات /annales)</label>
+              <input value={pastExamsUrl} onChange={(e) => setPastExamsUrl(e.target.value)} placeholder="/annales"
                 className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:border-primary" dir="ltr" />
               <label className="text-xs font-semibold text-text-muted">حاسبة المعدّل الموزون</label>
               <input value={weightedCalcUrl} onChange={(e) => setWeightedCalcUrl(e.target.value)} placeholder="https://..."

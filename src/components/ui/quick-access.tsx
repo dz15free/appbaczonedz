@@ -9,7 +9,7 @@ import {
   faClipboardCheck, faFileLines, faCalculator, faScaleBalanced, faArrowLeft,
   faCompass, faShareNodes, faBullhorn, faAnglesDown, faPaperPlane, faListCheck,
 } from "@fortawesome/free-solid-svg-icons";
-import { useSiteSettings } from "@/features/settings/use-site-settings";
+import { useSiteSettings, pastExamsHref } from "@/features/settings/use-site-settings";
 
 /* ════════════════════════════════════════════════════════════
    الوصول السريع — كل الوجهات في مكان واحد
@@ -127,10 +127,10 @@ export function QuickAccess({ isTeacher }: { isTeacher: boolean }) {
     },
     {
       key: "past",
-      href: settings.pastExamsUrl || "https://www.baczonedz.com/p/blog-page_9.html",
+      href: pastExamsHref(settings.pastExamsUrl),
       label: "بكالوريات سابقة",
       desc: "مواضيع وحلول السنوات الماضية",
-      icon: faFileLines, tone: "emerald", external: true,
+      icon: faFileLines, tone: "emerald", external: !pastExamsHref(settings.pastExamsUrl).startsWith("/"),
     },
     {
       key: "avg",

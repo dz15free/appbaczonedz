@@ -332,3 +332,12 @@ export async function saveSetting<K extends keyof SiteSettings>(
 ) {
   await set(ref(rtdb, `settings/${key}`), value ?? null);
 }
+
+/** «بكالوريات سابقة»: صفحة الحوليات في المنصّة (/annales). صفحة المدوّنة
+    القديمة المحفوظة في الإعدادات تُقرأ كأنّها لم تُضبط — فالرابط يفتح
+    الحوليات بلا تعديل في لوحة الإدارة. رابط آخر يضعه المدير يبقى كما هو. */
+export const LEGACY_PAST_EXAMS_URL = "https://www.baczonedz.com/p/blog-page_9.html";
+export function pastExamsHref(url?: string | null): string {
+  const u = url?.trim();
+  return !u || u === LEGACY_PAST_EXAMS_URL ? "/annales" : u;
+}
