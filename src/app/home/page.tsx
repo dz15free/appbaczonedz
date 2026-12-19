@@ -25,6 +25,8 @@ import { StudyFeed } from "@/features/feed/study-feed";
 import { DailyPanel } from "@/features/daily/daily-panel";
 import { RoomDiscovery, useSessionReminders } from "@/features/rooms/room-discovery";
 import { listenPosts, votePost, type Post } from "@/features/community/social";
+import { PostMediaGrid } from "@/features/community/post-media";
+import { PostAttachment } from "@/features/community/post-attachment";
 import { usePinnedPost, withPinnedFirst } from "@/features/community/pinned";
 import { LiveAvatar } from "@/components/ui/live-avatar";
 import { RoleBadge } from "@/components/ui/role-badge";
@@ -83,11 +85,19 @@ const PostCard = memo(function PostCard({ p, uid, pinned }: { p: Post; uid: stri
       {p.text && (
         <Link href={`/community/${p.id}`} className="mt-3 block line-clamp-3 text-sm leading-relaxed">{p.text}</Link>
       )}
+      {/* الصور والفيديو — كانت البطاقة تتجاهلها، فمنشور صورة بلا نصّ يظهر
+          اسم صاحبه وحده. نفس عرض صفحة المجتمع: `media` للجديد، والمرفق
+          الواحد للقديم. */}
+      {p.media?.length ? (
+        <PostMediaGrid media={p.media} />
+      ) : p.attachmentKind === "image" ? (
+        <PostAttachment post={p} />
+      ) : null}
       {p.attachmentKind === "file" && (
-        <div className="mt-3 flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-sm text-text-muted">
+        <Link href={`/community/${p.id}`} className="mt-3 flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-sm text-text-muted hover:border-primary">
           <FontAwesomeIcon icon={faClipboardCheck} className="h-4 w-4 text-primary" />
-          {p.fileName || "ملف مرفق"}
-        </div>
+          <span className="truncate">{p.fileName || "ملف مرفق"}</span>
+        </Link>
       )}
       <div className="mt-3 flex items-center gap-4 border-t border-border pt-3 text-sm">
         <div className="flex items-center gap-1 rounded-full bg-background px-1">
