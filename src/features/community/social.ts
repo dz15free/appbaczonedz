@@ -23,6 +23,7 @@ import {
 import { awardActivity } from "@/features/gamification/points";
 import { tryPushNotification } from "@/lib/push";
 import { deleteBroadcastsFor } from "@/features/notifications/broadcast";
+import { hasFileLink, stripFileLink, withFileLink } from "@/features/community/post-file-link";
 
 /** عنصر وسائط في المنشور */
 export interface PostMedia {
@@ -144,8 +145,15 @@ export async function createPost(
   const clean = mentions ? pruneMentions(post.text as string, mentions) : {};
   if (Object.keys(clean).length) post.mentions = clean;
 
+  /* ملفّ (PDF…) في منشور عامّ: تطبيق الهاتف يعرض اسمه نصّاً فقط، فنضيف
+     إلى النصّ رابط /f/<id> الذي يفتحه داخل التطبيق (انظر post-file-link).
+     المفتاح يُحجز أوّلاً لأنّ الرابط يحمله. */
+  const added = push(ref(rtdb, "community/posts"));
+  if (attachment?.kind === "file" && visibility === "public" && added.key) {
+    post.text = withFileLink(post.text as string, added.key, attachment.name);
+  }
   // حماية أخيرة: أي `undefined` متبقٍّ يجعل RTDB يرفض الكتابة كاملةً
-  const added = await push(ref(rtdb, "community/posts"), stripUndefined(post));
+  await set(added, stripUndefined(post));
   await awardActivity(authorId, "post");
 
   /* إشعار المُشار إليهم — بعد نجاح النشر لا قبله، فلا يصل إشعار إلى
@@ -203,8 +211,16 @@ function stripUndefined<T>(value: T): T {
 
 /** تعديل نصّ منشور (للمؤلّف فقط — يُتحقّق عبر قواعد RTDB) */
 export async function editPost(postId: string, text: string) {
+  /* الموقع يعرض النصّ بلا سطر رابط الملفّ (stripFileLink)، فالمحرِّر لا
+     يراه — نعيده عند الحفظ وإلّا يفقد التطبيق طريقه إلى الملفّ. */
+  let next = text.trim();
+  try {
+    const cur = (await get(ref(rtdb, `community/posts/${postId}`))).val() as
+      { text?: string; fileName?: string } | null;
+    if (cur && hasFileLink(cur.text)) next = withFileLink(next, postId, cur.fileName);
+  } catch { /* بلا شبكة: يُحفظ النصّ كما كُتب */ }
   await update(ref(rtdb, `community/posts/${postId}`), {
-    text: text.trim(),
+    text: next,
     editedAt: Date.now(),
   });
 }
@@ -275,7 +291,7 @@ export function listenPosts(myUid: string, cb: (posts: Post[]) => void) {
         authorId: p.authorId,
         authorName: p.authorName,
         authorRole: p.authorRole,
-        text: p.text,
+        text: stripFileLink(p.text),
         createdAt: p.createdAt ?? 0,
         score,
         myVote: votes[myUid] ?? 0,
@@ -311,7 +327,7 @@ export function listenPost(postId: string, myUid: string, cb: (post: Post | null
       authorId: p.authorId,
       authorName: p.authorName,
       authorRole: p.authorRole,
-      text: p.text,
+      text: stripFileLink(p.text),
       createdAt: p.createdAt ?? 0,
       score: Object.values(votes).reduce((a, b) => a + (b as number), 0),
       myVote: votes[myUid] ?? 0,
@@ -343,7 +359,7 @@ export function listenUserPosts(authorUid: string, myUid: string, cb: (posts: Po
         id,
         authorId: p.authorId,
         authorName: p.authorName,
-        text: p.text,
+        text: stripFileLink(p.text),
         createdAt: p.createdAt ?? 0,
         score: Object.values(votes).reduce((a, b) => a + (b as number), 0),
         myVote: votes[myUid] ?? 0,

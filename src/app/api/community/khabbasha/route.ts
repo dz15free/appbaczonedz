@@ -1,5 +1,6 @@
 import { NextRequest, after } from "next/server";
 import { verifyFirebaseIdToken } from "@/lib/firebase/server-auth";
+import { stripFileLink } from "@/features/community/post-file-link";
 import { dbGet, dbPush, dbUpdate, isServerDbReady } from "@/lib/firebase/server-db";
 import { sendWebPush, type PushSubscription } from "@/lib/webpush-native";
 import { isFcmReady, sendAppPush } from "@/lib/firebase/fcm";
@@ -72,7 +73,7 @@ export async function POST(req: NextRequest) {
   if (!post || post.authorId !== uid) return Response.json({ ok: false }, { status: 403 });
 
   const now = Date.now();
-  const text = (post.text ?? "").trim();
+  const text = stripFileLink(post.text ?? "").trim();
   if (
     post.khabbashaAt ||
     post.visibility === "private" ||
