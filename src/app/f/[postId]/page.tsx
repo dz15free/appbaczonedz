@@ -4,12 +4,12 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faFilePdf, faFile, faArrowRight, faDownload } from "@fortawesome/free-solid-svg-icons";
 import { PublicHeader } from "@/components/public-shell";
 import { dbGet, isServerDbReady } from "@/lib/firebase/server-db";
-import { FILE_LINK_ORIGIN } from "@/features/community/post-file-link";
+import { PdfPages } from "@/features/files/pdf-pages";
 
 /* ملفّ منشور في المجتمع — الرابط الذي يُضاف إلى نصّ المنشور
    (post-file-link.ts) فيفتحه تطبيق الهاتف داخل متصفّحه.
-   متصفّح أندرويد المضمَّن لا يعرض PDF بنفسه، فنعرضه بعارض Google المضمَّن
-   (نفس طريق التطبيق مع الملخّصات)، والملفّ نفسه يُخدَم من موقعنا. */
+   متصفّح أندرويد المضمَّن لا يعرض PDF بنفسه، وعارض Google يرفض الملفّ
+   (يقرأ الملفّات الثابتة فقط)، فنرسم الصفحات بـ pdf.js (PdfPages). */
 
 export const dynamic = "force-dynamic";
 
@@ -35,8 +35,7 @@ export default async function PostFilePage({ params }: { params: Promise<{ postI
   const ok = !!post && post.attachmentKind === "file" && !!post.attachmentId && (post.visibility ?? "public") === "public";
   const name = post?.fileName?.trim() || "ملفّ";
   const isPdf = /\.pdf$/i.test(name);
-  const fileUrl = `${FILE_LINK_ORIGIN}/api/community/file/${postId}`;
-  const viewer = `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(fileUrl)}`;
+  const fileUrl = `/api/community/file/${postId}`;
   const postHref = valid ? `/community/${postId}` : "/community";
 
   return <>
@@ -59,11 +58,7 @@ export default async function PostFilePage({ params }: { params: Promise<{ postI
         </div>
 
         {ok && isPdf ? (
-          <iframe
-            src={viewer}
-            title={name}
-            className="h-[calc(100dvh-170px)] min-h-[420px] w-full rounded-2xl border border-border bg-white"
-          />
+          <PdfPages src={fileUrl} fallbackHref={fileUrl} />
         ) : (
           <div className="rounded-2xl border border-border bg-surface px-4 py-10 text-center text-sm text-text-muted">
             {ok
