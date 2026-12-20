@@ -67,11 +67,21 @@ const nextConfig = {
       "agronomie": "agro",
       "ensrpc": "enscrbc",
     };
-    return Object.entries(moved).map(([from, to]) => ({
-      source: `/specialties/${from}`,
-      destination: `/specialties/${to}`,
-      permanent: true,
-    }));
+    return [
+      ...Object.entries(moved).map(([from, to]) => ({
+        source: `/specialties/${from}`,
+        destination: `/specialties/${to}`,
+        permanent: true,
+      })),
+      /* رابط الإعلانات إلى التطبيق: Meta ترفض رابط Play Store مباشرة في حملة
+         «الزيارات» (#1487810)، فالإعلان يشير إلى /download وهذا يحوّل إلى المتجر.
+         معاملات الرابط (?referrer=utm_…) تمرّ كما هي إلى Play Store. */
+      {
+        source: "/download",
+        destination: "https://play.google.com/store/apps/details?id=app.baczone",
+        permanent: false,
+      },
+    ];
   },
   async headers() {
     return [
