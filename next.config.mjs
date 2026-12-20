@@ -73,14 +73,8 @@ const nextConfig = {
         destination: `/specialties/${to}`,
         permanent: true,
       })),
-      /* رابط الإعلانات إلى التطبيق: Meta ترفض رابط Play Store مباشرة في حملة
-         «الزيارات» (#1487810)، فالإعلان يشير إلى /download وهذا يحوّل إلى المتجر.
-         معاملات الرابط (?referrer=utm_…) تمرّ كما هي إلى Play Store. */
-      {
-        source: "/download",
-        destination: "https://play.google.com/store/apps/details?id=app.baczone",
-        permanent: false,
-      },
+      /* ⚠️ لا تحويل لـ/download إلى Play Store: Meta تتبع التحويل وترفض الرابط
+         في حملة «الزيارات» (#1487810). /download صفحة هبوط حقيقية (src/app/download). */
     ];
   },
   async headers() {
