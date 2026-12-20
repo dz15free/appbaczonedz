@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import "./download.css";
 
 /* صفحة هبوط إعلانات التطبيق. Meta ترفض في حملة «الزيارات» أيّ رابط ينتهي
@@ -93,7 +94,7 @@ export default async function DownloadPage({
             <b>Google Play</b>
           </span>
         </a>
-        <a href="/" className="bz-dl-web">ولّا كمّل في الموقع</a>
+        <Link href="/" className="bz-dl-web">ولّا كمّل في الموقع</Link>
       </div>
     </main>
   );
