@@ -10,6 +10,7 @@ import { getPublishedEntries } from "@/features/blog/blog-server";
 import { FEATURE_PAGES } from "@/features/landing/features-data";
 import { AUTHORS } from "@/features/authors/authors";
 import { SUMMARIES, SUMMARIES_UPDATED, SUMMARY_STREAMS, summaryPath } from "@/features/summaries/summaries";
+import { getLibraryPages, resourcePath } from "@/features/library/library-seo";
 
 /* ════════════════════════════════════════════════════════════
    خريطة الموقع
@@ -62,6 +63,13 @@ async function publishedCourses(): Promise<{ id: string; at: number }[]> {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   const posts = await getPublishedEntries();
+  /* مصادر المكتبة المنشورة صفحاتٍ عامّة — الشروط في library-seo.ts
+     (منشور، مجّاني، المصدر موجود)، فلا تُدرَج صفحة تُرجع 404 */
+  const libraryPages = await getLibraryPages().catch(() => []);
+  const resources: MetadataRoute.Sitemap = libraryPages.length ? [
+    { url: `${BASE}/resources`, lastModified: new Date(Math.max(...libraryPages.map((p) => p.updatedAt))), changeFrequency: "weekly", priority: 0.85 },
+    ...libraryPages.map((p) => ({ url: `${BASE}${resourcePath(p)}`, lastModified: new Date(p.updatedAt), changeFrequency: "monthly" as const, priority: 0.7 })),
+  ] : [];
   const blogPages: MetadataRoute.Sitemap = [
     ...(posts.length > 0 ? [{
       url: `${BASE}/blog`,
@@ -94,6 +102,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...SUMMARY_STREAMS.map((s) => ({ url: `${BASE}/summaries/${s.slug}`, lastModified: new Date(SUMMARIES_UPDATED), changeFrequency: "weekly" as const, priority: 0.85 })),
     ...SUMMARIES.map((s) => ({ url: `${BASE}${summaryPath(s)}`, lastModified: new Date(s.updatedAt), changeFrequency: "monthly" as const, priority: 0.75 })),
     ...blogPages,
+    ...resources,
     { url: `${BASE}/tools`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
     /* v8: صفحات الميزات العامّة وصفحة الكاتب */
     { url: `${BASE}/features`, lastModified: new Date(GUIDE_UPDATED), changeFrequency: "monthly", priority: 0.75 },
