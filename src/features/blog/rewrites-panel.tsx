@@ -35,7 +35,8 @@ export function RewritesPanel({ uid, rows }: { uid: string; rows: BlogIndexEntry
 
   const items = BLOG_REWRITES.map((rw) => {
     const row = rows.find((r) => norm(r.slug) === norm(rw.slug) || (r.oldSlugs ?? []).some((o) => norm(o) === norm(rw.slug)));
-    const applied = done[rw.slug] || (!!row && row.excerpt === rw.excerpt);
+    /* تصحيح لاحق (since): المقتطف قد يبقى كما هو، فالمعيار تاريخ آخر تحديث */
+    const applied = done[rw.slug] || (!!row && row.excerpt === rw.excerpt && (!rw.since || (row.updatedAt ?? 0) >= rw.since));
     return { rw, row, applied };
   });
   const pending = items.filter((i) => i.row && !i.applied);
