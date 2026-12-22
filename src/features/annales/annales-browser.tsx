@@ -41,7 +41,7 @@ function PaperRow({ p, done, onToggle }: { p: Paper; done: boolean; onToggle: ()
       <div className="min-w-0 flex-1">
         <p className="text-[15px] font-extrabold text-[var(--bz-ink,#14143a)]">بكالوريا {sessionLabel(p.session)}</p>
         <p className="text-[11.5px] text-[var(--bz-ink-2,#5b5f7a)]">
-          {p.solution ? "الموضوع والحلّ في ملفّين" : "الحلّ في آخر ملفّ الموضوع"}
+          {p.solution ? "الموضوع والحلّ في ملفّين" : p.solutionInPaper ? "الحلّ في آخر ملفّ الموضوع" : "الموضوع فقط — الحلّ غير متوفّر"}
           {done && <span className="ms-1.5 font-bold text-[#2A27D8]">· أنجزته</span>}
         </p>
       </div>

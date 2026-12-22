@@ -18,8 +18,10 @@ export interface Paper {
   subject: string;
   /** الرابط الأوّل هو الأساسي؛ ما بعده نسخ بديلة لنفس الموضوع */
   links: string[];
-  /** الحلّ في ملفّ مستقلّ؛ null = الحلّ في آخر ملفّ الموضوع */
+  /** ملفّ الحلّ المستقلّ، إن وُجد */
   solution: string | null;
+  /** الحلّ في آخر ملفّ الموضوع نفسه (انظر solutionInPaper) */
+  solutionInPaper: boolean;
 }
 
 export interface Catalog {
@@ -32,6 +34,12 @@ export function expandLink(link: string): string {
   if (link.startsWith("d:")) return `https://drive.google.com/file/d/${link.slice(2)}/view`;
   if (link.startsWith("e:")) return `https://eddirasa.com/uploads/${link.slice(2)}`;
   return link;
+}
+
+/** حتى 2024 الحلّ في آخر ملفّ الموضوع؛ ومن 2025 هو ملفّ مستقلّ، فغيابه
+    يعني أنّ الحلّ غير متوفّر (الأمازيغية 2025) لا أنّه داخل الملفّ. */
+export function solutionInPaper(session: string, sol?: string | null): boolean {
+  return !sol && Number(session.slice(0, 4)) < 2025;
 }
 
 export function sessionLabel(key: string): string {
@@ -52,6 +60,7 @@ export function buildCatalog(t: ArchiveTable): Catalog {
       session, stream, subject,
       links: links.map(expandLink),
       solution: sol ? expandLink(sol) : null,
+      solutionInPaper: solutionInPaper(session, sol),
     });
   }
   return { sessions: t.sessions, streams: t.streams, papers };
