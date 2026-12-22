@@ -6,6 +6,7 @@
    والبيانات نفسها تُحمَّل كسولاً من `bac-archive-data`.
 ════════════════════════════════════════════════════════════ */
 
+import { solutionInPaper } from "@/features/annales/annales";
 import type { SimExam } from "@/features/rooms/exam-sim/exam-data";
 
 const STREAM: Record<string, string> = {
@@ -51,9 +52,9 @@ export async function archiveExams(specKey: string, subjectName: string): Promis
     examUrl: drive(id),
     /* 🐛 كانت `null` حين لا ملفّ حلّ منفصل، فظهرت 1156 ورقة «بدون حل»
        وحلّها في آخر ملفّ الموضوع نفسه (كما يعرضها التطبيق: «الموضوع
-       والحلّ»). الأرشيف ملفّاته موضوع + حلّ معاً ما لم يُفصل الحلّ. */
-    solutionUrl: sol ? drive(sol) : drive(id),
-    solutionInPaper: !sol,
+       والحلّ»). هذا حتى 2024؛ ومن 2025 غياب ملفّ الحلّ = لا حلّ. */
+    solutionUrl: sol ? drive(sol) : solutionInPaper(session) ? drive(id) : null,
+    solutionInPaper: solutionInPaper(session, sol),
     duration: null,
   }));
 }
