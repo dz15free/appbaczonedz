@@ -244,7 +244,7 @@ export function CoursePurchaseSheet({
             {/* الخيار الأوّل: الدفع الفوري */}
             <div data-app-hide className="rounded-2xl border border-border bg-surface p-3">
               <p className="mb-2 text-[12px] font-extrabold text-text-primary">١ · الدفع الإلكتروني</p>
-              <ChargilyPayButton itemType="course" itemId={course.id} price={course.price ?? 0} uid={uid} />
+              <ChargilyPayButton itemType="course" itemId={course.id} price={course.price ?? 0} />
             </div>
 
             {/* الخيار الثاني: التواصل مع الإدارة */}

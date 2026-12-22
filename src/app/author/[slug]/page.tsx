@@ -1,3 +1,4 @@
+import { ldJson } from "@/lib/ld-json";
 import Link from "next/link";
 import { minutesLabel } from "@/features/blog/types";
 import type { Metadata } from "next";
@@ -61,7 +62,7 @@ export default async function AuthorPage({ params }: { params: Promise<{ slug: s
     <>
       <PublicHeader />
       <main className="min-h-screen bg-[var(--bz-bg)]">
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
         <div className="mx-auto max-w-3xl px-4 py-10 sm:py-14">
           <nav aria-label="مسار التنقّل" className="flex items-center gap-2 text-[11px] text-text-muted">
             <FontAwesomeIcon icon={faHouse} className="h-3 w-3" />

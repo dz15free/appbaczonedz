@@ -1,4 +1,5 @@
 
+import { ldJson } from "@/lib/ld-json";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicHeader, PublicCta } from "@/components/public-shell";
@@ -47,7 +48,7 @@ export default async function SpecialtiesPage() {
       <>
         <PublicHeader />
         <main className="bz-guide bz-v9-guide min-h-screen">
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
           <header className="bz-specialties-editorial-hero bz-v9-tool-hero">
             <div className="bz-specialties-editorial-grid mx-auto w-full max-w-6xl px-4 py-10 sm:py-14">
               <div className="bz-specialties-editorial-copy">

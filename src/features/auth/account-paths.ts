@@ -13,6 +13,7 @@
 
 export const ACCOUNT_PATHS = (uid: string) => [
   `users/${uid}`,
+  `userPrivate/${uid}`,
   `friends/${uid}`,
   `friendRequests/${uid}`,
   `sentRequests/${uid}`,

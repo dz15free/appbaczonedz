@@ -1,3 +1,4 @@
+import { ldJson } from "@/lib/ld-json";
 import Link from "next/link";
 import { PublicHeader } from "@/components/public-shell";
 import { SiteFooter } from "@/components/ui/site-footer";
@@ -10,7 +11,7 @@ export function LegalShell({ title, intro, path, updated, children, afterContent
   return <>
     <PublicHeader />
     <main className="bz-legal-page min-h-screen bg-[var(--bz-bg)]">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
       <header className="bz-legal-hero-pro">
         <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:py-12">
           <nav aria-label="مسار التنقّل" className="flex items-center gap-2 text-[11px] text-white/65"><Link href="/" className="hover:text-white hover:underline">الرئيسية</Link><span>←</span><span className="font-bold text-white">{title}</span></nav>

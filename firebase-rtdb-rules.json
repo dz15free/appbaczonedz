@@ -4,6 +4,23 @@
       ".read": true,
       ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin'"
     },
+    // 🔒 البريد خرج من `users` (يقرؤها كلّ مسجَّل) إلى هنا: صاحبه والأدمن وحدهما.
+    // القيمة هي بريد الحساب المسجَّل فعلاً، لا ما يكتبه المتصفّح.
+    "userPrivate": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        "email": {
+          ".validate": "newData.isString() && newData.val().length <= 254 && (newData.val() === auth.token.email || root.child('users').child(auth.uid).child('role').val() === 'admin')"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    // المستخدم لا يرفع حظره عن نفسه، ولا يحذف سجلّه ليبدأ من جديد: حذف الحساب
+    // يمرّ بالخادم (/api/account/delete).
     "users": {
       ".read": "auth != null",
       ".indexOn": [
@@ -14,9 +31,9 @@
         "track"
       ],
       "$uid": {
-        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'admin' || (auth.uid === $uid && !data.exists() && (!newData.hasChild('role') || newData.child('role').val() === 'student' || newData.child('role').val() === 'teacher')) || (auth.uid === $uid && data.exists() && (!newData.hasChild('role') || newData.child('role').val() === data.child('role').val())))",
+        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'admin' || (auth.uid === $uid && !data.exists() && (!newData.hasChild('role') || newData.child('role').val() === 'student' || newData.child('role').val() === 'teacher')) || (auth.uid === $uid && data.exists() && newData.exists() && (!newData.hasChild('role') || newData.child('role').val() === data.child('role').val()) && newData.child('platformBan').val() === data.child('platformBan').val() && newData.child('banned').val() === data.child('banned').val()))",
         "points": {
-          ".validate": "newData.isNumber() && newData.val() >= 0 && (root.child('users').child(auth.uid).child('role').val() === 'admin' || !data.exists() || (newData.val() >= data.val() && newData.val() <= data.val() + 60))"
+          ".validate": "newData.isNumber() && newData.val() >= 0 && (root.child('users').child(auth.uid).child('role').val() === 'admin' || (!data.exists() && newData.val() <= 60) || (newData.val() >= data.val() && newData.val() <= data.val() + 60))"
         },
         "level": {
           ".validate": "newData.isNumber() && newData.val() >= 1"
@@ -24,8 +41,10 @@
       }
     },
     "community": {
-      ".read": "auth != null",
+      // القراءة لكلّ عقدة على حدة: كانت على `community` كلّها، فطلب واحد يُنزّل
+      // كلّ صور المجتمع ومرفقاته.
       "posts": {
+        ".read": "auth != null",
         ".indexOn": [
           "createdAt",
           "authorId"
@@ -34,11 +53,18 @@
           ".write": "auth != null && ((!data.exists() && newData.child('authorId').val() === auth.uid) || (data.exists() && newData.exists() && data.child('authorId').val() === auth.uid) || (data.exists() && !newData.exists() && (data.child('authorId').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin')))",
           "votes": {
             "$uid": {
-              ".write": "auth != null && $uid === auth.uid"
+              ".write": "auth != null && $uid === auth.uid && root.child('community').child('posts').child($postId).child('authorId').exists()",
+              ".validate": "newData.val() === 1 || newData.val() === -1"
             }
           },
+          // الشارة («مشرف»، «أستاذ») من دور الكاتب الفعلي لا ممّا يرسله المتصفّح
+          "authorRole": {
+            ".validate": "newData.val() === 'student' || newData.val() === data.val() || newData.val() === root.child('users').child(auth.uid).child('role').val()"
+          },
+          // يزيد وينقص واحداً واحداً، على منشور موجود
           "commentCount": {
-            ".write": "auth != null"
+            ".write": "auth != null && root.child('community').child('posts').child($postId).child('authorId').exists()",
+            ".validate": "newData.isNumber() && ((data.exists() && newData.val() - data.val() <= 1 && data.val() - newData.val() <= 1) || (!data.exists() && newData.val() >= -1 && newData.val() <= 1))"
           },
           "locked": {
             ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin'"
@@ -47,26 +73,43 @@
       },
       "comments": {
         "$postId": {
+          ".read": "auth != null",
           "$commentId": {
+            "authorRole": {
+              ".validate": "newData.val() === 'student' || newData.val() === data.val() || newData.val() === root.child('users').child(auth.uid).child('role').val()"
+            },
             ".write": "auth != null && ((!data.exists() && newData.child('authorId').val() === auth.uid) || (data.exists() && !newData.exists() && (data.child('authorId').val() === auth.uid || root.child('community').child('posts').child($postId).child('authorId').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin')))"
           }
         }
       },
+      // إضافة فقط: لا يُستبدل مرفق ولا يُمحى مرفق غيرك. الحذف مع المنشور يمرّ
+      // بالخادم (/api/community/delete-post) لأنّ المرفق نصّ بلا اسم صاحب.
       "postAttachments": {
-        ".write": "auth != null"
+        "$id": {
+          ".read": "auth != null",
+          ".write": "auth != null && ((!data.exists() && newData.exists()) || (!newData.exists() && root.child('users').child(auth.uid).child('role').val() === 'admin'))",
+          ".validate": "newData.isString()"
+        }
       }
     },
     "friends": {
       "$uid": {
         ".read": "auth != null",
-        ".write": "auth != null"
+        ".write": "auth != null && !newData.exists() && root.child('users').child(auth.uid).child('role').val() === 'admin'",
+        // الصداقة تنشأ من قبول طلب موجود، ويحذفها أيّ الطرفين
+        "$other": {
+          ".write": "auth != null && ((!newData.exists() && (auth.uid === $uid || auth.uid === $other)) || (newData.exists() && ((auth.uid === $uid && (data.exists() || root.child('friendRequests').child($uid).child($other).exists())) || (auth.uid === $other && (data.exists() || root.child('friendRequests').child($other).child($uid).exists())))))",
+          ".validate": "newData.child('name').isString() && newData.child('name').val().length <= 200"
+        }
       }
     },
     "friendRequests": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         "$from": {
-          ".write": "auth != null && ($from === auth.uid || $uid === auth.uid)"
+          // الطلب يكتبه مرسله وحده؛ وإلّا كتب أحدهم طلباً باسم غيره ثمّ «قبله»
+          ".write": "auth != null && ($from === auth.uid || ($uid === auth.uid && !newData.exists()))",
+          ".validate": "$from !== $uid && newData.child('name').isString() && newData.child('name').val().length <= 200"
         }
       }
     },
@@ -76,30 +119,51 @@
         ".write": "auth != null && auth.uid === $uid"
       }
     },
+    // إشعاراتك لك: غيرك يضيف إشعاراً جديداً فقط (رابط داخلي، بلا «ثابت»)، ولا
+    // يعدّل ولا يمسح — إلّا سحب إشعار طلب الصداقة الذي أرسله هو.
     "notifications": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null"
+        ".write": "auth != null && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        "$nid": {
+          ".write": "auth != null && ((!data.exists() && newData.exists() && $nid !== 'account-verification' && newData.child('type').isString() && newData.child('type').val().length <= 40 && newData.child('type').val() !== 'account_verification' && newData.child('text').isString() && newData.child('text').val().length <= 600 && !newData.hasChild('persistent') && newData.child('createdAt').isNumber() && (!newData.hasChild('link') || (newData.child('link').isString() && newData.child('link').val().length <= 600 && (newData.child('link').val() === '' || (newData.child('link').val().beginsWith('/') && !newData.child('link').val().beginsWith('//') && !newData.child('link').val().contains('\\\\')))))) || (!newData.exists() && data.child('type').val() === 'friend_request' && root.child('sentRequests').child(auth.uid).child($uid).child('notifId').val() === $nid))"
+        }
       }
     },
     "dms": {
       "$threadId": {
         ".read": "auth != null && $threadId.contains(auth.uid)",
-        ".write": "auth != null && $threadId.contains(auth.uid)"
+        // كلّ طرف يكتب باسمه هو، ولا يمسح ولا يعدّل كلام الآخر
+        "messages": {
+          "$mid": {
+            ".write": "auth != null && $threadId.contains(auth.uid) && ((!data.exists() && newData.child('senderId').val() === auth.uid) || (data.child('senderId').val() === auth.uid && (!newData.exists() || newData.child('senderId').val() === auth.uid)))",
+            ".validate": "newData.hasChildren(['senderId','createdAt']) && (!newData.hasChild('text') || (newData.child('text').isString() && newData.child('text').val().length <= 20000))"
+          }
+        },
+        "attachments": {
+          "$aid": {
+            ".write": "auth != null && $threadId.contains(auth.uid) && !data.exists()",
+            ".validate": "newData.isString()"
+          }
+        }
       }
     },
     "dmThreads": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null"
+        ".write": "auth != null && (auth.uid === $uid || (!newData.exists() && root.child('users').child(auth.uid).child('role').val() === 'admin'))",
+        // الطرف الآخر يحدّث سطره هو في قائمتك، لا بقيّة محادثاتك
+        "$other": {
+          ".write": "auth != null && newData.exists() && ($other === auth.uid || $other === auth.uid + '_pay')"
+        }
       }
     },
     "reports": {
       ".read": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin'",
-      ".write": "auth != null",
+      ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin'",
       "$reportKey": {
-        ".write": "auth != null && (!data.exists() || auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin')",
-        ".validate": "!newData.exists() || newData.hasChildren(['kind','createdAt'])"
+        ".write": "auth != null && ((!data.exists() && newData.exists() && newData.child('reporterId').val() === auth.uid) || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        ".validate": "newData.hasChildren(['kind','createdAt']) && (!newData.hasChild('reason') || (newData.child('reason').isString() && newData.child('reason').val().length <= 4000)) && (!newData.hasChild('contentPreview') || (newData.child('contentPreview').isString() && newData.child('contentPreview').val().length <= 4000))"
       }
     },
     "groups": {
@@ -118,23 +182,32 @@
         ".read": "auth != null",
         ".write": "auth != null && root.child('groups').child($groupId).child('ownerId').val() === auth.uid",
         "$uid": {
-          ".write": "auth != null && ($uid === auth.uid || root.child('groups').child($groupId).child('ownerId').val() === auth.uid)"
+          ".write": "auth != null && (($uid === auth.uid && (!newData.exists() || root.child('groups').child($groupId).exists())) || root.child('groups').child($groupId).child('ownerId').val() === auth.uid)",
+          ".validate": "newData.child('name').isString() && newData.child('name').val().length <= 200 && (newData.child('role').val() !== 'admin' || root.child('groups').child($groupId).child('ownerId').val() === auth.uid)"
         }
       }
     },
     "groupMessages": {
       "$groupId": {
         ".read": "auth != null",
-        ".write": "auth != null",
         ".indexOn": [
           "createdAt"
-        ]
+        ],
+        // الأعضاء يكتبون بأسمائهم؛ والمالك يمسح المحادثة مع مجموعته
+        ".write": "auth != null && !newData.exists() && (root.child('groups').child($groupId).child('ownerId').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        "$mid": {
+          ".write": "auth != null && ((!data.exists() && newData.child('senderId').val() === auth.uid && root.child('groupMembers').child($groupId).child(auth.uid).exists()) || (data.exists() && !newData.exists() && (data.child('senderId').val() === auth.uid || root.child('groups').child($groupId).child('ownerId').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin')))",
+          ".validate": "newData.child('text').isString() && newData.child('text').val().length <= 20000"
+        }
       }
     },
     "groupFiles": {
       "$groupId": {
         ".read": "auth != null",
-        ".write": "auth != null"
+        ".write": "auth != null && !newData.exists() && (root.child('groups').child($groupId).child('ownerId').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        "$fid": {
+          ".write": "auth != null && ((!data.exists() && newData.child('uploaderId').val() === auth.uid && root.child('groupMembers').child($groupId).child(auth.uid).exists()) || (data.exists() && !newData.exists() && (data.child('uploaderId').val() === auth.uid || root.child('groups').child($groupId).child('ownerId').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin')))"
+        }
       }
     },
     "userGroups": {
@@ -161,14 +234,29 @@
       "$roomId": {
         ".read": "auth != null && (root.child('rooms').child($roomId).child('isPaid').val() !== true || root.child('rooms').child($roomId).child('ownerId').val() === auth.uid || root.child('roomLive').child($roomId).child('mods').child(auth.uid).exists() || root.child('userAccess').child(auth.uid).child('room').child($roomId).exists() || root.child('users').child(auth.uid).child('role').val() === 'admin')",
         ".write": "auth != null && ((!data.exists() && newData.child('ownerId').val() === auth.uid) || (root.child('users').child(auth.uid).child('role').val() === 'admin' && !newData.exists()))",
+        // من يحقّ له دخول الغرفة يكتب باسمه؛ والحذف لصاحب الرسالة ومن يدير الغرفة.
+        // كانت العقدتان مفتوحتين: أيّ حساب يمسح دردشة أيّ غرفة أو يكتب باسم غيره،
+        // ولو كانت الغرفة مدفوعة ولم يدفع.
         "messages": {
-          ".write": "auth != null"
+          "$mid": {
+            ".write": "auth != null && ((!data.exists() && newData.child('userId').val() === auth.uid && root.child('rooms').child($roomId).child('ownerId').exists() && !root.child('bannedUsers').child($roomId).child(auth.uid).exists() && (root.child('rooms').child($roomId).child('isPaid').val() !== true || root.child('rooms').child($roomId).child('ownerId').val() === auth.uid || root.child('roomLive').child($roomId).child('mods').child(auth.uid).exists() || root.child('userAccess').child(auth.uid).child('room').child($roomId).exists() || root.child('users').child(auth.uid).child('role').val() === 'admin')) || (data.exists() && !newData.exists() && (data.child('userId').val() === auth.uid || root.child('rooms').child($roomId).child('ownerId').val() === auth.uid || root.child('roomLive').child($roomId).child('mods').child(auth.uid).exists() || root.child('users').child(auth.uid).child('role').val() === 'admin')))",
+            ".validate": "newData.hasChildren(['userId','createdAt']) && (!newData.hasChild('text') || (newData.child('text').isString() && newData.child('text').val().length <= 20000))"
+          }
         },
         "attachments": {
-          ".write": "auth != null"
+          "$aid": {
+            ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('rooms').child($roomId).child('ownerId').exists() && !root.child('bannedUsers').child($roomId).child(auth.uid).exists() && (root.child('rooms').child($roomId).child('isPaid').val() !== true || root.child('rooms').child($roomId).child('ownerId').val() === auth.uid || root.child('roomLive').child($roomId).child('mods').child(auth.uid).exists() || root.child('userAccess').child(auth.uid).child('room').child($roomId).exists() || root.child('users').child(auth.uid).child('role').val() === 'admin')) || (!newData.exists() && (root.child('rooms').child($roomId).child('ownerId').val() === auth.uid || root.child('roomLive').child($roomId).child('mods').child(auth.uid).exists() || root.child('users').child(auth.uid).child('role').val() === 'admin')))",
+            ".validate": "newData.isString()"
+          }
         },
         "files": {
-          ".write": "auth != null && (root.child('rooms').child($roomId).child('ownerId').val() === auth.uid || (newData.exists() && newData.child('uploaderId').val() === auth.uid) || (data.exists() && data.child('uploaderId').val() === auth.uid))"
+          ".write": "auth != null && root.child('rooms').child($roomId).child('ownerId').val() === auth.uid",
+          "$fid": {
+            ".write": "auth != null && ((!data.exists() && newData.child('uploaderId').val() === auth.uid && root.child('roomLive').child($roomId).child('mods').child(auth.uid).exists()) || (!newData.exists() && data.child('uploaderId').val() === auth.uid))"
+          }
+        },
+        "ownerRole": {
+          ".validate": "newData.val() === data.val() || root.child('users').child(auth.uid).child('role').val() === 'teacher' || root.child('users').child(auth.uid).child('role').val() === 'admin'"
         },
         // «اجعل الغرفة خاصّة/عامّة» — المالك أو admin، بين `public` و`private` فقط.
         // لا يمسّ غرف الأستاذ (`teacher`) ولا الدفع، ولا يسمح بحذف النوع. الكتابة
@@ -221,7 +309,7 @@
           ".validate": "newData.isString() || newData.val() === null"
         },
         "ownerRole": {
-          ".validate": "newData.val() === null || newData.val() === 'teacher'"
+          ".validate": "newData.val() === 'teacher' && (newData.val() === data.val() || root.child('users').child(auth.uid).child('role').val() === 'teacher' || root.child('users').child(auth.uid).child('role').val() === 'admin')"
         },
         "createdAt": {
           ".validate": "newData.isNumber() || newData.val() === null"
@@ -250,7 +338,7 @@
     "scheduledSessions": {
       ".read": "auth != null",
       "$sessionId": {
-        ".write": "auth != null && ((!data.exists() || data.child('ownerId').val() === auth.uid) || (root.child('users').child(auth.uid).child('role').val() === 'admin' && !newData.exists()))"
+        ".write": "auth != null && ((!data.exists() && newData.child('ownerId').val() === auth.uid && root.child('rooms').child(newData.child('roomId').val()).child('ownerId').val() === auth.uid) || (data.child('ownerId').val() === auth.uid && (!newData.exists() || newData.child('ownerId').val() === auth.uid)) || (root.child('users').child(auth.uid).child('role').val() === 'admin' && !newData.exists()))"
       }
     },
     "presence": {
@@ -400,7 +488,8 @@
         },
         "anonQuestions": {
           "$qid": {
-            ".write": "auth != null && (!data.exists() || root.child('rooms').child($roomId).child('ownerId').val() === auth.uid)"
+            ".write": "auth != null && (!data.exists() || root.child('rooms').child($roomId).child('ownerId').val() === auth.uid)",
+            ".validate": "newData.child('text').isString() && newData.child('text').val().length <= 1000"
           }
         },
         "challenge": {
@@ -501,7 +590,7 @@
       ],
       "$codeId": {
         ".read": "auth != null",
-        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'admin' || (!data.exists() && (root.child('users').child(auth.uid).child('role').val() === 'teacher' || root.child('users').child(auth.uid).child('role').val() === 'admin') && ((newData.child('itemType').val() === 'course' && root.child('courses').child(newData.child('itemId').val()).child('teacherId').val() === auth.uid) || (newData.child('itemType').val() === 'library' && root.child('library').child(newData.child('itemId').val()).child('uploaderId').val() === auth.uid) || (newData.child('itemType').val() === 'room' && root.child('rooms').child(newData.child('itemId').val()).child('ownerId').val() === auth.uid)) && newData.child('createdBy').val() === auth.uid && newData.child('ownerId').val() === auth.uid && !newData.hasChild('redeemedBy')) || (data.exists() && !data.child('redeemedBy').exists() && newData.child('redeemedBy').val() === auth.uid && newData.child('itemType').val() === data.child('itemType').val() && newData.child('itemId').val() === data.child('itemId').val() && newData.child('price').val() === data.child('price').val() && newData.child('ownerId').val() === data.child('ownerId').val() && newData.child('createdBy').val() === data.child('createdBy').val() && newData.child('createdAt').val() === data.child('createdAt').val()))"
+        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'admin' || (!data.exists() && (root.child('users').child(auth.uid).child('role').val() === 'teacher' || root.child('users').child(auth.uid).child('role').val() === 'admin') && ((newData.child('itemType').val() === 'course' && root.child('courses').child(newData.child('itemId').val()).child('teacherId').val() === auth.uid) || (newData.child('itemType').val() === 'library' && root.child('library').child(newData.child('itemId').val()).child('uploaderId').val() === auth.uid) || (newData.child('itemType').val() === 'room' && root.child('rooms').child(newData.child('itemId').val()).child('ownerId').val() === auth.uid)) && newData.child('createdBy').val() === auth.uid && newData.child('ownerId').val() === auth.uid && !newData.hasChild('redeemedBy') && !newData.hasChild('settled') && ((newData.child('itemType').val() === 'course' && newData.child('price').val() === root.child('courses').child(newData.child('itemId').val()).child('price').val()) || (newData.child('itemType').val() === 'library' && newData.child('price').val() === root.child('library').child(newData.child('itemId').val()).child('price').val()) || (newData.child('itemType').val() === 'room' && newData.child('price').val() === root.child('rooms').child(newData.child('itemId').val()).child('price').val())) && ((root.child('settings').child('commissionPct').isNumber() && newData.child('commissionPct').val() === root.child('settings').child('commissionPct').val()) || (!root.child('settings').child('commissionPct').isNumber() && newData.child('commissionPct').val() === 10))) || (data.exists() && !data.child('redeemedBy').exists() && newData.child('redeemedBy').val() === auth.uid && newData.child('itemType').val() === data.child('itemType').val() && newData.child('itemId').val() === data.child('itemId').val() && newData.child('price').val() === data.child('price').val() && newData.child('ownerId').val() === data.child('ownerId').val() && newData.child('createdBy').val() === data.child('createdBy').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('code').val() === data.child('code').val() && newData.child('commissionPct').val() === data.child('commissionPct').val() && newData.child('settled').val() === data.child('settled').val() && newData.child('ownerName').val() === data.child('ownerName').val()))"
       }
     },
     // الكود ← معرّفه. لا `.read` على الأب: لا يُسرد، ومن لا يملك الكود لا يجد شيئاً.
@@ -530,7 +619,7 @@
         "$itemType": {
           "$itemId": {
             ".write": "auth != null && ((auth.uid === $uid && !data.exists()) || (!newData.exists() && root.child('users').child(auth.uid).child('role').val() === 'admin'))",
-            ".validate": "!newData.exists() || (newData.isString() && root.child('accessCodes').child(newData.val()).child('redeemedBy').val() === auth.uid && root.child('accessCodes').child(newData.val()).child('itemId').val() === $itemId)"
+            ".validate": "!newData.exists() || (newData.isString() && root.child('accessCodes').child(newData.val()).child('redeemedBy').val() === auth.uid && root.child('accessCodes').child(newData.val()).child('itemId').val() === $itemId && root.child('accessCodes').child(newData.val()).child('itemType').val() === $itemType)"
           }
         }
       }
@@ -563,7 +652,8 @@
         ".read": "auth != null",
         "$studentUid": {
           ".write": "auth != null && auth.uid === $studentUid && !data.exists()",
-          ".validate": "newData.hasChild('at')"
+          // ساعة الخادم: وإلّا كتب التلميذ وقتاً قديماً وقيّم فوراً بلا حضور
+          ".validate": "newData.child('at').val() === now"
         }
       }
     },
@@ -582,7 +672,7 @@
         "$itemType": {
           "$itemId": {
             ".write": "auth != null && ((auth.uid === $uid && !data.exists()) || (!newData.exists() && root.child('users').child(auth.uid).child('role').val() === 'admin'))",
-            ".validate": "root.child('accessCodes').child(newData.val()).child('redeemedBy').val() === auth.uid && root.child('accessCodes').child(newData.val()).child('itemId').val() === $itemId"
+            ".validate": "root.child('accessCodes').child(newData.val()).child('redeemedBy').val() === auth.uid && root.child('accessCodes').child(newData.val()).child('itemId').val() === $itemId && root.child('accessCodes').child(newData.val()).child('itemType').val() === $itemType"
           }
         }
       }
@@ -630,7 +720,7 @@
       "$id": {
         // الأدمن وحده يبثّ للموقع كلّه. والأستاذ داخل غرفته: يُتحقّق
         // من ملكيته للغرفة لا من دور تُرسله الواجهة.
-        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'admin' || (newData.child('scope').val() !== 'site' && root.child('users').child(auth.uid).child('role').val() === 'teacher' && root.child('rooms').child(newData.child('scopeId').val()).child('ownerId').val() === auth.uid))",
+        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'admin' || ((!data.exists() || data.child('fromUid').val() === auth.uid) && newData.child('scope').val() !== 'site' && root.child('users').child(auth.uid).child('role').val() === 'teacher' && root.child('rooms').child(newData.child('scopeId').val()).child('ownerId').val() === auth.uid))",
         ".validate": "!newData.exists() || (newData.hasChildren(['text','scope','fromUid','createdAt']) && newData.child('fromUid').val() === auth.uid && newData.child('text').val().length <= 300 && newData.child('scope').val().matches(/^(site|room|group)$/))"
       }
     },

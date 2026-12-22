@@ -359,7 +359,7 @@ export function RoomAccessSheet({
           <>
             <div data-app-hide className="rounded-2xl border border-border bg-surface p-3">
               <p className="mb-2 text-[12px] font-extrabold text-text-primary">١ · الدفع الإلكتروني</p>
-              <ChargilyPayButton itemType="room" itemId={room.id} price={room.price ?? 0} uid={uid} />
+              <ChargilyPayButton itemType="room" itemId={room.id} price={room.price ?? 0} />
             </div>
 
             <div className="rounded-2xl border border-border bg-surface p-3">

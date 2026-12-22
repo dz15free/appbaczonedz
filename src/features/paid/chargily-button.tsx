@@ -1,5 +1,6 @@
 "use client";
 
+import { authHeader } from "@/lib/firebase/auth-header";
 import { useState } from "react";
 import { useAppMode } from "@/lib/app-mode";
 import { Icon } from "@/components/ui/icon";
@@ -17,13 +18,12 @@ import { Icon } from "@/components/ui/icon";
 ════════════════════════════════════════════════════════════ */
 
 export function ChargilyPayButton({
-  itemType, itemId, price, uid, className = "",
+  itemType, itemId, price, className = "",
 }: {
   itemType: "library" | "room" | "course";
   itemId: string;
   /** للعرض فقط — الخادم لا يثق به */
   price: number;
-  uid: string;
   className?: string;
 }) {
   const [busy, setBusy] = useState(false);
@@ -39,8 +39,8 @@ export function ChargilyPayButton({
     try {
       const res = await fetch("/api/chargily/checkout", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ itemType, itemId, uid }),
+        headers: { "Content-Type": "application/json", ...(await authHeader()) },
+        body: JSON.stringify({ itemType, itemId }),
       });
       const data = (await res.json()) as { url?: string; error?: string };
       if (!res.ok || !data.url) {

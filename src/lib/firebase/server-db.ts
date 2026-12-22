@@ -22,8 +22,19 @@ export function isServerDbReady() {
   return Boolean(DB && SECRET);
 }
 
-function url(path: string) {
+/* 🔒 السرّ يتجاوز القواعد كلّها، فمسار فيه `..` أو `?` أو `#` يقرأ ويكتب
+   غير ما قُصد — وبعض أجزاء المسارات قيم كتبها مستخدمون. فحص هنا يغلق
+   الباب عن كلّ المسارات دفعة واحدة. الجذر (كتابة متعدّدة) مسموح. */
+function safePath(path: string): string {
   const clean = path.replace(/^\/+/, "");
+  if (clean && clean.split("/").some((s) => !s || /[.?#$%[\]\\\s]/.test(s))) {
+    throw new Error("db: invalid path");
+  }
+  return clean;
+}
+
+function url(path: string) {
+  const clean = safePath(path);
   return `${DB}/${clean}.json?auth=${encodeURIComponent(SECRET)}`;
 }
 
@@ -67,7 +78,7 @@ export async function dbPush(path: string, value: unknown): Promise<string> {
 
 /** مفاتيح السجلّات التي يساوي حقلُها قيمةً (يحتاج `.indexOn` على الحقل) */
 export async function dbQueryKeys(path: string, child: string, value: string): Promise<string[]> {
-  const clean = path.replace(/^\/+/, "");
+  const clean = safePath(path);
   const q = `orderBy=${encodeURIComponent(JSON.stringify(child))}&equalTo=${encodeURIComponent(JSON.stringify(value))}`;
   const res = await fetch(`${DB}/${clean}.json?${q}&auth=${encodeURIComponent(SECRET)}`, { cache: "no-store" });
   if (!res.ok) throw new Error(`db query ${path}: ${res.status}`);

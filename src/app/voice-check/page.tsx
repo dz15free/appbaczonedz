@@ -1,5 +1,6 @@
 "use client";
 
+import { authHeader } from "@/lib/firebase/auth-header";
 import { useRef, useState } from "react";
 import { newSession, pushTracks, renegotiate, getIceServers } from "@/lib/realtime/client";
 
@@ -118,6 +119,9 @@ export default function VoiceCheckPage() {
     try { sidA = await newSession(); end("ok", sidA.slice(0, 10) + "…"); }
     catch (e) {
       end("fail", errText(e));
+      if (!("Authorization" in (await authHeader()))) {
+        return finish({ kind: "fail", title: "سجّل الدخول لإكمال الفحص", body: "ميكروفونك يعمل. بقيّة الفحص تفتح جلسة صوت حقيقية، وهي لأصحاب الحسابات: ادخل إلى حسابك ثمّ أعد الفحص." });
+      }
       return finish({ kind: "fail", title: "Cloudflare رفض فتح جلسة", body: "تحقّق من صحّة المفاتيح في لوحة Cloudflare. التفاصيل في التقرير." });
     }
 

@@ -1,3 +1,4 @@
+import { ldJson } from "@/lib/ld-json";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -135,7 +136,7 @@ export default function FeaturesIndex() {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
       <PublicHeader />
       <main className="min-h-screen bg-[var(--bz-bg)]">
         <div className="mx-auto max-w-4xl px-4 py-10 sm:py-14">

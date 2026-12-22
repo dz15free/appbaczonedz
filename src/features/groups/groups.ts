@@ -104,10 +104,12 @@ export async function leaveGroup(uid: string, groupId: string) {
 }
 
 export async function deleteGroup(groupId: string) {
-  // استخدام remove منفصلة لكل مسار بدل multi-path update (يتجنّب permission_denied)
-  await remove(ref(rtdb, `groups/${groupId}`));
-  await remove(ref(rtdb, `groupMembers/${groupId}`));
+  /* المجموعة أخيراً: القواعد تعرف المالك منها، فلو حُذفت أوّلاً لرُفض حذف
+     الرسائل والأعضاء بعدها وبقيت في القاعدة. */
   await remove(ref(rtdb, `groupMessages/${groupId}`));
+  await remove(ref(rtdb, `groupFiles/${groupId}`));
+  await remove(ref(rtdb, `groupMembers/${groupId}`));
+  await remove(ref(rtdb, `groups/${groupId}`));
 }
 
 export async function sendGroupMessage(

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import crypto from "crypto";
 import { dbGet, dbSet, dbUpdate, dbPush, isServerDbReady } from "@/lib/firebase/server-db";
+import { isDbKey } from "@/lib/firebase/server-auth";
 
 export const runtime = "nodejs";
 
@@ -62,7 +63,7 @@ export async function POST(req: NextRequest) {
     orderId?: string; uid?: string; itemType?: string; itemId?: string;
   };
   const orderId = String(meta.orderId ?? "");
-  if (!orderId) return new Response("no order", { status: 200 });
+  if (!isDbKey(orderId)) return new Response("no order", { status: 200 });
 
   try {
     const order = await dbGet<{
@@ -70,6 +71,10 @@ export async function POST(req: NextRequest) {
       price: number; ownerId?: string; ownerName?: string; status?: string;
     }>(`chargilyOrders/${orderId}`);
     if (!order) return new Response("unknown order", { status: 200 });
+    /* الطلب كتبه خادمنا بعد الفحص؛ نتأكّد مرّة أخيرة قبل منح أيّ وصول */
+    if (!isDbKey(order.uid) || !isDbKey(order.itemId) || !["library", "room", "course"].includes(order.itemType)) {
+      return new Response("bad order", { status: 200 });
+    }
 
     // إعادة إرسال: مُعالَج مسبقاً — نردّ 200 ولا نمنح مرّتين
     if (order.status === "paid") return new Response("already handled", { status: 200 });

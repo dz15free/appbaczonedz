@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { verifyFirebaseIdToken } from "@/lib/firebase/server-auth";
+import { bearerUid, isAdminRequest, tooMany } from "@/lib/firebase/server-auth";
 
 /* ════════════════════════════════════════════════════════════
    خادم وسيط لـ Cloudflare Realtime — يبقي الأسرار في الخادم فقط
@@ -11,7 +11,8 @@ import { verifyFirebaseIdToken } from "@/lib/firebase/server-auth";
      CLOUDFLARE_TURN_KEY_ID            اختياري — Cloudflare › Realtime › TURN
      CLOUDFLARE_TURN_KEY_API_TOKEN     اختياري — مع السابق: يمرّر الصوت عبر الشبكات
                                         التي تحجب UDP (مدارس، شركات)
-     REALTIME_REQUIRE_AUTH=1           اختياري — يشترط تسجيل الدخول لفتح جلسة صوت
+
+   فتح جلسة صوت وخوادم TURN لأصحاب الحسابات فقط: كلاهما يُحسب على حصّتك.
 
    حارس ميزانية مشاركة الشاشة (اختياري، مجّاني):
      CLOUDFLARE_ACCOUNT_ID             معرّف الحساب (اختياري: يُؤخذ من R2_ACCOUNT_ID)
@@ -30,7 +31,6 @@ const APP_ID = process.env.CLOUDFLARE_REALTIME_APP_ID;
 const APP_SECRET = process.env.CLOUDFLARE_REALTIME_APP_SECRET;
 const TURN_ID = process.env.CLOUDFLARE_TURN_KEY_ID;
 const TURN_TOKEN = process.env.CLOUDFLARE_TURN_KEY_API_TOKEN;
-const REQUIRE_AUTH = process.env.REALTIME_REQUIRE_AUTH === "1";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -151,10 +151,11 @@ async function proxy(req: NextRequest, path: string[]) {
     return json({ error: "Not allowed", code: "forbidden_path" }, 404);
   }
 
-  if (REQUIRE_AUTH && joined === "sessions/new") {
-    const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
-    const uid = token ? await verifyFirebaseIdToken(token) : null;
+  /* 🔒 الجلسة لصاحب حساب، وما بعدها يحتاج معرّفها (عشوائي طويل) */
+  if (joined === "sessions/new") {
+    const uid = await bearerUid(req);
     if (!uid) return json({ error: "Unauthorized", code: "unauthorized" }, 401);
+    if (tooMany(`rt:${uid}`, 120, 10 * 60_000)) return json({ error: "Too many sessions", code: "rate_limited" }, 429);
   }
 
   const body = req.method === "GET" ? undefined : await req.text();
@@ -243,15 +244,19 @@ export async function GET(req: NextRequest, ctx: Ctx) {
     return json({
       voice: Boolean(APP_ID && APP_SECRET) ? "configured" : "missing CLOUDFLARE_REALTIME_APP_ID / CLOUDFLARE_REALTIME_APP_SECRET",
       turn: Boolean(TURN_ID && TURN_TOKEN) ? "configured" : "not configured (optional)",
-      authRequired: REQUIRE_AUTH,
+      authRequired: true,
     });
   }
   if (path.length === 1 && path[0] === "usage") {
+    if (!(await isAdminRequest(req))) return json({ error: "Forbidden", code: "forbidden" }, 403);
     const u = await realtimeUsage(req.nextUrl.searchParams.get("refresh") === "1");
     return json(u);
   }
   if (path.length === 1 && path[0] === "ice") {
-    return json({ iceServers: await iceServers() });
+    /* بلا حساب: STUN وحده (مجّاني وعامّ). TURN يُحسب على الحصّة. */
+    const uid = await bearerUid(req);
+    const allowed = uid && !tooMany(`ice:${uid}`, 60, 10 * 60_000);
+    return json({ iceServers: allowed ? await iceServers() : [STUN] });
   }
   return proxy(req, path);
 }

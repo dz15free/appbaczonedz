@@ -3,6 +3,13 @@
 # ملفّات public/ تُخدم مباشرة دون المرور بـ Next.js، لذا لا تُطبَّق عليها headers()
 # من next.config.mjs — نكرّرها هنا. أبقِ القاعدتين متطابقتين.
 
+# 🔒 أمان: نفس ما في next.config.mjs
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+
 /sw.js
   Content-Type: application/javascript
   Service-Worker-Allowed: /

@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { verifyFirebaseIdToken } from "@/lib/firebase/server-auth";
+import { tooMany, verifyFirebaseIdToken } from "@/lib/firebase/server-auth";
 import { KHABBASHA_SYSTEM as SYSTEM } from "@/features/ai/khabbasha-system";
 
 export const runtime = "nodejs";
@@ -121,6 +121,9 @@ export async function POST(req: NextRequest) {
 
   const uid = await verifyFirebaseIdToken(typeof body.idToken === "string" ? body.idToken : "");
   if (!uid) return Response.json({ error: "انتهت جلسة الدخول. أعد تسجيل الدخول." }, { status: 401 });
+  if (tooMany(`ai:${uid}`, 60, 10 * 60_000)) {
+    return Response.json({ error: "أسئلة كثيرة في وقت قصير. انتظر بضع دقائق ثمّ أكمل." }, { status: 429 });
+  }
 
   const conversationId = typeof body.conversationId === "string" ? body.conversationId.slice(0, 120) : "";
   const text = typeof body.text === "string" ? body.text.trim().slice(0, 20_000) : "";

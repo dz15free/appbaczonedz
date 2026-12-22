@@ -1665,7 +1665,6 @@ function PaidRoomGate({ room, uid, onUnlocked }: {
           itemType="room"
           itemId={room.id}
           price={room.price ?? 0}
-          uid={uid}
           className="mt-4 text-right"
         />
 

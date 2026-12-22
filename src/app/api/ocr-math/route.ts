@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { bearerUid, tooMany } from "@/lib/firebase/server-auth";
 
 export const runtime = "nodejs";
 
@@ -38,6 +39,14 @@ const PROMPT = `أنت محرّك تعرّف على المعادلات الري�
 export async function POST(req: NextRequest) {
   if (!KEY) {
     return Response.json({ error: "مفتاح GEMINI_API_KEY مفقود." }, { status: 500 });
+  }
+
+  /* 🔒 لحسابات المنصّة وحدها وبحدّ: كان المسار مفتوحاً، فيستطيع أيّ موقع
+     أن يستهلك حصّة Gemini التي تعمل بها الخبّاشة. */
+  const uid = await bearerUid(req);
+  if (!uid) return Response.json({ error: "سجّل الدخول أوّلاً." }, { status: 401 });
+  if (tooMany(`ocr:${uid}`, 40, 10 * 60_000)) {
+    return Response.json({ error: "طلبات كثيرة. انتظر بضع دقائق." }, { status: 429 });
   }
 
   let image = "";

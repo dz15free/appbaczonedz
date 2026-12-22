@@ -497,7 +497,6 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
             itemType="library"
             itemId={e.id}
             price={e.price ?? 0}
-            uid={myUid}
             className="mt-2"
           />
 

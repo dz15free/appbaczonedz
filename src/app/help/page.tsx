@@ -1,3 +1,4 @@
+import { ldJson } from "@/lib/ld-json";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -136,7 +137,7 @@ export default function HelpPage() {
 
   return (
     <AppShell>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
       <div className="bz-help mx-auto w-full max-w-4xl px-4 pb-16 pt-6 sm:pt-10">
         <nav aria-label="مسار التنقّل" className="bz-help-crumbs">
           <Link href="/features">المنصّة</Link>

@@ -1,3 +1,4 @@
+import { ldJson } from "@/lib/ld-json";
 import type { Metadata } from "next";
 import { PublicHeader, PublicCta } from "@/components/public-shell";
 import { PublicBackButton } from "@/components/ui/public-back-button";
@@ -128,7 +129,7 @@ export default async function BranchCalculatorPage(
       <PublicHeader />
       <main className="bz-guide min-h-screen bz-v9-tools">
       <script type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
 
       <header className="bz-calc-branch-hero bz-v9-tool-hero">
         <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-11">

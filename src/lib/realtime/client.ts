@@ -1,5 +1,5 @@
 // استدعاءات Cloudflare Realtime عبر الخادم الوسيط /api/realtime
-import { auth } from "@/lib/firebase/config";
+import { authHeader } from "@/lib/firebase/auth-header";
 
 const API = "/api/realtime";
 
@@ -45,13 +45,10 @@ export function firstTrackError(data: any): RealtimeError | null {
 }
 
 export async function newSession(): Promise<string> {
-  /* رمز الدخول يُرسل إن وُجد — يستعمله الخادم فقط إن فُعّل
-     `REALTIME_REQUIRE_AUTH`، ولا يضرّ إن لم يُفعَّل. */
-  let token = "";
-  try { token = (await auth?.currentUser?.getIdToken()) ?? ""; } catch { /* بلا رمز */ }
+  /* الخادم يشترط الدخول: الجلسة تُحسب على حصّة المنصّة */
   const res = await fetch(`${API}/sessions/new`, {
     method: "POST",
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    headers: await authHeader(),
   });
   const data = await parse(res, "newSession");
   if (!data?.sessionId) throw new RealtimeError("no sessionId");
@@ -92,10 +89,13 @@ let icePromise: Promise<RTCIceServer[]> | null = null;
 
 export function getIceServers(): Promise<RTCIceServer[]> {
   if (!icePromise) {
-    icePromise = fetch(`${API}/ice`, { cache: "no-store" })
+    icePromise = authHeader()
+      .then((headers) => fetch(`${API}/ice`, { cache: "no-store", headers }))
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         const list = Array.isArray(d?.iceServers) ? (d.iceServers as RTCIceServer[]) : [];
+        /* بلا دخول يعطي الخادم STUN وحده: لا نحفظه، فيأخذ TURN بعد دخوله */
+        if (!list.some((s) => [s.urls].flat().some((u) => u.startsWith("turn")))) icePromise = null;
         return list.length ? list : [{ urls: "stun:stun.cloudflare.com:3478" }];
       })
       .catch(() => {

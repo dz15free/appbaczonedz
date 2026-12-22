@@ -1,3 +1,4 @@
+import { ldJson } from "@/lib/ld-json";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -103,7 +104,7 @@ export default async function LandingPage() {
       <PublicRootRedirect />
       <main dir="rtl" className="lp relative min-h-screen overflow-x-hidden antialiased">
         <FaviconSync href={s.faviconUrl} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
         <PublicHeader />
 
         {/* ══════════ البطل ══════════ */}

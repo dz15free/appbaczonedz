@@ -1,3 +1,4 @@
+import { ldJson } from "@/lib/ld-json";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -48,7 +49,7 @@ export default function SummariesHub() {
   return <>
     <PublicHeader />
     <main className="bz-sum bz-v9-guide min-h-screen bg-[var(--bz-bg)]">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
       <header className="bz-guides-editorial-hero bz-v9-tool-hero">
         <div className="mx-auto w-full max-w-6xl px-5 py-9 sm:px-6 sm:py-14">
           <nav aria-label="مسار التصفّح" className="flex items-center gap-2 text-[11px] text-white/65"><FontAwesomeIcon icon={faHouse} className="h-3 w-3" /><Link href="/" className="hover:text-white hover:underline">الرئيسية</Link><span>←</span><span className="font-bold text-white">الملخّصات</span></nav>

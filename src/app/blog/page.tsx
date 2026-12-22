@@ -1,3 +1,4 @@
+import { ldJson } from "@/lib/ld-json";
 import { minutesLabel } from "@/features/blog/types";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -54,7 +55,7 @@ export default async function BlogIndex({ searchParams }: { searchParams: Promis
   return <>
     <PublicHeader />
     <main className="bz-blog-index-page min-h-screen bg-[var(--bz-bg)]">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
       <header className="bz-blog-editorial-hero">
         <div className="bz-blog-editorial-grid mx-auto w-full max-w-6xl px-5 py-9 sm:px-6 sm:py-14">
           <div>

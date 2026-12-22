@@ -6,7 +6,6 @@ import { isFirebaseConfigured, rtdb } from "@/lib/firebase/config";
 
 export interface Profile {
   name?: string;
-  email?: string;
   track?: string | null;
   teachSubject?: string | null; // المادة التي يدرّسها الأستاذ
   wilaya?: string | null;

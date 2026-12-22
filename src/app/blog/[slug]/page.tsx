@@ -1,3 +1,4 @@
+import { ldJson } from "@/lib/ld-json";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -75,7 +76,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   return <>
     <PublicHeader />
     <main className="bz-blog-article-page min-h-screen bg-[var(--bz-bg)]">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
       <header className="bz-article-editorial-hero">
         <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-12">
           <nav aria-label="مسار التنقّل" className="flex items-center gap-2 text-[11px] text-text-muted"><FontAwesomeIcon icon={faHouse} className="h-3 w-3" /><Link href="/" className="hover:text-primary hover:underline">الرئيسية</Link><span>←</span><Link href="/blog" className="hover:text-primary hover:underline">المقالات</Link></nav>

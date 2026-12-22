@@ -1,3 +1,4 @@
+import { postWipe } from "@/lib/community-server";
 import { dbGet, dbUpdate, dbQueryKeys } from "@/lib/firebase/server-db";
 import { verifyFirebaseIdToken } from "@/lib/firebase/server-auth";
 import { ACCOUNT_PATHS } from "@/features/auth/account-paths";
@@ -56,7 +57,7 @@ export async function POST(req: Request) {
     for (const p of ACCOUNT_PATHS(uid)) wipe[p] = null;
     /* منشوراته في المجتمع: محتوى نشره هو، فيُحذف معه */
     const posts = await dbQueryKeys("community/posts", "authorId", uid).catch(() => [] as string[]);
-    for (const id of posts) wipe[`community/posts/${id}`] = null;
+    Object.assign(wipe, await postWipe(posts));      // مع صورها وتعليقاتها
     await dbUpdate("", wipe);
   } catch {
     return json({ error: "تعذّر حذف البيانات. أعد المحاولة بعد قليل." }, 500);

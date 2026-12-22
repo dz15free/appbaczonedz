@@ -69,7 +69,8 @@ await step('الزائر يرى الدورة المنشورة', () => assertSucc
 await step('الأدمن يولّد كود وصول', () => assertSucceeds(set(ref(db('A'), 'accessCodes/code1'), {
   code: 'BZ-AAAA-BBBB', itemType: 'course', itemId: CID, itemTitle: 'الدوال', price: 1800,
   commissionPct: 10, ownerId: 'T', ownerName: 'Teacher', createdBy: 'A', createdAt: Date.now() })));
-await step('الطالب يبحث عن الكود', () => assertSucceeds(get(ref(db('S'), 'accessCodes'))));
+await step('الطالب يقرأ كوده بمعرّفه', () => assertSucceeds(get(ref(db('S'), 'accessCodes/code1'))));
+await step('الطالب لا يسرد الأكواد', () => assertFails(get(ref(db('S'), 'accessCodes'))));
 await step('الطالب يستبدل ويُمنح الوصول', async () => {
   await assertSucceeds(update(ref(db('S'), 'accessCodes/code1'), { redeemedBy: 'S', redeemedName: 'Student', redeemedAt: Date.now() }));
   await assertSucceeds(set(ref(db('S'), `userAccess/S/course/${CID}`), 'code1'));
