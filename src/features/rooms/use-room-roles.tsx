@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ref, onValue } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
+import { useRole } from "@/features/auth/use-profile";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChalkboardUser, faUserGraduate } from "@fortawesome/free-solid-svg-icons";
 
@@ -61,11 +62,18 @@ export function useRoomRoles(): RoomRoleConfig {
   return cfg;
 }
 
-/** شارة صغيرة بجانب اسم صاحب الغرفة. لا شيء إن أوقفها المدير. */
-export function OwnerRoleTag({ role, className = "" }: { role?: "teacher" | null; className?: string }) {
+/**
+ * شارة صغيرة بجانب اسم صاحب الغرفة. لا شيء إن أوقفها المدير.
+ *
+ * 🐛 `ownerRole` يُختم وقت إنشاء الغرفة: من رُقّي أستاذاً بعدها بقيت
+ * غرفه القديمة «تلميذ». فإن مُرّر `uid` غلب دورُ حسابه الحاليّ، ويبقى
+ * الختم لما قبل وصوله.
+ */
+export function OwnerRoleTag({ role, uid, className = "" }: { role?: "teacher" | null; uid?: string; className?: string }) {
   const cfg = useRoomRoles();
+  const { role: live, isStaff } = useRole(uid);
   if (!cfg.showRole) return null;
-  const teacher = role === "teacher";
+  const teacher = live ? isStaff : role === "teacher";
   return (
     <span
       className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px text-[10px] font-extrabold leading-[1.5] ${
@@ -78,4 +86,14 @@ export function OwnerRoleTag({ role, className = "" }: { role?: "teacher" | null
       {teacher ? cfg.teacherLabel : cfg.studentLabel}
     </span>
   );
+}
+
+/** صفة أيّ حاضر من دور حسابه لا من موقعه في الغرفة. المجهول لا يُنسب إلى صفة. */
+export function MemberRoleText({ uid, isOwner }: { uid: string; isOwner?: boolean }) {
+  const cfg = useRoomRoles();
+  const { role } = useRole(uid);
+  if (role === "admin") return <>الإدارة</>;
+  if (role === "teacher") return <>{cfg.teacherLabel}</>;
+  if (isOwner) return <>المضيف</>;
+  return role ? <>{cfg.studentLabel}</> : <>&nbsp;</>;
 }

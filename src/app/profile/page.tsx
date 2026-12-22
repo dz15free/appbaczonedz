@@ -106,10 +106,11 @@ export default function ProfilePage() {
         <div className="bz-v9-profile-card relative flex flex-col items-center rounded-xl border border-border bg-surface p-6 text-center">
           <button
             onClick={openEdit}
-            aria-label="تعديل"
-            className="absolute left-3 top-3 grid h-9 w-9 place-items-center rounded-md text-text-muted hover:bg-primary/10 hover:text-primary"
+            aria-label="تعديل الملفّ"
+            className="absolute left-3 top-3 inline-flex h-9 items-center gap-1.5 rounded-full bg-primary/10 px-3 text-xs font-bold text-primary transition hover:bg-primary/15"
           >
-            <FontAwesomeIcon icon={faPen} className="h-4 w-4" />
+            <FontAwesomeIcon icon={faPen} className="h-3.5 w-3.5" />
+            تعديل
           </button>
           <input ref={avatarInput} type="file" accept="image/*" hidden onChange={pickAvatar} />
           {/* Avatar + edit button */}

@@ -161,6 +161,21 @@ export async function syncRoomPublic(roomId: string, room: Omit<Room, "id">): Pr
 }
 
 /**
+ * بعد أن تغيّر الإدارة دور حساب: صفة صاحب الغرفة في مرايا غرفه كلّها.
+ * التطبيق يقرأ `ownerRole` من المرآة، فبلا هذا يبقى الأستاذ الجديد
+ * «تلميذ» في قائمته حتى يفتح كلّ غرفة بنفسه. للمدير وحده (القواعد).
+ */
+export async function syncOwnerRole(uid: string, teacher: boolean): Promise<void> {
+  const snap = await get(ref(rtdb, "roomsPublic"));
+  const val = (snap.val() as Record<string, Omit<Room, "id">>) ?? {};
+  await Promise.all(
+    Object.entries(val)
+      .filter(([, r]) => r.ownerId === uid && (r.ownerRole === "teacher") !== teacher)
+      .map(([id]) => set(ref(rtdb, `roomsPublic/${id}/ownerRole`), teacher ? "teacher" : null)),
+  );
+}
+
+/**
  * «اجعل الغرفة خاصّة / عامّة» — للمالك أو admin، وبين النوعين فقط
  * (غرف الأستاذ `teacher` خارج هذا عمداً: لها منطق دفع خاصّ).
  *

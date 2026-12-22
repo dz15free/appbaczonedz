@@ -11,6 +11,7 @@ import { Icon } from "@/components/ui/icon";
 import type { PresenceMember } from "@/features/rooms/use-presence";
 import type { RaisedHand, OwnerStatus } from "@/features/rooms/rooms";
 import { OWNER_STATUS_META } from "@/features/rooms/waiting-screen";
+import { MemberRoleText } from "@/features/rooms/use-room-roles";
 
 /* ════════════════════════════════════════════════════════════
    رفّ الصفّ — الحضور ظاهر بلا كاميرا
@@ -129,11 +130,11 @@ export function SpeakerRail({
   const rest = ordered.length - shown.length;
   const firstHand = hands[0];
 
+  /* 🐛 كان كلّ حاضر غير صاحب الغرفة يُكتب «تلميذ» وصاحبها «الأستاذ»
+     مهما كان حسابه — فالأستاذ الضيف يظهر تلميذاً. الصفة من الحساب. */
   function roleOf(m: PresenceMember) {
-    if (m.uid === ownerId) return "الأستاذ";
-    if (mods.has(m.uid)) return "مشرف";
-    if (m.uid === myUid) return "أنت";
-    return "تلميذ";
+    if (m.uid !== ownerId && mods.has(m.uid)) return "مشرف";
+    return <MemberRoleText uid={m.uid} isOwner={m.uid === ownerId} />;
   }
 
   return (
