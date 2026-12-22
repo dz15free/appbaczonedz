@@ -19,6 +19,7 @@ import {
   addRoomFile, setActiveFile, listenRoomFiles, type RoomFile,
 } from "@/features/rooms/rooms";
 import { useKatex } from "@/features/rooms/use-katex";
+import { cleanExternalHtml, cleanStoredNotes } from "@/features/rooms/notes-sanitize";
 import { useAuth } from "@/features/auth/auth-provider";
 import { getRoomOverlayRoot } from "@/features/rooms/room-overlay";
 import { connectDrive, initDrive, isDriveConfigured, hasDriveToken, uploadToDrive } from "@/lib/gdrive";
@@ -90,81 +91,6 @@ function legacyToHtml(src: string): string {
 function eqnHtml(tex: string, block: boolean) {
   const safe = tex.replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return `<span class="bz-eqn${block ? " is-block" : ""}" data-tex="${safe}" contenteditable="false"></span>`;
-}
-
-/* ── تنظيف HTML ──
-   أبيض القوائم لا أسودها: نسمح بما نعرفه ونحذف الباقي. اللصق من Word
-   يجرّ `class="MsoNormal"` وأنماط `mso-*` وعناصر `<o:p>` وتعليقات
-   شرطية — وكلّها تُفسد المستند لو بقيت. */
-const ALLOWED = new Set([
-  "P", "BR", "DIV", "SPAN", "B", "STRONG", "I", "EM", "U", "S", "STRIKE", "DEL",
-  "H1", "H2", "H3", "H4", "UL", "OL", "LI", "BLOCKQUOTE", "HR", "A", "MARK",
-  "TABLE", "THEAD", "TBODY", "TR", "TD", "TH", "SUB", "SUP", "CODE", "PRE", "IMG",
-  "FONT",
-]);
-const KEEP_STYLE = /^(color|background-color|text-align|font-weight|font-style|text-decoration|font-size)$/;
-
-function sanitize(root: HTMLElement): void {
-  const walk = (el: Element) => {
-    for (const child of Array.from(el.children)) walk(child);
-
-    /* عنصر المعادلة يمرّ كما هو — هو من صناعتنا */
-    if (el.classList?.contains("bz-eqn")) return;
-
-    if (!ALLOWED.has(el.tagName)) {
-      /* نستبدل العنصر بمحتواه بدل حذفه: حذف `<font>` مثلاً يمحو نصّاً */
-      const parent = el.parentNode;
-      if (parent) {
-        while (el.firstChild) parent.insertBefore(el.firstChild, el);
-        parent.removeChild(el);
-      }
-      return;
-    }
-
-    for (const attr of Array.from(el.attributes)) {
-      const n = attr.name.toLowerCase();
-      if (n === "href" && el.tagName === "A") {
-        if (!/^(https?:|mailto:|#|\/)/i.test(attr.value)) el.removeAttribute("href");
-        continue;
-      }
-      if (n === "src" && el.tagName === "IMG") {
-        if (!/^(https?:|data:image\/)/i.test(attr.value)) el.removeAttribute("src");
-        continue;
-      }
-      if (n === "colspan" || n === "rowspan" || n === "alt") continue;
-      if (n === "style") {
-        const keep: string[] = [];
-        for (const part of attr.value.split(";")) {
-          const [k, v] = part.split(":");
-          if (!k || !v) continue;
-          const key = k.trim().toLowerCase();
-          if (KEEP_STYLE.test(key) && !/mso-|expression|url\(/i.test(v)) keep.push(`${key}:${v.trim()}`);
-        }
-        if (keep.length) el.setAttribute("style", keep.join(";"));
-        else el.removeAttribute("style");
-        continue;
-      }
-      el.removeAttribute(attr.name);
-    }
-  };
-  for (const child of Array.from(root.children)) walk(child);
-}
-
-/** يحوّل HTML خارجيّاً (لصق أو docx) إلى HTML نظيف */
-function cleanExternalHtml(html: string): string {
-  const box = document.createElement("div");
-  box.innerHTML = html
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<\/?o:p[^>]*>/gi, "")
-    .replace(/<\/?xml[^>]*>/gi, "")
-    .replace(/<(style|script|meta|link)[\s\S]*?<\/\1>/gi, "")
-    .replace(/<(style|meta|link)[^>]*>/gi, "");
-  sanitize(box);
-  /* فراغات Word: أسطر فارغة كثيرة تُفسد إيقاع المستند */
-  box.querySelectorAll("p").forEach((p) => {
-    if (!p.textContent?.trim() && !p.querySelector("img,.bz-eqn")) p.innerHTML = "<br>";
-  });
-  return box.innerHTML;
 }
 
 /* ── رسم المعادلات داخل عنصر ── */
@@ -316,7 +242,9 @@ export function RoomNotes({
      • الأستاذ والمشرفون يستمعون للمسودّة (وأوّل مرّة: ينسخونها من
        المنشور إن لم تكن هناك مسودّة بعد) — فيبقون متزامنين بينهم
        ويرى الأستاذ عمله على أيّ جهاز يدخل منه. */
-  const norm = (raw: string) => (!raw ? "" : /^\s*</.test(raw) ? raw : legacyToHtml(raw));
+  /* 🔒 ما يأتي من القاعدة كتبه غيرك: يُنقّى دائماً قبل أن يُعرض أو يدخل
+     المحرّر (انظر notes-sanitize). */
+  const norm = (raw: string) => (!raw ? "" : cleanStoredNotes(/^\s*</.test(raw) ? raw : legacyToHtml(raw)));
 
   useEffect(() => {
     publishedLoaded.current = false;
@@ -421,7 +349,9 @@ export function RoomNotes({
      وفي اللحظة نفسها تصل النسخة إلى التلاميذ كاملةً لا نصف جملة. */
   const publish = useCallback(async () => {
     const next = edRef.current ? serialize(edRef.current) : htmlRef.current || html;
-    const body = next.slice(0, MAX_CHARS);
+    /* بالتنقية نفسها التي تُطبَّق عند القراءة: فتتطابق النسختان ولا
+       تظهر شارة «لم تُنشر بعد» على ما نُشر للتوّ. */
+    const body = cleanStoredNotes(next.slice(0, MAX_CHARS));
     setPublishing(true);
     setNotesError("");
     if (debounce.current) clearTimeout(debounce.current);

@@ -1,4 +1,5 @@
 
+import { ldJson } from "@/lib/ld-json";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -104,7 +105,7 @@ export default function ToolsPage() {
   return (
     <main className="bz-guide bz-tools-page bz-tools-product min-h-screen bz-v9-tools">
       <PublicHeader />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
       <header className="bz-tools-product-hero bz-v9-tool-hero">
         <div className="bz-tools-product-hero-inner mx-auto w-full max-w-6xl px-4 py-12 sm:py-16">
           <div className="bz-tools-product-copy">

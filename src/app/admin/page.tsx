@@ -1,5 +1,7 @@
 "use client";
 
+import { moveEmails } from "@/features/auth/private-email";
+import { authHeader } from "@/lib/firebase/auth-header";
 import { useEffect, useState, useMemo, useRef } from "react";
 import { SiteEditor } from "@/features/admin/site-editor";
 import { listenExcluded, setLeaderboardExcluded, deleteUserData } from "@/features/admin/moderation";
@@ -134,7 +136,7 @@ function RealtimeBudgetCard() {
   const load = async (refresh = false) => {
     setBusy(true);
     try {
-      const r = await fetch(`/api/realtime/usage${refresh ? "?refresh=1" : ""}`, { cache: "no-store" });
+      const r = await fetch(`/api/realtime/usage${refresh ? "?refresh=1" : ""}`, { cache: "no-store", headers: await authHeader() });
       if (r.ok) setU(await r.json());
     } finally { setBusy(false); }
   };
@@ -419,13 +421,28 @@ export default function AdminPage() {
   // Users tab
   useEffect(() => {
     if (!user || profile?.role !== "admin" || tab !== "users") return;
-    const unsub = onValue(ref(rtdb, "users"), (snap) => {
-      const val = snap.val() ?? {};
-      const list = Object.entries(val).map(([uid, u]: [string, any]) => ({ uid, ...u })) as AppUser[];
+    /* البريد في عقدة خاصّة بالإدارة (private-email.ts). ومن بقي بريده في
+       `users` — تسجيل من إصدار تطبيق قديم — يُنقل هنا مرّة واحدة. */
+    let users: Record<string, any> = {};
+    let emails: Record<string, { email?: string }> = {};
+    let moving = false;
+    const show = () => {
+      const list = Object.entries(users).map(([uid, u]) => ({ uid, ...u, email: emails[uid]?.email ?? u?.email })) as AppUser[];
       list.sort((a, b) => (b.points ?? 0) - (a.points ?? 0));
       setAppUsers(list);
+    };
+    const unsub = onValue(ref(rtdb, "users"), (snap) => {
+      users = snap.val() ?? {};
+      show();
+      if (moving) return;
+      moving = true;
+      moveEmails(users).catch(() => {}).finally(() => { moving = false; });
     });
-    return () => { if (typeof unsub === "function") unsub(); };
+    const unsubEmails = onValue(ref(rtdb, "userPrivate"), (snap) => { emails = snap.val() ?? {}; show(); }, () => {});
+    return () => {
+      if (typeof unsub === "function") unsub();
+      if (typeof unsubEmails === "function") unsubEmails();
+    };
   }, [user, profile, tab]);
 
   // Active rooms tab
@@ -535,7 +552,9 @@ export default function AdminPage() {
     await update(ref(rtdb, `users/${uid}`), { role: role ?? null });
   }
   async function banUser(uid: string, ban: boolean) {
-    await update(ref(rtdb, `users/${uid}`), { banned: ban });
+    /* `platformBan` هو ما يقرؤه الموقع والتطبيق لإخراج المحظور. كان الزرّ
+       يكتب `banned` وحده، فيظهر «محظور» هنا ويبقى يستعمل المنصّة. */
+    await update(ref(rtdb, `users/${uid}`), { banned: ban, platformBan: ban });
   }
   /* استبعاد من الترتيب: عقوبة خفيفة قابلة للتراجع — نقاط مضخّمة أو
      حساب تجريبي — لا تُلغي الحساب. */

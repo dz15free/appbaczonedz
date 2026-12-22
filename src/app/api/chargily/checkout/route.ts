@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { dbGet, dbSet, dbUpdate, dbPush, isServerDbReady } from "@/lib/firebase/server-db";
+import { bearerUid, isDbKey, tooMany } from "@/lib/firebase/server-auth";
 
 export const runtime = "nodejs";
 
@@ -58,7 +59,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  let body: { itemType?: string; itemId?: string; uid?: string; name?: string; phone?: string };
+  let body: { itemType?: string; itemId?: string };
   try {
     body = await req.json();
   } catch {
@@ -68,9 +69,18 @@ export async function POST(req: NextRequest) {
   const itemType: ItemType =
     body.itemType === "room" ? "room" : body.itemType === "course" ? "course" : "library";
   const itemId = String(body.itemId ?? "").trim();
-  const uid = String(body.uid ?? "").trim();
-  if (!itemId || !uid) {
+  /* 🔒 المعرّف يدخل في مسار القاعدة، والخادم يقرأ بسرّ يتجاوز القواعد:
+     بلا هذا الفحص يشير `../..` إلى عقدة يكتبها المهاجم فيحدّد السعر بنفسه. */
+  if (!isDbKey(itemId)) {
     return Response.json({ error: "بيانات ناقصة." }, { status: 400 });
+  }
+  /* 🔒 المشتري هو صاحب الرمز، لا اسم يُكتب في الطلب */
+  const uid = await bearerUid(req);
+  if (!uid) {
+    return Response.json({ error: "انتهت جلسة الدخول. حدّث الصفحة أو سجّل الدخول من جديد." }, { status: 401 });
+  }
+  if (tooMany(`pay:${uid}`, 15, 10 * 60_000)) {
+    return Response.json({ error: "محاولات كثيرة. انتظر بضع دقائق ثمّ أعد المحاولة." }, { status: 429 });
   }
 
   // نقرأ العنصر من قاعدة البيانات — السعر والمالك من هناك لا من الطلب
@@ -104,7 +114,8 @@ export async function POST(req: NextRequest) {
   }
 
   const title = String(item.title ?? item.name ?? "محتوى BacZone").slice(0, 120);
-  const ownerId = String(item.uploaderId ?? item.ownerId ?? item.teacherId ?? "");
+  const rawOwner = item.uploaderId ?? item.ownerId ?? item.teacherId;
+  const ownerId = isDbKey(rawOwner) ? rawOwner : "";
   const ownerName = String(item.uploaderName ?? item.ownerName ?? item.teacherName ?? "");
 
   /* سجلّ محلّي قبل الانتقال: الويب هوك يصل باسم هذا السجلّ، فنعرف

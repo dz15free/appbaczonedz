@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { SITE_URL } from "@/lib/site-url";
 import { BRANCHES } from "@/features/calculator/branches";
+import { isAdminRequest } from "@/lib/firebase/server-auth";
 
 /* ════════════════════════════════════════════════════════════
    IndexNow — إبلاغ محرّكات البحث فور النشر
@@ -33,22 +34,6 @@ const INDEXNOW_ENDPOINTS = [
 ];
 const KEY = process.env.INDEXNOW_KEY || "";
 const DB = (process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL || "").replace(/\/+$/, "");
-const SECRET = process.env.FIREBASE_DB_SECRET || "";
-
-/** يتحقّق أنّ المستدعي أدمن فعلاً — بقراءة دوره من قاعدة البيانات */
-async function isAdmin(uid: string): Promise<boolean> {
-  if (!uid || !DB || !SECRET) return false;
-  try {
-    const res = await fetch(
-      `${DB}/users/${encodeURIComponent(uid)}/role.json?auth=${encodeURIComponent(SECRET)}`,
-      { cache: "no-store" },
-    );
-    if (!res.ok) return false;
-    return (await res.json()) === "admin";
-  } catch {
-    return false;
-  }
-}
 
 export async function POST(req: Request) {
   if (!KEY) {
@@ -58,22 +43,23 @@ export async function POST(req: Request) {
     );
   }
 
-  let body: { uid?: string; urls?: string[] };
+  let body: { urls?: string[] };
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ ok: false, error: "طلب غير صالح." }, { status: 400 });
   }
 
-  if (!(await isAdmin(body.uid ?? ""))) {
+  if (!(await isAdminRequest(req))) {
     return NextResponse.json({ ok: false, error: "غير مصرّح." }, { status: 403 });
   }
 
   /* الروابط تُقيَّد بنطاقنا: المعيار يرفض ما هو خارج النطاق أصلاً،
      ونحن نرفضه قبله كي لا نُرسل شيئاً لا نملكه. */
-  const urls = (body.urls ?? [])
+  const urls = (Array.isArray(body.urls) ? body.urls : [])
+    .filter((u) => typeof u === "string")
     .map((u) => (u.startsWith("http") ? u : `${SITE}${u.startsWith("/") ? u : `/${u}`}`))
-    .filter((u) => u.startsWith(SITE))
+    .filter((u) => u === SITE || u.startsWith(`${SITE}/`))
     .slice(0, 10000);
 
   if (!urls.length) {

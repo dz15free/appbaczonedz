@@ -1,3 +1,4 @@
+import { ldJson } from "@/lib/ld-json";
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import Link from "next/link";
@@ -113,7 +114,7 @@ export default function CalculateHub() {
       <>
         <PublicHeader />
         <main className="bz-guide bz-calc-directory min-h-screen bz-v9-tools">
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
 
           <header className="bz-calc-directory-hero bz-v9-tool-hero">
             <div className="bz-calc-directory-hero-grid mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-16">

@@ -1,5 +1,6 @@
 // منطق المصادقة — مُرحّل من الكود القديم، نظيف وبـ TypeScript
 // البيانات في Realtime Database (لا Firestore — لتجنّب مشكلة الفوترة)
+import { moveMyEmail, savePrivateEmail } from "@/features/auth/private-email";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -59,7 +60,6 @@ export async function registerUser(name: string, email: string, password: string
     // مستند المستخدم في RTDB
     await set(ref(rtdb, `users/${cred.user.uid}`), {
       name,
-      email,
       avatarUrl: null,
       track: null,
       wilaya: null,
@@ -69,6 +69,9 @@ export async function registerUser(name: string, email: string, password: string
       platformBan: false,
       createdAt: Date.now(),
     });
+    /* البريد لا يدخل الملفّ العامّ (private-email.ts). فشل هذه الكتابة لا
+       يُفشل التسجيل: البريد محفوظ في حساب الدخول نفسه. */
+    await savePrivateEmail(cred.user.uid, cred.user.email ?? email).catch(() => {});
     // يبقى المستخدم مسجّلاً دخوله مباشرة دون الحاجة لتأكيد البريد
   } catch (err: unknown) {
     const code = (err as { code?: string })?.code ?? "";
@@ -164,6 +167,7 @@ export async function saveProfile(uid: string, data: { track?: string; teachSubj
 
 // يضمن وجود الاسم في RTDB — يُستدعى عند تحميل التطبيق لإصلاح الحسابات القديمة
 export async function ensureNameInRTDB(user: User) {
+  void moveMyEmail(user);
   const displayName = user.displayName;
   if (!displayName) return;
   try {

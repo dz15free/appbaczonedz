@@ -1,4 +1,5 @@
 // الطبقة الاجتماعية الكاملة — منشورات، تعليقات، إعجاب، صداقات، رسائل خاصة (RTDB)
+import { authHeader } from "@/lib/firebase/auth-header";
 import {
   ref,
   get,
@@ -240,9 +241,15 @@ export async function getPostAttachment(attachmentId: string): Promise<string | 
 }
 
 /* ───────── الإشراف ───────── */
-export async function deletePost(post: { id: string; attachmentId?: string }) {
-  await remove(ref(rtdb, `community/posts/${post.id}`));
-  if (post.attachmentId) await remove(ref(rtdb, `community/postAttachments/${post.attachmentId}`));
+export async function deletePost(post: { id: string }) {
+  /* الخادم يحذف المنشور مع صوره وتعليقاته (delete-post/route.ts). وإن تعذّر
+     الوصول إليه يُحذف المنشور وحده: ما يراه الناس يختفي في كلّ حال. */
+  const done = await fetch("/api/community/delete-post", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(await authHeader()) },
+    body: JSON.stringify({ postId: post.id }),
+  }).then((r) => r.ok).catch(() => false);
+  if (!done) await remove(ref(rtdb, `community/posts/${post.id}`));
   /* بثّ `@all` المرتبط بالمنشور يُحذف معه: إشعار يقود إلى منشور محذوف
      أسوأ من غياب الإشعار. ولا نُوقف الحذف إن فشل — المنشور ذهب فعلاً. */
   try { await deleteBroadcastsFor(post.id); } catch { /* غير حرج */ }
@@ -529,15 +536,12 @@ export async function searchUsers(term: string, myUid: string): Promise<Person[]
   const t = term.trim();
   if (!t) return [];
   const usersRef = ref(rtdb, "users");
+  /* بالاسم وحده: البحث بالبريد كان يعني أن يقرأ أيّ حساب بريد الجميع */
   const byName = query(usersRef, orderByChild("name"), startAt(t), endAt(t + "\uf8ff"), limitToLast(20));
-  const byEmail = query(usersRef, orderByChild("email"), startAt(t.toLowerCase()), endAt(t.toLowerCase() + "\uf8ff"), limitToLast(20));
-  const [sn, se] = await Promise.all([get(byName), get(byEmail)]);
   const out = new Map<string, Person>();
-  for (const snap of [sn, se]) {
-    const val = (snap.val() as Record<string, any>) ?? {};
-    for (const [uid, u] of Object.entries(val) as [string, any][]) {
-      if (uid !== myUid) out.set(uid, { uid, name: u.name ?? "تلميذ", role: u.role });
-    }
+  const val = ((await get(byName)).val() as Record<string, any>) ?? {};
+  for (const [uid, u] of Object.entries(val) as [string, any][]) {
+    if (uid !== myUid) out.set(uid, { uid, name: u.name ?? "تلميذ", role: u.role });
   }
   return [...out.values()];
 }

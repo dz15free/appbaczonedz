@@ -80,6 +80,22 @@ const nextConfig = {
   async headers() {
     return [
       {
+        /* 🔒 رؤوس الأمان لكلّ الصفحات (الملفّات الثابتة: public/_headers):
+           • لا يُعرض الموقع داخل إطار موقع آخر (خداع النقر).
+           • HTTPS دائماً، ولا تخمين لنوع الملفّ.
+           • لا `<base>` ولا إضافات مزروعة، ولا موقع جغرافي (لا نستعمله).
+           لا نقيّد السكربتات هنا: الإعلانات وKaTeX وFirebase من نطاقات عدّة. */
+        source: "/:path*",
+        headers: [
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "geolocation=(), camera=(self), microphone=(self), display-capture=(self)" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'self'" },
+        ],
+      },
+      {
         source: "/sw.js",
         headers: [
           { key: "Content-Type", value: "application/javascript" },

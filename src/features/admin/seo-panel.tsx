@@ -1,5 +1,6 @@
 "use client";
 
+import { authHeader } from "@/lib/firebase/auth-header";
 import { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -45,8 +46,8 @@ export function SeoPanel() {
     try {
       const res = await fetch("/api/indexnow", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ uid: user.uid, urls }),
+        headers: { "Content-Type": "application/json", ...(await authHeader()) },
+        body: JSON.stringify({ urls }),
       });
       const d = await res.json();
       setMsg(d.ok

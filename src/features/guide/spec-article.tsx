@@ -1,4 +1,5 @@
 
+import { ldJson } from "@/lib/ld-json";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { linkOf } from "@/features/guide/spec-link";
@@ -134,8 +135,8 @@ export function SpecArticle({ spec, rows }: { spec: SpecFull; rows: SpecFull[] }
   return <>
     <PublicHeader />
     <main className="bz-guide bz-v9-guide">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(crumbs) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(crumbs) }} />
       <header className="bz-spec-hero-pro bz-spec-editorial-hero bz-v9-tool-hero">
         <div className="bz-spec-hero-orb bz-spec-hero-orb-one" />
         <div className="bz-spec-hero-orb bz-spec-hero-orb-two" />

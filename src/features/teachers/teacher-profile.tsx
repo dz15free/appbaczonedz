@@ -2,6 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { get, ref } from "firebase/database";
+import { rtdb } from "@/lib/firebase/config";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
@@ -175,7 +177,7 @@ export function TeacherProfile({
 
       <TeacherContactCard uid={uid} isOwner={isOwner} viewerIsAdmin={isAdmin} viewerRole={viewer.role} />
 
-      {isAdmin && !isOwner && <AdminNote uid={uid} email={profile?.email} works={works.courses?.filter((c) => c.status !== "published").length ?? 0} />}
+      {isAdmin && !isOwner && <AdminNote uid={uid} works={works.courses?.filter((c) => c.status !== "published").length ?? 0} />}
 
       {/* ── أعماله ── */}
       <div role="tablist" aria-label="ما نشره الأستاذ" className="bz-teacher-tabs mt-5">
@@ -447,8 +449,12 @@ function Reviews({
   );
 }
 
-function AdminNote({ uid, email, works }: { uid: string; email?: string; works: number }) {
+function AdminNote({ uid, works }: { uid: string; works: number }) {
   const [copied, setCopied] = useState(false);
+  const [email, setEmail] = useState("");
+  useEffect(() => {
+    get(ref(rtdb, `userPrivate/${uid}/email`)).then((v) => setEmail(v.val() ?? "")).catch(() => {});
+  }, [uid]);
   return (
     <section className="mt-3 rounded-2xl border border-dashed border-primary/40 bg-primary/5 px-5 py-4 text-sm">
       <h2 className="flex items-center gap-2 font-display font-extrabold text-primary">

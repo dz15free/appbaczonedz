@@ -1,3 +1,4 @@
+import { ldJson } from "@/lib/ld-json";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -36,7 +37,7 @@ export default function ChannelsPage() {
   return (
     <main className="bz-youtube-page min-h-screen">
       <PublicHeader />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
 
       <header className="bz-youtube-hero">
         <div className="bz-youtube-hero-grid mx-auto w-full max-w-6xl px-4 py-12 sm:py-16">

@@ -1,3 +1,4 @@
+import { ldJson } from "@/lib/ld-json";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicHeader } from "@/components/public-shell";
@@ -86,7 +87,7 @@ export default function StudyPlannerPage() {
     <main className="bz-guide min-h-screen">
       <PublicHeader />
       <script type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
 
       <header className="bz-guide-hero bz-no-print">
         <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-10">

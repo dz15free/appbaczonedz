@@ -1,5 +1,6 @@
 "use client";
 
+import { authHeader } from "@/lib/firebase/auth-header";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { pickShape, boundsOf, describeShape, closedPathName, type Bounds } from "@/features/whiteboard/shape-geometry";
 import { drawMath, looksLikeMath } from "@/features/whiteboard/math-render";
@@ -770,7 +771,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
 
       const res = await fetch("/api/ocr-math", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await authHeader()) },
         body: JSON.stringify({ image: cut.toDataURL("image/png") }),
       });
       const data = (await res.json()) as { latex?: string; error?: string };

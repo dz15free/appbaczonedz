@@ -772,7 +772,7 @@ function People({ me }: { me: Person }) {
             value={term}
             onChange={(e) => setTerm(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && doSearch()}
-            placeholder="ابحث بالاسم أو البريد الإلكتروني..."
+            placeholder="ابحث بالاسم…"
             className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
           />
           <button onClick={doSearch} disabled={searching} className="rounded-md bg-gradient-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-50">

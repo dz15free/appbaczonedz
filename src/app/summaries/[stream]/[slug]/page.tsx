@@ -1,3 +1,4 @@
+import { ldJson } from "@/lib/ld-json";
 import Link from "next/link";
 import { LessonToggle } from "@/features/summaries/summary-progress";
 import type { Metadata } from "next";
@@ -91,7 +92,7 @@ export default async function SummaryPage({ params }: Props) {
   return <>
     <PublicHeader />
     <main className="bz-sum bz-v9-guide min-h-screen bg-[var(--bz-bg)]" style={{ "--sum-color": stream.color } as React.CSSProperties}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
       <header className="bz-guides-editorial-hero bz-v9-tool-hero">
         <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-6 sm:py-12">
           <nav aria-label="مسار التصفّح" className="flex flex-wrap items-center gap-2 text-[11px] text-white/65"><FontAwesomeIcon icon={faHouse} className="h-3 w-3" /><Link href="/" className="hover:text-white hover:underline">الرئيسية</Link><span>←</span><Link href="/summaries" className="hover:text-white hover:underline">الملخّصات</Link><span>←</span><Link href={`/summaries/${stream.slug}`} className="hover:text-white hover:underline">{stream.name}</Link><span>←</span><Link href={`/summaries/${stream.slug}#${s.track}`} className="font-bold text-white hover:underline">{s.subject}</Link></nav>

@@ -1,5 +1,6 @@
 "use client";
 
+import { authHeader } from "@/lib/firebase/auth-header";
 import { useEffect, useState } from "react";
 import { ref, onValue, get, set, update, remove, push } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
@@ -79,12 +80,12 @@ export async function slugTaken(slug: string, exceptId?: string): Promise<boolea
 }
 
 /** يطلب من الخادم إبطال تخزين الصفحات — بلاه يتأخّر ظهور المقال */
-async function revalidate(uid: string, slug: string, oldSlug?: string) {
+async function revalidate(slug: string, oldSlug?: string) {
   try {
     await fetch("/api/blog/revalidate", {
       method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ uid, slug, oldSlug }),
+      headers: { "content-type": "application/json", ...(await authHeader()) },
+      body: JSON.stringify({ slug, oldSlug }),
     });
   } catch {
     /* فشل الإبطال لا يُفقد المقال: هو محفوظ، ويظهر بعد انقضاء المدّة */
@@ -160,7 +161,7 @@ export async function saveArticle(
 
   await set(ref(rtdb, `${INDEX}/${id}`), entry);
   await set(ref(rtdb, `${CONTENT}/${id}`), { html: input.html });
-  await revalidate(uid, slug, previousSlug);
+  await revalidate(slug, previousSlug);
 
   return { id, slug };
 }
@@ -170,11 +171,11 @@ export async function setStatus(uid: string, entry: BlogIndexEntry, status: Post
   const patch: Record<string, unknown> = { status, updatedAt: Date.now() };
   if (status === "published" && !entry.publishedAt) patch.publishedAt = Date.now();
   await update(ref(rtdb, `${INDEX}/${entry.id}`), patch);
-  await revalidate(uid, entry.slug);
+  await revalidate(entry.slug);
 }
 
 export async function deleteArticle(uid: string, entry: BlogIndexEntry) {
   await remove(ref(rtdb, `${INDEX}/${entry.id}`));
   await remove(ref(rtdb, `${CONTENT}/${entry.id}`));
-  await revalidate(uid, entry.slug);
+  await revalidate(entry.slug);
 }
