@@ -180,20 +180,23 @@ export default function ProfilePage() {
         </div>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="flex items-center gap-3 rounded-lg border border-border bg-surface p-4">
+          {/* كانت الخانتان عرضاً فقط وتبدوان كحقلين: تُضغطان فلا يحدث شيء. */}
+          <button type="button" onClick={openEdit} className="flex items-center gap-3 rounded-lg border border-border bg-surface p-4 text-start transition hover:border-primary/40">
             <FontAwesomeIcon icon={faGraduationCap} className="h-5 w-5 text-primary" />
             <div>
               <span className="block text-xs text-text-muted">{isTeacher ? "المادة التي يدرّسها" : "الشعبة"}</span>
               <span className="font-bold">{isTeacher ? subjectName(profile?.teachSubject) : trackName}</span>
             </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-lg border border-border bg-surface p-4">
+            <span className="ms-auto text-xs font-bold text-primary">تغيير</span>
+          </button>
+          <button type="button" onClick={openEdit} className="flex items-center gap-3 rounded-lg border border-border bg-surface p-4 text-start transition hover:border-primary/40">
             <FontAwesomeIcon icon={faLocationDot} className="h-5 w-5 text-primary" />
             <div>
               <span className="block text-xs text-text-muted">الولاية</span>
               <span className="font-bold">{profile?.wilaya ?? "—"}</span>
             </div>
-          </div>
+            <span className="ms-auto text-xs font-bold text-primary">تغيير</span>
+          </button>
         </div>
 
         {!isStaff && (
