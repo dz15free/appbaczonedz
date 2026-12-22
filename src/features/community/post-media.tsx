@@ -8,6 +8,7 @@ import {
   faMagnifyingGlassPlus, faMagnifyingGlassMinus, faPlay, faSpinner,
 } from "@fortawesome/free-solid-svg-icons";
 import { getPostAttachment, type PostMedia } from "@/features/community/social";
+import { downloadDataUrl } from "@/features/files/file-kind";
 
 /* ════════════════════════════════════════════════════════════
    وسائط المنشور
@@ -134,36 +135,76 @@ function VideoBlock({ url }: { url: string }) {
   );
 }
 
-/* ─────────── صورة مصغّرة داخل الشبكة ─────────── */
-function Thumb({ m, onOpen, overlay }: { m: PostMedia; onOpen: () => void; overlay?: number }) {
-  const { src, loading } = useAttachment(m.thumbId);
+/** يصير صحيحاً حين يقترب العنصر من الشاشة: الصور لا تُجلب قبل ذلك. */
+function useNear<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || near) return;
+    if (typeof IntersectionObserver === "undefined") { setNear(true); return; }
+    const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) setNear(true); }, { rootMargin: "500px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
+  return { ref, near };
+}
+
+/* ─────────── صورة داخل الشبكة ─────────── */
+function Tile({ m, onOpen, more = 0, label, sharp = false, onRatio }: {
+  m: PostMedia; onOpen: () => void; more?: number; label: string;
+  /** الصورة الوحيدة تملأ البطاقة: المصغّرة القديمة (400px) تظهر فيها مشوّشة */
+  sharp?: boolean; onRatio?: (r: number, longest: number) => void;
+}) {
+  const { ref, near } = useNear<HTMLButtonElement>();
+  const thumb = useAttachment(near ? m.thumbId : undefined);
+  const full = useAttachment(near && sharp && thumb.src ? m.fullId : undefined);
+  const src = full.src ?? thumb.src;
   return (
-    <button
-      onClick={onOpen}
-      className="relative block h-full w-full overflow-hidden bg-border"
-      aria-label="تكبير الصورة"
-    >
+    <button ref={ref} type="button" onClick={onOpen} aria-label={label}
+      className="group relative block h-full w-full overflow-hidden bg-background focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
       {src ? (
         // صور base64 محلّية — next/image لا يضيف هنا شيئاً
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={m.name ?? ""} loading="lazy" className="h-full w-full object-cover transition duration-300 hover:scale-[1.03]" />
-      ) : loading ? (
-        <span className="grid h-full w-full place-items-center">
-          <FontAwesomeIcon icon={faSpinner} className="h-4 w-4 animate-spin text-text-muted" />
-        </span>
+        <img src={src} alt={m.name ?? ""} decoding="async"
+          onLoad={(e) => { const i = e.currentTarget; if (i.naturalHeight) onRatio?.(i.naturalWidth / i.naturalHeight, Math.max(i.naturalWidth, i.naturalHeight)); }}
+          className="absolute inset-0 h-full w-full object-cover object-[50%_18%] transition duration-300 group-hover:scale-[1.02] motion-reduce:transition-none" />
+      ) : !near || thumb.loading ? (
+        <span className="absolute inset-0 animate-pulse bg-border motion-reduce:animate-none" />
       ) : (
-        <span className="grid h-full w-full place-items-center px-2 text-center text-[11px] text-text-muted">
-          تعذّر تحميل الصورة
-        </span>
+        <span className="absolute inset-0 grid place-items-center px-2 text-center text-[11px] text-text-muted">تعذّر تحميل الصورة</span>
       )}
-      {!!overlay && overlay > 0 && (
-        <span className="absolute inset-0 grid place-items-center bg-black/55 text-xl font-extrabold text-white">
-          +{overlay}
-        </span>
+      {more > 0 && (
+        <span dir="ltr" className="absolute inset-0 grid place-items-center bg-[rgb(12_14_40/.58)] text-2xl font-extrabold text-white">+{more}</span>
       )}
     </button>
   );
 }
+
+const ratioOf = (m: PostMedia) => (m.w && m.h ? m.w / m.h : null);
+
+/* صورة واحدة: بنسبتها الحقيقية (بين 4:5 و1.91:1) فلا تُقصّ ورقة امتحان
+   من نصفها، وبارتفاع لا يبتلع الشاشة على الحاسوب. */
+function Single({ m, onOpen }: { m: PostMedia; onOpen: () => void }) {
+  const [ratio, setRatio] = useState(ratioOf(m) ?? 4 / 3);
+  const [sharp, setSharp] = useState(false);
+  const r = Math.min(1.91, Math.max(0.8, ratio));
+  return (
+    <div className="mt-3 overflow-hidden rounded-2xl border border-border" style={{ aspectRatio: String(r), width: `min(100%, ${Math.round(540 * r)}px)` }}>
+      <Tile m={m} onOpen={onOpen} label="تكبير الصورة" sharp={sharp}
+        onRatio={(x, longest) => { setRatio(x); if (longest < 700) setSharp(true); }} />
+    </div>
+  );
+}
+
+/* صورتان متجاورتان؛ ثلاث: كبيرة واثنتان؛ أربع: مربّعات؛ خمس فأكثر:
+   اثنتان فوق ثلاث، و«+n» على الأخيرة. */
+const LAYOUT: Record<number, { cols: string; rows: string; ratio: string; spans: string[] }> = {
+  2: { cols: "1fr 1fr", rows: "1fr", ratio: "1.5", spans: ["", ""] },
+  3: { cols: "1.55fr 1fr", rows: "1fr 1fr", ratio: "1.4", spans: ["row-span-2", "", ""] },
+  4: { cols: "1fr 1fr", rows: "1fr 1fr", ratio: "1.25", spans: ["", "", "", ""] },
+  5: { cols: "repeat(6, 1fr)", rows: "3fr 2fr", ratio: "1.2", spans: ["col-span-3", "col-span-3", "col-span-2", "col-span-2", "col-span-2"] },
+};
 
 /* ─────────── الشبكة ─────────── */
 export function PostMediaGrid({ media }: { media: PostMedia[] }) {
@@ -171,12 +212,10 @@ export function PostMediaGrid({ media }: { media: PostMedia[] }) {
   if (!media?.length) return null;
 
   const videos = media.filter((m) => m.kind === "video");
-  const images = media.filter((m) => m.kind === "image");
-
   // فهارس الصور داخل المصفوفة الأصلية ليعمل التنقّل في العارض
   const imgIdx = media.map((m, i) => (m.kind === "image" ? i : -1)).filter((i) => i >= 0);
-  const shown = images.slice(0, 4);
-  const extra = images.length - shown.length;
+  const shown = imgIdx.slice(0, 5);
+  const grid = LAYOUT[shown.length];
 
   return (
     <>
@@ -186,31 +225,16 @@ export function PostMediaGrid({ media }: { media: PostMedia[] }) {
         </div>
       ))}
 
-      {shown.length > 0 && (
-        <div
-          className={`mt-3 grid gap-1 overflow-hidden rounded-xl ${
-            shown.length === 1 ? "grid-cols-1"
-              : shown.length === 2 ? "grid-cols-2"
-              : shown.length === 3 ? "grid-cols-2 grid-rows-2"
-              : "grid-cols-2 grid-rows-2"
-          }`}
-          style={{ maxHeight: shown.length === 1 ? "70vh" : 380 }}
-        >
-          {shown.map((m, i) => (
-            <div
-              key={i}
-              className={
-                shown.length === 1 ? "aspect-auto max-h-[70vh]"
-                  : shown.length === 3 && i === 0 ? "row-span-2 h-full"
-                  : "h-full"
-              }
-              style={shown.length === 1 ? { minHeight: 200 } : { minHeight: 120 }}
-            >
-              <Thumb
-                m={m}
-                overlay={i === shown.length - 1 && extra > 0 ? extra : 0}
-                onOpen={() => setViewer(imgIdx[i])}
-              />
+      {shown.length === 1 && <Single m={media[shown[0]]} onOpen={() => setViewer(shown[0])} />}
+
+      {grid && (
+        <div className="mt-3 grid gap-[2px] overflow-hidden rounded-2xl border border-border bg-border"
+          style={{ gridTemplateColumns: grid.cols, gridTemplateRows: grid.rows, aspectRatio: grid.ratio, maxWidth: 640 }}>
+          {shown.map((mi, i) => (
+            <div key={mi} className={`min-h-0 min-w-0 ${grid.spans[i]}`}>
+              <Tile m={media[mi]} onOpen={() => setViewer(mi)}
+                label={`الصورة ${i + 1} من ${imgIdx.length}`}
+                more={i === shown.length - 1 ? imgIdx.length - shown.length : 0} />
             </div>
           ))}
         </div>
@@ -239,7 +263,9 @@ function Lightbox({ media, startIndex, onClose }: {
   const touchStart = useRef<number | null>(null);
 
   const current = media[imgIndexes[pos]];
-  const { src, loading: srcLoading } = useAttachment(current?.fullId);
+  const { src: fullSrc, loading: srcLoading } = useAttachment(current?.fullId);
+  // المصغّرة محمَّلة غالباً: تظهر فوراً حتى تصل الكاملة
+  const src = fullSrc ?? (current?.thumbId ? cache.get(current.thumbId) ?? null : null);
 
   const go = useCallback((d: number) => {
     setPos((p) => (p + d + imgIndexes.length) % imgIndexes.length);
@@ -250,8 +276,8 @@ function Lightbox({ media, startIndex, onClose }: {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
-      else if (e.key === "ArrowRight") go(1);
-      else if (e.key === "ArrowLeft") go(-1);
+      else if (e.key === "ArrowRight") go(-1);   // من اليمين إلى اليسار: يميناً = السابق
+      else if (e.key === "ArrowLeft") go(1);
       else if (e.key === "+") setZoom((z) => Math.min(z + 0.5, 4));
       else if (e.key === "-") setZoom((z) => Math.max(z - 0.5, 1));
     };
@@ -265,13 +291,7 @@ function Lightbox({ media, startIndex, onClose }: {
   }, [go, onClose]);
 
   function download() {
-    if (!src) return;
-    const a = document.createElement("a");
-    a.href = src;
-    a.download = current?.name || `baczone-${Date.now()}.jpg`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    if (fullSrc) downloadDataUrl(fullSrc, current?.name || `baczone-${Date.now()}.jpg`);
   }
 
   if (typeof document === "undefined") return null;
@@ -279,7 +299,7 @@ function Lightbox({ media, startIndex, onClose }: {
   return createPortal(
     <div className="fixed inset-0 z-[10080] flex flex-col bg-black/95" role="dialog" aria-modal="true">
       {/* الشريط العلوي */}
-      <div className="flex shrink-0 items-center gap-2 p-3">
+      <div className="flex shrink-0 items-center gap-2 p-3" style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}>
         <button onClick={onClose} aria-label="إغلاق"
           className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20">
           <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />
@@ -294,7 +314,7 @@ function Lightbox({ media, startIndex, onClose }: {
             className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:opacity-40">
             <FontAwesomeIcon icon={faMagnifyingGlassPlus} className="h-4 w-4" />
           </button>
-          <button onClick={download} disabled={!src} aria-label="تحميل"
+          <button onClick={download} disabled={!fullSrc} aria-label="تحميل"
             className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 disabled:opacity-40">
             <FontAwesomeIcon icon={faDownload} className="h-4 w-4" />
           </button>

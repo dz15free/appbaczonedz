@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { SITE_URL } from "@/lib/site-url";
 import { BRANCHES } from "@/features/calculator/branches";
-import { submitIndexNow } from "@/lib/indexnow";
 
 /* ════════════════════════════════════════════════════════════
    IndexNow — إبلاغ محرّكات البحث فور النشر
@@ -26,6 +25,12 @@ import { submitIndexNow } from "@/lib/indexnow";
 
 /* العنوان من المصدر الوحيد */
 const SITE = SITE_URL;
+/* المحرّكات المشاركة بالترتيب: النقطة العامّة أوّلاً ثمّ بدائلها */
+const INDEXNOW_ENDPOINTS = [
+  "https://api.indexnow.org/IndexNow",
+  "https://www.bing.com/indexnow",
+  "https://yandex.com/indexnow",
+];
 const KEY = process.env.INDEXNOW_KEY || "";
 const DB = (process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL || "").replace(/\/+$/, "");
 const SECRET = process.env.FIREBASE_DB_SECRET || "";
@@ -64,15 +69,56 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: "غير مصرّح." }, { status: 403 });
   }
 
-  const result = await submitIndexNow(body.urls ?? []);
-  if (result.ok) return NextResponse.json({ ok: true, status: result.status, via: result.via, count: result.count });
-  if (result.status === 400 && !result.count) {
-    return NextResponse.json({ ok: false, error: result.error }, { status: 400 });
+  /* الروابط تُقيَّد بنطاقنا: المعيار يرفض ما هو خارج النطاق أصلاً،
+     ونحن نرفضه قبله كي لا نُرسل شيئاً لا نملكه. */
+  const urls = (body.urls ?? [])
+    .map((u) => (u.startsWith("http") ? u : `${SITE}${u.startsWith("/") ? u : `/${u}`}`))
+    .filter((u) => u.startsWith(SITE))
+    .slice(0, 10000);
+
+  if (!urls.length) {
+    return NextResponse.json({ ok: false, error: "لا روابط صالحة." }, { status: 400 });
   }
-  if (result.status === 502 && !result.via) {
-    return NextResponse.json({ ok: false, error: result.error }, { status: 502 });
+
+  const host = new URL(SITE).host;
+  const payload = JSON.stringify({
+    host,
+    key: KEY,
+    keyLocation: `${SITE}/indexnow-key.txt`,
+    urlList: urls,
+  });
+
+  /* 🐛 الرمز 429: حدّ IndexNow يُحسب لكلّ عنوان IP مُرسِل، وطلبات Workers
+     تخرج من عناوين Cloudflare المشتركة بين آلاف المواقع — فيُرفض طلبنا
+     بذنب غيرنا (المفتاح نفسه يُقبل من أيّ عنوان آخر). كلّ محرّك مشارك
+     يستقبل على نطاقه ويُبلّغ الباقين، فنجرّب التالي عند 429 أو عطل خادم.
+     أمّا 400/403/422 فخطأ في المفتاح أو الروابط: يتكرّر أينما أرسلنا. */
+  let status = 0;
+  let via = "";
+  for (const endpoint of INDEXNOW_ENDPOINTS) {
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+        body: payload,
+      });
+      status = res.status;
+      via = new URL(endpoint).host;
+      // ٢٠٠ أو ٢٠٢ كلاهما نجاح في هذا المعيار
+      if (status === 200 || status === 202) {
+        return NextResponse.json({ ok: true, status, via, count: urls.length });
+      }
+      if (status !== 429 && status < 500) break;
+    } catch { /* تعذّر الاتصال بهذا المحرّك: نجرّب التالي */ }
   }
-  return NextResponse.json({ ok: false, status: result.status, via: result.via, error: result.error, count: result.count });
+
+  if (!status) {
+    return NextResponse.json({ ok: false, error: "تعذّر الاتصال بـ IndexNow." }, { status: 502 });
+  }
+  const error = status === 429
+    ? "رفضت محرّكات البحث الطلب مؤقتاً (رمز 429: حدّ الطلبات لعنوان الخادم، لا خلل في موقعك). أعد المحاولة بعد ساعة — وخريطة الموقع تكفي في الأثناء."
+    : undefined;
+  return NextResponse.json({ ok: false, status, via, error, count: urls.length });
 }
 
 /** يُرجع قائمة الروابط المرشّحة للإبلاغ — تقرؤها لوحة الإدارة */

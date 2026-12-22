@@ -7,7 +7,7 @@ import Link from "next/link";
 import { ref, push, remove, update, onValue, query, orderByChild, limitToLast } from "firebase/database";
 import { isFirebaseConfigured, rtdb } from "@/lib/firebase/config";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowRight, faPlus, faTrash, faSearch, faFilePdf, faFileLines, faLink, faSpinner, faXmark, faBookOpen, faLock, faToggleOn, faToggleOff, faKey , faStar, faPen, faCheck, faComments, faGlobe } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRight, faPlus, faTrash, faSearch, faFilePdf, faFileLines, faLink, faSpinner, faXmark, faBookOpen, faLock, faToggleOn, faToggleOff, faKey , faStar, faPen, faCheck, faComments } from "@fortawesome/free-solid-svg-icons";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useProfile } from "@/features/auth/use-profile";
 import { useRouter } from "next/navigation";
@@ -20,7 +20,6 @@ import { ContentRatingBadge, ContentRatingSheet } from "@/features/community/con
 import { SupportChatSheet } from "@/features/support/support-chat";
 import { loginHrefFor, useQueryParam } from "@/features/auth/use-require-auth";
 import { ShareButton } from "@/components/ui/share-sheet";
-import { LibrarySeoEditor, notifyLibrarySeo } from "@/features/library/seo-editor";
 
 /* كانت قائمة ثالثة مكتوبة في الشيفرة. صارت من سجلّ المواد، فإضافة
    مادّة في لوحة الإدارة تظهر هنا وفي الغرف معاً بلا تعديل شيفرة. */
@@ -69,9 +68,7 @@ export default function LibraryPage() {
   useEffect(() => {
     if (!isFirebaseConfigured || !uid) return;
     setLoadError(false);
-    /* كانت 200: المكتبة تجاوزت 160 مصدراً، وبعد 200 كانت أقدم المصادر
-       تختفي من القائمة بصمت (تبقى في القاعدة ولا تُرى ولا تُحذف). */
-    const unsub = onValue(query(ref(rtdb, "library"), orderByChild("createdAt"), limitToLast(2000)), (snap) => {
+    const unsub = onValue(query(ref(rtdb, "library"), orderByChild("createdAt"), limitToLast(200)), (snap) => {
       const val = snap.val() ?? {};
       const list = Object.entries(val).map(([id, e]: [string, any]) => ({ id, ...e })) as LibEntry[];
       setEntries(list.sort((a, b) => b.createdAt - a.createdAt));
@@ -139,8 +136,6 @@ export default function LibraryPage() {
       if (paid) { entry.isPaid = true; entry.price = priceNum; }
       const created = await push(ref(rtdb, "library"), entry);
       if (paid && created.key) await setPaidFileUrl(created.key, form.fileUrl.trim());
-      // المصدر المجّاني يصير صفحة عامّة فوراً: نُعلم الخادم ليُحدّث الصفحات ويُبلغ محرّكات البحث
-      if (!paid && created.key) notifyLibrarySeo(created.key);
       setForm({ title: "", subject: "math", chapter: "", description: "", fileUrl: "", isPaid: false, price: "" }); setShowAdd(false);
     } catch { setFormErr("حدث خطأ."); } finally { setAdding(false); }
   }
@@ -290,7 +285,6 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
   /* التعديل داخل البطاقة لا في نافذة: المستخدم يرى ما يُعدّله في سياقه،
      والنافذة تقطعه عن بقيّة القائمة بلا فائدة هنا. */
   const [editing, setEditing] = useState(false);
-  const [showSeo, setShowSeo] = useState(false);
   const [draft, setDraft] = useState({ title: e.title, chapter: e.chapter, description: e.description ?? "", fileUrl: e.fileUrl });
   const [saving, setSaving] = useState(false);
   const [editErr, setEditErr] = useState("");
@@ -315,7 +309,6 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
         updatedAt: Date.now(),
       });
       if (e.isPaid) await setPaidFileUrl(e.id, u);
-      else notifyLibrarySeo(e.id);
       setEditing(false);
     } catch {
       setEditErr("تعذّر الحفظ — راجع صلاحيات قاعدة البيانات.");
@@ -447,13 +440,6 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
               <FontAwesomeIcon icon={faPen} className="h-3.5 w-3.5" />
             </button>
           )}
-          {isAdmin && !e.isPaid && (
-            <button onClick={() => setShowSeo(true)}
-              title="صفحة عامّة في Google"
-              className="grid h-8 w-full place-items-center rounded-lg text-text-muted hover:bg-primary/10 hover:text-primary">
-              <FontAwesomeIcon icon={faGlobe} className="h-3.5 w-3.5" />
-            </button>
-          )}
           {isOwnerOrAdmin && (
             <button onClick={onDelete} className="grid h-8 w-full place-items-center rounded-lg text-text-muted hover:bg-danger/10 hover:text-danger">
               <FontAwesomeIcon icon={faTrash} className="h-3.5 w-3.5" />
@@ -480,8 +466,6 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
           )}
         </div>
       </div>
-
-      {showSeo && isAdmin && <LibrarySeoEditor entryId={e.id} entryTitle={e.title} onClose={() => setShowSeo(false)} />}
 
       {/* تقييم المحتوى المدفوع — للمشتري وحده */}
       {e.isPaid && myUid && (

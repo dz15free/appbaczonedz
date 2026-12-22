@@ -194,7 +194,7 @@ const examData: Record<string, Specialty> = {
 
     const mathMATH = [ne(1,'17uLPDZz5ObEXwXL5La0_5ZLdQJWnrqd0'),ne(2,'15NfJO6AJIkPt7Jc8LHhSliNggvsaZjIF'),ne(3,'1ysLozkt6hDo-7RF3SZ_DfhumhjRI2lOC'),ne(4,'1umWCs3WJOe_YeSdti0C76mLf-lJX53x1'),ne(5,'1ytOyTTUZnsg2WPjssUFuxEFOdwupyN6F'),ne(6,'1_6lew7VqenvwFQjZVfmHwRoutwG3Rt5D'),ne(7,'1ir49WZBT7x0J8L15ns7fduIryVKT6-9J'),ne(8,'1ZhKjoSA9n0riYEfWMMbbDn4oIcKnXrJo'),ne(9,'1QOOX-qufUKtR6B39J1CaWttBgzCMqNMn'),ne(10,'15hDZI585-ZAFzc_kstFHdgrVN26Zd7eH'),ne(11,'18M6kpzcjdROz1GnuJkh6uWg51HqCIN8O'),ne(12,'1IZO_Ju0dIo3BssPxW2zSR-mtWU9k8MFh'),ne(13,'1y3Y1odAJhl-4s7nGZQ-APC_HZ3ILZ4pp'),ne(14,'1QVP2YSXEh4XIiMRJIqorkjP8dAYY9SDm'),ne(15,'17c2u_kxV48CLL0SbyxAsu3S65Bsm2Lhx'),ne(16,'1aCUeu5utGCugux_SjMxGehTOAzwm9gTq'),ne(17,'1QNGyImW6l2b0A96x_xJyOQpdS3kVzdGh'),ne(18,'1ziKFqfGnu5HZBCZX8qgnG3pVC_gosS8L'),ne(19,'1YtvPdc5iu456P9_ykpVWcRaU3tDweGWc')];
     const mathTR = [ne(1,'1U5RpE4yFCVgqDsodQTxK7GD53FWlflZD'),ne(2,'1ZEmbT-Kcax_XP6CJwVkXcfkDMxNInVn7'),ne(3,'19KUuS5xOaAwP-AmXnZzWDF0A9zUVjEdL'),ne(4,'1QhY29z0Y9iV-nNN5IazNiXOHNqEZRNgC'),ne(5,'1TyWOfeeWDdL2b1L8tQlvcVa9wbIhxUug'),ne(6,'1I7JSBlPrYN6QKCBEzHA3OCVMzwhRU0mo'),ne(7,'1pDp29dx95EbbVmzm2PEXdkqvlpjSzD6H'),ne(8,'1myvP6ZlfRCEBdjGcAnuFsRjlBZ2hjvlf'),ne(9,'1nvCurR4ZF0nlMECqiiW3-mHsX-0PhpRR'),ne(10,'1VzEcMG8YQgvLnN32_rj5NHN-84PyC6LX')];
-    const mathSC = [ne(1,'1Jr_zsbkvu3BG_KjL2zVTokpDMJIMzZ60'),ne(2,'1RD9joXRLa1L3XnCdpmJu4WJeczYS1wXi'),ne(3,'1JMVI3AQ6vOvKDIh2i_QnrApmi0MdElDq'),ne(4,'1J-bfnXGrF3gquZdVLWgQpLdow5dj7l4x'),ne(5,'1A74vFZYP5lBeVof5--ndSBKq5R0dZH6i'),ne(6,'1go-y98kuz9-wzHJa79oYjFVqw5wnIef'),ne(7,'1wD2Yl3PqfgbCnsniBtvSAW8hk1jZblV5'),ne(8,'1FbgBu-3K3s7MtzRRa_HzpQJnCRuQ6cBv'),ne(9,'1UHYaP1SjaIdQPZxDyHrw2HzpIg9V4HLG'),ne(10,'1Pids0BB7OfiKVlWPDASWKjbEk7iJhpb2'),ne(11,'1QtIp_S_k9iBP76nTXNwr1SoOMcqb4GRE'),ne(12,'1IbuPxcSnRtoRLi7nYnpa5iixJ0Ak8qVx'),ne(13,'1qSx7WacE0tt303bfDHOmSoFrNu2Y73Wh'),ne(14,'1sYwtIE8FY8HOXLExnM2xsO3DyfkhEPKh'),ne(15,'1SEM2gJTHqjUvjwci6Ukw0jo6I50WFHVw'),ne(16,'17FaLmNX-ALF0TCRjQT2Hr2NKglhTisO1'),ne(17,'1czWAtw3Pz0YZHyR3nF_5BrMCDhxZfp3A'),ne(18,'12zE-c3oMRKV3kewuWwO4AxhrTYEqSOqA'),ne(19,'1PWbGfoYj1XZ2OfwkUe8od1NzHy93USH4'),ne(20,'1Oqs-4ULStb5WNfEz-HJxPimPR5H1FeRU')];
+    const mathSC = [ne(1,'1Jr_zsbkvu3BG_KjL2zVTokpDMJIMzZ60'),ne(2,'1RD9joXRLa1L3XnCdpmJu4WJeczYS1wXi'),ne(3,'1JMVI3AQ6vOvKDIh2i_QnrApmi0MdElDq'),ne(4,'1J-bfnXGrF3gquZdVLWgQpLdow5dj7l4x'),ne(5,'1A74vFZYP5lBeVof5--ndSBKq5R0dZH6i'),ne(7,'1wD2Yl3PqfgbCnsniBtvSAW8hk1jZblV5'),ne(8,'1FbgBu-3K3s7MtzRRa_HzpQJnCRuQ6cBv'),ne(9,'1UHYaP1SjaIdQPZxDyHrw2HzpIg9V4HLG'),ne(10,'1Pids0BB7OfiKVlWPDASWKjbEk7iJhpb2'),ne(11,'1QtIp_S_k9iBP76nTXNwr1SoOMcqb4GRE'),ne(12,'1IbuPxcSnRtoRLi7nYnpa5iixJ0Ak8qVx'),ne(13,'1qSx7WacE0tt303bfDHOmSoFrNu2Y73Wh'),ne(14,'1sYwtIE8FY8HOXLExnM2xsO3DyfkhEPKh'),ne(15,'1SEM2gJTHqjUvjwci6Ukw0jo6I50WFHVw'),ne(16,'17FaLmNX-ALF0TCRjQT2Hr2NKglhTisO1'),ne(17,'1czWAtw3Pz0YZHyR3nF_5BrMCDhxZfp3A'),ne(18,'12zE-c3oMRKV3kewuWwO4AxhrTYEqSOqA'),ne(19,'1PWbGfoYj1XZ2OfwkUe8od1NzHy93USH4'),ne(20,'1Oqs-4ULStb5WNfEz-HJxPimPR5H1FeRU')];
     const physSC = [ne(1,'1ZH6jVpejgKB2Wkv3YYQ9IErMEvQJA9eV'),ne(2,'11pQxpzMVSnsg1Hkzqx6fz4ZOlfqkUHxM'),ne(3,'18VdAsjJ1txcGkc6USbcuSxp2pMAOra_M'),ne(4,'1BGwNm9BTaZzxPP65q8h9FsCuUBx3Eidk'),ne(5,'120oDDBKkQVbWJ3SxanxrShnWif25aQLP'),ne(6,'1Zu2yautSmL3mad9x-pbvD5ex1WS_N7wd'),ne(7,'1lyau-0w8yg-IuOy96xPlqJdWsKfb6Hbr'),ne(8,'10xlW1hM2Ncw8WQ4xgPndlEG8dEUllkYs'),ne(9,'16lAKnIPqdj9FzRSS-ijocyIIpLyip9Zk'),ne(10,'1J_12SBL8p1fM6NEmiDVOq_-rU1QxTxs7'),ne(11,'1g1-nH9dwl5booLBCLu9FI5XySm_GzMec'),ne(12,'1KJ8yH79j6n8r2YuG5aWsWI93fVX0z9xq')];
     const physRT = [ne(1,'1h59Uq0EkRv9tK9V3NklNk3YAvxIIdPfy'),ne(2,'1-EqCafk1p7Ikp4GGtZqX5tE7oZ9Yb16S'),ne(3,'1NAqt2FUd2CkdRs0Tb_AMqyZ-Ivet4pcj'),ne(4,'1ti956-Jwgtmyy5Dmwglfnwme15CRQYr_'),ne(5,'1EYoL72kxJLXuz0jt3g3JZtpKW4HJ4lsr'),ne(6,'1dVyJkuE_aiREJ54y1KsIJ3Zhj3sg8Iq_'),ne(7,'1sPYwfa2WcEudAMJ-JdN0KxOIRZmIRhjf'),ne(8,'1u5dSiXJZYaHZ_4UdeqHH8ArciHhqUb6l'),ne(9,'1nYoCtlCitGg0o1ksyLI6qNyGE1Az191Z'),ne(10,'1nI7hdOgq01v56Y_j4lzSSC5UGnhj8WeS'),ne(11,'1xLr5co6T-BheT01nlYft4hgFllHuwqFI'),ne(12,'14j6DPh8rNAczQ28JTyZgHGpVVnxg_VL2')];
     const sciSC = [ne(1,'1edeUQY116GYomHBfXQLHi-TxpKh3MneS'),ne(2,'1eeWfs0CNRhGVI7Bz6lQj3yEzI1EJfE8l'),ne(3,'10N4K8Pjbtu9x3v69KAL4wC358eFRhDlN'),ne(4,'16x-ot20mkPSjJRtBTCigG9Zz9m3nojUI'),ne(5,'1WGPmUN33hRRJzKC5nSoBw9s_JsfzfcaV'),ne(6,'17Q6FqZlF-yrCVY3GXK6-Kbb7bu_r_57E'),ne(7,'1ig-dG2evkj-dDyUgOUWxAb2uDlsjXqTe'),ne(8,'1kgh-yGJ45_BgxiWBKXCz0DKyMN2FL6q9'),ne(9,'1NnQzMnNQRP4QwgVsU4M8BvXCDTvORN3C'),ne(10,'1rZUIJHArGjhGHRd2997JyzM644ocFaJj'),ne(11,'1P4IE6SA7eRNvwU-_HDlH-E136fyWcI0y'),ne(12,'1QyRLlGijFvUeszFYGUV90vkK0gwZ0KRW'),ne(13,'1aa3SHvYLQNKsNbi1bwE39Nj7sqrm3yA0'),ne(14,'1puYGeVWTmKLsltIWlogRy6kTrH-xZwuQ'),ne(15,'1TLXxjbLG5fGg9Dytef03Xh80hbK1CqmM'),ne(16,'1u5rxBbbcMCf3zXrHlhRXfU_ls4JA5jZo'),ne(17,'1mJGD0ink8_3OxLB0lSD7jgvoXW3v-N7D'),ne(18,'10PBqGnnNYH6zXVcKaoSygIagSootPQLf'),ne(19,'13yrQYaD7jasXDQHtUGg8S5oeYgQvJySJ'),ne(20,'1Vu28hJCjia1egUlxORkNIKA8xpDkGp3n'),ne(21,'1p1aKw8jNM6ehFr8KKmdi_alRNJF_IWuE'),ne(22,'1GUsG9zm1MTrz7oBWkZHQgz5zdrYPURXW'),ne(23,'1l2mCYn4OG1-gqW_GJvSoX7T5yfgeWS_J'),ne(24,'1RIYAAS7kfhP2TkRJDJeJF6OxBGZ4ZUjQ'),ne(25,'1toWs3rpsh4yEppTJkmJgi8PeYIMml_-W'),ne(26,'1jo1Wv6ssVK-x30R86VIS0mFoy6uZc1NH')];
@@ -202,10 +202,10 @@ const examData: Record<string, Specialty> = {
     const arabicSci = [ne(1,'1mM2ysRQQNAsHkjC053cCrdj7L8P6T5Aj'),ne(2,'14Dr-RSuYl_ufsbANiy9wCu7XUtCSdqvo'),ne(3,'1PioSric6PnWeWxoZ533Jfs8k1S78s_J2'),ne(4,'1dpltTCDezpQuJNjoqpqJAqn5SKoJpfga')];
     const english = [ne(1,'1B9lSLnTn1sEhoAaXPuIHdMYNGCLZRnna'),ne(2,'1YnaTgYh5qwrctNsBybMH3u4COIKeFTUg'),ne(3,'1I910vX_Ex_XkFsgwZbN0dq_MPm5wiY8d'),ne(4,'1vWObfGInJtqgyK5ARMaezjEukyScCzC4'),ne(5,'1K9tomL8wV8Mbznv97vNehZntCXzP8_3B'),ne(6,'1Z0gBCfrxA8hvtSuyWVfCi59IDD9sWeAy'),ne(7,'1CSqnqdz3zZK_pXYsICLKxnPRenCHdECr'),ne(8,'1FB9bzSx1viaPQV8RvXBPJiVyzEzbchj4'),ne(9,'1bwyPJI33KMJIKKjQmY32jirtJBxoQuhx')];
     const frenchSci = [ne(1,'1yLf9qvkVDyBMM5nlBXsN2P6TaDMbIkBQ'),ne(2,'1eiN1bVK5sbWFMnGzKXXKzXzwfqSpYXhR'),ne(3,'19GYOjoBQ7qcHMVQCR-gxtWC1DOWoF4WU')];
-    const histGeo = [ne(1,'1uUDN16SbCqSlSDNYBN6T4GEM1VxdpkZx'),ne(2,'1o1gl767QVYPk6sAiKb1ppAyrycLH0Gw8'),ne(3,'1wdhzBUb3UOoWdbBPkafkqYgTDtK4ToHR'),ne(4,'1iw-Owa3j3TiLYQHeV5o77pSeB0HyB-Hy'),ne(5,'1pv0kWQdkKJ9JWbtZR3Ws3xCYsxu_Y_2a'),ne(6,'1_piGelsEnlyLFzgtEq9MA-Yz0d2DIkk1'),ne(7,'1FrO_OQIRIclfhn7tuHg9FkLtUkm8j7AO'),ne(8,'1WfqGbp0k-zO26Re9Mnzo4fvmHZnJW2ny'),ne(9,'1hhmNtU_F7BNmHARezscv6t3b_lZdyo0R'),ne(10,'1zw6xcGGs3J3yoUw9n-l-YhHzHkIRcEPZ'),ne(11,'1ZQNahmcR5IcCtv0JBY6mpFQUsBVGsgj_'),ne(12,'1QHe-NHOSbnQOWKxuxeluPIY6ieb0Vygt'),ne(13,'181fO1frE7db9i9Oje0jQN_Fbx5UGOE8P'),ne(14,'1PLtvWOM-6MhqzjFSvDSBgkmc1uSX31jv'),ne(15,'1vYDyHmnqyQhRnfuGa8r6zf-L5379OqhT')];
+    const histGeo = [ne(1,'1uUDN16SbCqSlSDNYBN6T4GEM1VxdpkZx'),ne(2,'1o1gl767QVYPk6sAiKb1ppAyrycLH0Gw8'),ne(3,'1wdhzBUb3UOoWdbBPkafkqYgTDtK4ToHR'),ne(4,'1iw-Owa3j3TiLYQHeV5o77pSeB0HyB-Hy'),ne(5,'1pv0kWQdkKJ9JWbtZR3Ws3xCYsxu_Y_2a'),ne(6,'1_piGelsEnlyLFzgtEq9MA-Yz0d2DIkk1'),ne(7,'1FrO_OQIRIclfhn7tuHg9FkLtUkm8j7AO'),ne(10,'1zw6xcGGs3J3yoUw9n-l-YhHzHkIRcEPZ'),ne(11,'1ZQNahmcR5IcCtv0JBY6mpFQUsBVGsgj_'),ne(12,'1QHe-NHOSbnQOWKxuxeluPIY6ieb0Vygt'),ne(13,'181fO1frE7db9i9Oje0jQN_Fbx5UGOE8P'),ne(14,'1PLtvWOM-6MhqzjFSvDSBgkmc1uSX31jv'),ne(15,'1vYDyHmnqyQhRnfuGa8r6zf-L5379OqhT')];
     const islamic = [ne(1,'1bLx5mjQ0EMuXkRFU3Yw6Wk_829thb9C2'),ne(2,'122NA-hsaTkjwt-ffpsDjoXVtrSBSvZmD'),ne(3,'1q5wONkT-MeMcuKBJSAkYcljHUaa3cWpf'),ne(4,'1r6Mgpd8rItfwgH7ch9qbuMUZC65fZWG-'),ne(5,'1b-TggM5wzncQGv0ZOawiXKWMOUd7daKD'),ne(6,'1gVcj-WaN_NpAWZTQQNzncTqUIgebhUmC')];
     const techElec  = [ne(1,'1jGjTZ-Tx-ca-7HxAa_QcG93IW4hTTP5p'),ne(2,'1v8CmiPV-xB5LWfEx7Vxr-apu5NdBWXAs'),ne(3,'10weOvZwk4IJlFnVba28SjjqoDIsvRaqv'),ne(4,'1fjzvj4IVz4ej2vdHrXYuodb2ZrxSlV7C'),ne(5,'1GK8-pp4bESuHiIYR_EBJLrkVqYmXu5GX'),ne(6,'1jofXTChrp_GSpbU7Vs2OXdOovAaNS-Ci'),ne(7,'1v193KJaGCl-gg0JQPocApE0jP2DImSyP'),ne(8,'1MTJch6mBIsUhEkSvwrxSU0m_3aVX18pM'),ne(9,'1mEOLZ00ay8C_wyAXmvmYcZ7CoeCksroV'),ne(10,'1sdew7eb5ADKRCBh7avjBLN7ZdVVL00xG')];
-    const techCivil = [ne(1,'1uW0Ww7PEuvyxl4dLpyB7qLJi4NgaWzJ6'),ne(2,'1njQ3Pq8yQkN03kO_IwuGGDLciLehKGUz'),ne(3,'18yeTOcfzg1gwkcJdbLlvOhQsisjeNzo9'),ne(4,'1LjClcowURF_HcFXjGuyB6yY9013OuL5m'),ne(5,'1zmeYnAMkgY2-pg5Uq7vcPUh9OQXqKdvW'),ne(6,'1yQusDrYyJm-jHqE433eoZMaxKpquCpzx'),ne(7,'1_DyDxRC_by3Y9aJuPefoTuJxvjG-_ZIe'),ne(8,'1yFi0UqaYWqurH2_qgb11ibyiMX1EHoGS'),ne(9,'1V-QLU7nliR4J3Yx0Wnj8xzm90xVHL3dO'),ne(10,'1E-Qc_BTjflFcqgjDx8xxRMOh_mq2Tm8Z'),ne(11,'1pJvaVh3ixD7rAe2fpVztH4PGbt36uBFG'),ne(12,'1RvGVxfnUwWW47SaLBQJBzKJFR1N-x6kr'),ne(13,'1g6RREzwcaeVrpFcJjw3d4soVSiFBv34y'),ne(14,'1YD-Oqo01_wxGIiTuWgHXb5E15Fr8IPcL'),ne(15,'1Jm8mYCTwhgvgX7yCbkX4XlAjIR6srSSg'),ne(16,'1FpZdvpcE4rzB9FVyqnMay87kWO2atvhM'),ne(17,'1iR8UTn45V2LXfFdX-R6a79IOTbzqHqrL'),ne(18,'18ZDeHyTXM-bw4O5kPAzY3xj-MHYvrdfX'),ne(19,'1e_d3qwuBbV-c5JI45clx0BuN95jAgLRt'),ne(20,'18jQM_CuwsotBcFE_kPpRyoam-O7iMZ2n'),ne(21,'1F0ToI2ND76SXT8fdqPhv9MgzZZjPVC5N'),ne(22,'1gvRKBQ4iY2gY1MsaXmyBv0-Za6MxE74s'),ne(23,'1xgjzhE3WuG-HkbfIgVfQK5EYNaz-x-Up'),ne(24,'1w0rnnOftGcSlFJHhCDYH8UDRrZmaPPfg')];
+    const techCivil = [ne(1,'1uW0Ww7PEuvyxl4dLpyB7qLJi4NgaWzJ6'),ne(2,'1njQ3Pq8yQkN03kO_IwuGGDLciLehKGUz'),ne(3,'18yeTOcfzg1gwkcJdbLlvOhQsisjeNzo9'),ne(4,'1LjClcowURF_HcFXjGuyB6yY9013OuL5m'),ne(5,'1zmeYnAMkgY2-pg5Uq7vcPUh9OQXqKdvW'),ne(6,'1yQusDrYyJm-jHqE433eoZMaxKpquCpzx'),ne(7,'1_DyDxRC_by3Y9aJuPefoTuJxvjG-_ZIe'),ne(8,'1yFi0UqaYWqurH2_qgb11ibyiMX1EHoGS'),ne(9,'1V-QLU7nliR4J3Yx0Wnj8xzm90xVHL3dO'),ne(10,'1E-Qc_BTjflFcqgjDx8xxRMOh_mq2Tm8Z'),ne(11,'1pJvaVh3ixD7rAe2fpVztH4PGbt36uBFG'),ne(12,'1RvGVxfnUwWW47SaLBQJBzKJFR1N-x6kr'),ne(13,'1g6RREzwcaeVrpFcJjw3d4soVSiFBv34y'),ne(15,'1Jm8mYCTwhgvgX7yCbkX4XlAjIR6srSSg'),ne(16,'1FpZdvpcE4rzB9FVyqnMay87kWO2atvhM'),ne(17,'1iR8UTn45V2LXfFdX-R6a79IOTbzqHqrL'),ne(18,'18ZDeHyTXM-bw4O5kPAzY3xj-MHYvrdfX'),ne(19,'1e_d3qwuBbV-c5JI45clx0BuN95jAgLRt'),ne(20,'18jQM_CuwsotBcFE_kPpRyoam-O7iMZ2n'),ne(21,'1F0ToI2ND76SXT8fdqPhv9MgzZZjPVC5N'),ne(22,'1gvRKBQ4iY2gY1MsaXmyBv0-Za6MxE74s'),ne(23,'1xgjzhE3WuG-HkbfIgVfQK5EYNaz-x-Up'),ne(24,'1w0rnnOftGcSlFJHhCDYH8UDRrZmaPPfg')];
     const techMech  = [ne(1,'1pXq0_q1D0v0g9m7f5jxU8uKZ6pLdwpSE'),ne(2,'1qLVQVDArYpqkQIWYr2JpMVNRxmjF0i5T'),ne(3,'1Sw7a6LL7zDm_LpVl0pqPckb014soENiw'),ne(4,'1RcHp0TE7P-Oborqnll1BYPafyaPjk_4g'),ne(5,'16bfkoPCHR6HPy7AWBpb_lamHWzDb6BWZ'),ne(6,'1VV8HC5oLtPZwhrmcieJz4Ur2xGNhrS2f'),ne(7,'11UNWeFi2VjF3JWlt2fp55bJZZL9d2rvU'),ne(8,'1_-K4N4IXas58QFKHtJUb7aVjeldfgIrF')];
     const techProc  = [ne(1,'1OZD1MRbc3gM60X6Fb-q6TUz2oi9iZOX0'),ne(2,'1XuTsoR3PV142CA0bUpIBOiuoIbd-iuXT'),ne(3,'1z6XWkj3myXiT3etOj5aqE9Nc5ZQ-TlHZ'),ne(4,'1JreY1Khn-4r05ePckrQv8KJMlp84o9Bi'),ne(5,'1SO_uLrrNzvhXIv3ZVfE3KgIdlai1fnhK')];
 
@@ -222,12 +222,9 @@ const examData: Record<string, Specialty> = {
         const ar = gs(sp,'اللغة العربية');    if (ar) ar.extraExams = arabicSci;
         const fr = gs(sp,'اللغة الفرنسية');  if (fr) fr.extraExams = frenchSci;
         const en = gs(sp,'اللغة الإنجليزية'); if (en) en.extraExams = english;
-        const hg = gs(sp,'تاريخ وجغرافيا');   if (hg) hg.extraExams = histGeo;
+        // التسيير له موضوع تاريخ وجغرافيا خاصّ به (histMGMT_T)
+        const hg = sp === 'management' ? null : gs(sp,'تاريخ وجغرافيا');   if (hg) hg.extraExams = histGeo;
     });
-    ['literature','lang_german','lang_spanish','lang_italian'].forEach((sp: string) => {
-        const fr = gs(sp,'اللغة الفرنسية'); if (fr) fr.extraExams = frenchSci;
-    });
-
     setExtra(gs('science','العلوم الفيزيائية'), physSC);
     setExtra(gs('math','العلوم الفيزيائية'), physRT);
     ['tech_elec','tech_civil','tech_mech','tech_process'].forEach((sp: string) => {
@@ -253,6 +250,10 @@ const examData: Record<string, Specialty> = {
 (function attachTamayozExams() {
     const pu = (id: string) => `https://drive.google.com/file/d/${id}/preview`;
     const nt = (n: number, id: string): SimExam => ({ label: `تدريب تميّز ${String(n).padStart(2,'0')}`, source: 'tamayoz', examUrl: pu(id),  solutionUrl: pu(id),  duration: null });
+    /* الآداب واللغات الأجنبية تختلفان في الموضوع والمدّة في العربية
+       والإنجليزية والتاريخ. كانت أوراق إحداهما (وأوراق «الشعب العلمية»)
+       تظهر للأخرى؛ الأرقام هنا حسب الشعبة المكتوبة في رأس كلّ ورقة. */
+    const pick = (arr: SimExam[], nums: number[]): SimExam[] => nums.map((n) => arr[n - 1]);
     const nts = (n: number, eid: string, sid: string): SimExam => ({ label: `تدريب تميّز ${String(n).padStart(2,'0')}`, source: 'tamayoz', examUrl: pu(eid), solutionUrl: pu(sid), duration: null });
     function gs(spec: string, name: string): SimSubject | null {
     const sp = examData[spec];
@@ -286,22 +287,26 @@ const examData: Record<string, Specialty> = {
     ['math','science','tech_elec','tech_civil','tech_mech','tech_process','management'].forEach((sp: string) => add(gs(sp,'اللغة العربية'), arabicSCI_T));
 
     const arabicLIT_T = [nt(1,'1nAHVmzQBSvp3iRjxB9kYSreNzv9gmFTQ'),nt(2,'1-Y0liJORwidXeQue6Sw4989i5cd6en8S'),nt(3,'1PSirtHjxyzziXZbyRDrlU0STrLzHJBA2'),nt(4,'1u6TH9B6Uc9bZ9TGJ3dU4fl9HPpc4fwtO'),nt(5,'1MojwPfb1vFLIa5kODVM5yvy5QRYt8HlD'),nt(6,'1V5I8Uc2mBSRWccVYNCCw_XiGS69i9JyT'),nt(7,'1Kmpo8Cg8TWE_ZkTLbYmvu1lsfoSB83WL'),nt(8,'1zM4aa5LngREWjLnhuJdq0gvA0qrepDSa'),nt(9,'1crRjKLvHdmPnqXy6dPc9KMrd7kovCFHz'),nt(10,'16X3TK3zXTa5_umjf9uk058lrkG3_V-HP'),nt(11,'10uaJJSGCV4idNOWDlhYBytbtIogyNCRZ'),nt(12,'175uNZElnnsLtAT2Ygj5Vu3Owk6ijvXbE'),nt(13,'1SzAK1A9HOD-FwiYscIUdPUt2JqySAjNZ'),nt(14,'1MmTVRoBJutRnyaHaKEt9VovjRWWTyl1q'),nt(15,'11DEtu_AwZtD4_5E0Hv6D4e4mlHHBktIw'),nt(16,'17D9FCfbV5xgktUR8EfDZ4Kbpf7-K52Qh'),nt(17,'1JMggtFQ0CjvYgK1e62eK-L5bNxAmauUP')];
-    ['literature','lang_german','lang_spanish','lang_italian'].forEach((sp: string) => add(gs(sp,'اللغة العربية'), arabicLIT_T));
+    add(gs('literature','اللغة العربية'), pick(arabicLIT_T, [1, 2, 3, 4, 9, 10, 11, 14, 15]));
+    ['lang_german','lang_spanish','lang_italian'].forEach((sp: string) => add(gs(sp,'اللغة العربية'), pick(arabicLIT_T, [2, 4, 5, 6, 7, 8, 9, 12, 13, 16, 17])));
 
     const french_T = [nt(1,'1pw1dFZN9j3oIqhn8d9OCtvC2ndFz27wG'),nt(2,'1V2xErXPhypJXWge0PothInQ9RwwPeyyJ'),nt(3,'1jnnddeN_Ypa92a4w_xz0_U4UgOQXPR2L'),nt(4,'1HzPcyLaVHh24Zim9XYYlm13JIDOuSzf9'),nt(5,'1hEuO_ICZz6XpZL9u7gHzhyXj_1iwOEId'),nt(6,'17CgD7g_RvcqCCqAU-crbdhpe_-DKwOZx'),nt(7,'1wa0q_WEJCNyMRgv8mK8UPU3f8LiJGQai'),nt(8,'1B3BpcIAUSp4WJczL6QROXcVz1BuHCTYl'),nt(9,'1o2ZHbqb495qnQRyOs9ObkFCKmI9dLd4f'),nt(10,'1cKLmep4pOOElhcjSPOf7kGoiUDD3-loC'),nt(11,'1UiUPo2FN485BHuPpaCIaaKWz1GFQiyc4'),nt(12,'1AA0Utc1h0gR-eioQ5YcchQuu2n4-Zarq'),nt(13,'1PYQTBuv2ZtmLLqv5c47eBv-CpgdSHK2Y'),nt(14,'1p5UuQDaicBYXDvTzepF4GFAfTnou3iDj')];
-    ['math','science','tech_elec','tech_civil','tech_mech','tech_process','management','literature','lang_german','lang_spanish','lang_italian'].forEach((sp: string) => add(gs(sp,'اللغة الفرنسية'), french_T));
+    ['math','science','tech_elec','tech_civil','tech_mech','tech_process','management'].forEach((sp: string) => add(gs(sp,'اللغة الفرنسية'), french_T));
 
     const englishSCI_T = [nt(1,'1aKmeqtqo7FpjHEt5peWVETKsL2M0GhOS'),nt(2,'1JRUFRrLlr0uyZV_AcoF1BqkLvHwYkogi'),nt(3,'1STX0J94qa4pldlM5shgcZT6A2v3fuKg2'),nt(4,'13fRbSFepFF8JjGahqQS3GCtXYQHXBNR4'),nt(5,'1oQSZsvj_zYUjtFJpaZSrkmUmJ6nQ_4hZ'),nt(6,'1WeM6ijkTy8qkgzTv4psIAsARTG7DIB5w'),nt(7,'1weU3nYvRfjay7K68U70chgS6-ivlS006'),nt(8,'1fcIWnX2lNv2sVYsZ0OuReXcaYsNO8cMO'),nt(9,'1LZs1rVq6heb7fzIgU2GcFkonlK98NAmi'),nt(10,'1MVHBz_1SxIbPgDSHnQFYh1mFz0QQMUEC'),nt(11,'1hJ_QYNlii80O-gDDzdufh48hsGNm8eyp'),nt(12,'1QLQ6XUAZOnv2V-Agmhf6TS1r7YYmU_X6'),nt(13,'1E6Iab48I3eOceNmUXpFIlvyshtWJtBGH'),nt(14,'1jdsUzcJV-ET2iXqgscwj8D1jxNZIff0V'),nt(15,'1O11qjtx4No1Xk4piJWp7a6KjSUHtQ4Xa'),nt(16,'1j7VCI0Ze9vi2blHrspxcrJVZEI3gGjnj'),nt(17,'1tqhPYaoaKF6VockWYCeq3K5fpTimTQ00'),nt(18,'1-nKSAulFNyMBLgKfvH9WMaEtKTO9cfMq'),nt(19,'1dEa5dAR8ClY5paeBVTHAdtC1NQOj-i1n'),nt(20,'1BHzV9S0mWAZQtWEJDwlIbxN6AVUasRTg'),nt(21,'1r_GHqXWGtxFRvzaxazqZHqquvi146W0t')];
     ['math','science','tech_elec','tech_civil','tech_mech','tech_process','management'].forEach((sp: string) => add(gs(sp,'اللغة الإنجليزية'), englishSCI_T));
 
     const englishLIT_T = [nt(1,'1eaJa6Tw44Vat_bx8IYhTk0t3vU0Fu8u8'),nt(2,'1i4yv54qCt7DBDksS46bF4bg8VD4v42Iy'),nt(3,'19giGAYXowGTZcRuZ8e4h0TWSLJRXYLC9'),nt(4,'1S572huiBfF2o9_KbI5FX0C-a7sAHw9mJ'),nt(5,'1PHU-7I3xLt7-_CQYfoJQw-Ntfe0XvIHP'),nt(6,'1vT5Yd-v1uEGicY_r87Up1vRGkFqipFVT'),nt(7,'1syHjts3Mg-WGwn_2vgZwH-5XkBWTLJYd'),nt(8,'1moMCO-wijbLSbJzjj-4HBbCS45T_ZALI'),nt(9,'1i4yv54qCt7DBDksS46bF4bg8VD4v42Iy'),nt(10,'1_ztUBDCkAF288Z4WYSn0jtBBs6USKxSZ'),nt(11,'1S572huiBfF2o9_KbI5FX0C-a7sAHw9mJ'),nt(12,'1Kof7-eVaKZ1xTyCQVlRgJZ7hOtu-LZih'),nt(13,'1RR6FGOtQNBBCxfpI4-TWbhjlMZj1bD3A'),nt(14,'1bAjoW4EA-wm3Gm_s2l8Ol28-NnAfENs-'),nt(15,'1JCC7gcyeriFIxqTU-saLwcQ_Xc4AEAuN'),nt(16,'1fVarXI1-JJellafmaAkogkxV765HYAxz'),nt(17,'1huSKD_tKi-tyCe4lf57kS521sd7FtTl3'),nt(18,'1YwHF3bEv1Qt574hV8QpymzggeRw9S3G4'),nt(19,'1CFmbvhrNJ2OWNpyDqOoYVRol8ZWThtTw'),nt(20,'1WXzGVcIVr2C4T2uPrromgrXZToyC7o9j')];
-    ['literature','lang_german','lang_spanish','lang_italian'].forEach((sp: string) => add(gs(sp,'اللغة الإنجليزية'), englishLIT_T));
+    ['math','science','tech_elec','tech_civil','tech_mech','tech_process','management'].forEach((sp: string) => add(gs(sp,'اللغة الإنجليزية'), pick(englishLIT_T, [3])));
+    add(gs('literature','اللغة الإنجليزية'), pick(englishLIT_T, [1, 4, 6, 8, 12, 13, 15, 16, 17]));
+    ['lang_german','lang_spanish','lang_italian'].forEach((sp: string) => add(gs(sp,'اللغة الإنجليزية'), pick(englishLIT_T, [2, 5, 7, 10, 14, 15, 18, 19, 20])));
 
     const histMAIN_T = [nt(1,'1shR4wx96tbYm_pTjrQqvmG_msf0E3RsM'),nt(2,'1DAH1c5uCDtNcp_w_xB36C2LlB3HYBSwx'),nt(3,'1Z71tt9Ba1HhBQWfpCO87_PFoy37tEXI4'),nt(4,'1F6yK-8LBAZuoLnnxRgTRrR6dhiBizokS'),nt(5,'1IX3XPc_x6WhK2FtOP3AUBc2w2m-OCvko'),nt(6,'11apIPoCodL1oS87EizwsRuuN1813Gtui'),nt(7,'1rQ_o1QWtmFGvrj-v6bG7bgDQGDbVNnd6'),nt(8,'1ZsjwbEePmNRGPxPIpMI2UFl7RJxlOddK'),nt(9,'1fAs-n0eSFqiJInxuQh_HSiNX1YiS1UNW'),nt(10,'1ZnDDZIhfLvDRLxSxgBPUNf56AdmKIuGx'),nt(11,'1W-G0G1ME2tLQIA_b-7IRZEce9B23tjtJ'),nt(12,'1rZGEyFzq48NKjq7kJcdACxMMkVCOfwha'),nt(13,'18Ouw9DOLo5nPvsHa-GohvKVDDhY6c38n'),nt(14,'1ZL12VhMgt5rE8PQeisq2-3k-dn_X5H5w'),nt(15,'1mxLXXF2osxvGcd9TiMRc7aVgrXxlzCCP'),nt(16,'17HXsm3B6ENbTuIqgy4JU5eXpG8v0hMGz'),nt(17,'1_HjRLBpAS76r7ThSVqHufFdqW8KSO5wK'),nt(18,'1y4iCpFSjfQRqVJu6i3eiI8tNbU72w9j9'),nt(19,'10ciJ7I3Lj5Rh-XEan0Bqyv3wyqzd439L'),nt(20,'1HVIBI1ykwqgGfXVKxSq_WJ75-7_IzYBF')];
-    ['math','science','tech_elec','tech_civil','tech_mech','tech_process','lang_german','lang_spanish','lang_italian'].forEach((sp: string) => add(gs(sp,'تاريخ وجغرافيا'), histMAIN_T));
+    ['math','science','tech_elec','tech_civil','tech_mech','tech_process'].forEach((sp: string) => add(gs(sp,'تاريخ وجغرافيا'), histMAIN_T));
 
     const histLIT_T = [nt(1,'1a-ZicAUgeeq1e0IUlMRvCcdiWtDUtcs1'),nt(2,'13zgtz3okpp960pIUr_4vFLjJ2vgnPsmX'),nt(3,'1cOiW0h0xgA3BxsBHgsIukFvGkP46rj8W'),nt(4,'1-318Gdbtp83HFvRIgwVotf6b6zauRB_z'),nt(5,'1DCjW0tXnEEe4ye_lpMBL6aegkfUhq-W6'),nt(6,'1uCc_DgS7l6xjufbHFGtTLunsMDOVdJGV'),nt(7,'1MIPLWjVFvMqkKU40V_ybXZfzUm-wYLI_'),nt(8,'1JLReu61mj9kYdxAh4eCPR0gPQVKY0uu_'),nt(9,'1tuHB0TjAuxVhpXqLeE_hkSxhegyG9GB1'),nt(10,'1FaxovmTrfAspp8r83M90P-mtZa5BCQea'),nt(11,'1tqqN_AcdTEaFQIAKj40J2V771JigvHj3')];
-    add(gs('literature','تاريخ وجغرافيا'), histLIT_T);
+    add(gs('literature','تاريخ وجغرافيا'), pick(histLIT_T, [1,2,3,4,5,7,8,9,10,11]));
+    ['lang_german','lang_spanish','lang_italian'].forEach((sp: string) => add(gs(sp,'تاريخ وجغرافيا'), pick(histLIT_T, [6])));
 
     const histMGMT_T = [nt(1,'1KkYG46rB6fnrWhOnmqOlk7SufTxTPD6u'),nt(2,'1Ad82OGWYSbg2HXlTh0Xt8uZbF1lW0vbP'),nt(3,'1POUNF6AzRx8IKhQUwwGYvSQj_D_S007U'),nt(4,'1NLhSchm9ul9xV5BiGvIbjc8zM9sDBpR_'),nt(5,'1_tWJ3ASqfGePTzX-S5NG5Wmv4uWMe1do'),nt(6,'12ihxHEa9FFdyLswNgjzBF0XESHdiil4w'),nt(7,'1BIMqQrnFLl3qXvkm27qJ-qRZwsRyo41L'),nt(8,'18NHilI76wruIdmDBNXV4CDkROgPVk_NM'),nt(9,'1ipRl_VPTK3PZhKA5uCFkzHqvX53G26QJ'),nt(10,'1UZgZPISuAzLUXFMMdJiiIIs_92XvKlWw')];
     add(gs('management','تاريخ وجغرافيا'), histMGMT_T);
@@ -335,6 +340,18 @@ const examData: Record<string, Specialty> = {
     ['math','science','tech_elec','tech_civil','tech_mech','tech_process'].forEach((sp: string) => add(gs(sp,'العلوم الفيزيائية'), physFERGANI));
 })();
 
+/* الترقيم متّصل داخل كلّ مادّة وشعبة بعد التوزيع (نسخ: القوائم مشتركة) */
+for (const spec of Object.values(examData)) {
+  for (const sub of spec.subjects) {
+    const count: Record<string, number> = {};
+    sub.extraExams = sub.extraExams?.map((e) => {
+      const from = e.source ?? "";
+      const n = (count[from] = (count[from] ?? 0) + 1);
+      return { ...e, label: e.label.replace(/\d+$/, String(n).padStart(2, "0")) };
+    });
+  }
+}
+
 /* ── واجهة الاستعمال ── */
 
 export const SPECIALTY_KEYS = Object.keys(examData);
@@ -356,7 +373,7 @@ export function examPool(sub: SimSubject | null | undefined): SimExam[] {
   const pool: SimExam[] = [];
   if (sub.examUrl) {
     pool.push({
-      label: "موضوع أساسي (2026)",
+      label: "موضوع أساسي (بكالوريا تجريبية)",
       source: "main",
       examUrl: sub.examUrl,
       solutionUrl: sub.solutionUrl ?? null,
