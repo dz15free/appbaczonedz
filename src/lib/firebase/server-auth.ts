@@ -6,6 +6,19 @@ export async function verifyFirebaseIdToken(idToken: string): Promise<string | n
   const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
   if (!apiKey || !idToken) return null;
 
+  /* 🐛 تعثّر لحظيّ عند Google (شبكة، 5xx، 429) كان يُقرأ «رمز غير صالح»،
+     فيرى صاحب جلسة سليمة «انتهت جلسة الدخول». نعيد مرّة واحدة؛ أمّا الرمز
+     المرفوض فعلاً (4xx) فيُرفض فوراً كما كان. */
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const uid = await lookupUid(apiKey, idToken);
+    if (uid !== undefined) return uid;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  return null;
+}
+
+/** المعرّف، أو null لرمز مرفوض، أو undefined لتعثّر يستحقّ إعادة المحاولة */
+async function lookupUid(apiKey: string, idToken: string): Promise<string | null | undefined> {
   try {
     const response = await fetch(
       `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
@@ -16,11 +29,12 @@ export async function verifyFirebaseIdToken(idToken: string): Promise<string | n
         cache: "no-store",
       },
     );
+    if (response.status === 429 || response.status >= 500) return undefined;
     if (!response.ok) return null;
     const data = (await response.json()) as { users?: { localId?: string }[] };
     return data.users?.[0]?.localId ?? null;
   } catch {
-    return null;
+    return undefined;
   }
 }
 

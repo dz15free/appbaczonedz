@@ -16,6 +16,8 @@ import {
   postPrompt,
 } from "@/features/ai/community-reply";
 
+import { scriptureSource } from "@/features/ai/scripture-source";
+
 export const runtime = "nodejs";
 
 /* ════════════════════════════════════════════════════════════
@@ -119,7 +121,7 @@ async function answer(postId: string, uid: string, idToken: string, post: Stored
   const image = await firstImage(post);
   if (image) parts.push({ inline_data: image });
 
-  const reply = await callGemini(parts);
+  const reply = await callGemini(parts, communitySystemPrompt(`${post.subject ?? ""} ${text}`));
   if (!reply || isSkip(reply)) return;
 
   const createdAt = Date.now();
@@ -127,7 +129,7 @@ async function answer(postId: string, uid: string, idToken: string, post: Stored
     authorId: KHABBASHA_UID,
     authorName: KHABBASHA_NAME,
     authorRole: KHABBASHA_ROLE,
-    text: cleanReply(reply),
+    text: cleanReply(reply, undefined, await scriptureSource()),
     createdAt,
   });
   await dbUpdate(`community/posts/${postId}`, { commentCount: { ".sv": { increment: 1 } } });
@@ -154,7 +156,7 @@ async function firstImage(post: StoredPost): Promise<{ mime_type: string; data: 
   return { mime_type: m[1], data: m[2] };
 }
 
-async function callGemini(parts: Record<string, unknown>[]): Promise<string> {
+async function callGemini(parts: Record<string, unknown>[], system: string): Promise<string> {
   for (const model of MODELS) {
     const thinking = model.startsWith("gemini-2.5")
       // تفكير قبل الإجابة: الردّ علنيّ، والدقّة أهمّ من السرعة هنا.
@@ -165,7 +167,7 @@ async function callGemini(parts: Record<string, unknown>[]): Promise<string> {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": KEY! },
         body: JSON.stringify({
-          system_instruction: { parts: [{ text: communitySystemPrompt() }] },
+          system_instruction: { parts: [{ text: system }] },
           contents: [{ role: "user", parts }],
           generationConfig: { temperature: 0.3, maxOutputTokens: 4096, ...thinking },
         }),

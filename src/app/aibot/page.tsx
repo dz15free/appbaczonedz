@@ -30,6 +30,7 @@ import { useProfile } from "@/features/auth/use-profile";
 import { TRACKS } from "@/lib/constants";
 import { AppShell } from "@/components/app-shell";
 import { MarwaMessage } from "@/components/ui/marwa-message";
+import { displayScripture } from "@/features/ai/scripture-guard";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { extractTasksFromPlan, addStudyTasksBatch } from "@/features/study/study-tasks";
 import { isFirebaseConfigured, rtdb } from "@/lib/firebase/config";
@@ -403,12 +404,11 @@ export default function AibotPage() {
       setPendingAttachments([]);
       if (inputRef.current) inputRef.current.style.height = "auto";
 
-      const idToken = await user.getIdToken();
-      const response = await fetch("/api/aibot", {
+      const ask = async (fresh: boolean) => fetch("/api/aibot", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          idToken,
+          idToken: await user.getIdToken(fresh),
           conversationId: activeId,
           currentMessageId: savedUser.id,
           text: trimmed,
@@ -418,6 +418,10 @@ export default function AibotPage() {
           driveAccessToken,
         }),
       });
+      /* رمز الدخول عمره ساعة، والهاتف النائم قد يُرسل القديم: نجدّده ونعيد
+         السؤال بدل أن نطلب من التلميذ تسجيل الدخول من جديد. */
+      let response = await ask(false);
+      if (response.status === 401) response = await ask(true);
       const data = await response.json();
       const replyText = response.ok
         ? (data.text && String(data.text).trim() ? data.text : "عذراً، لم أتمكّن من الإجابة. أعد المحاولة 🙏")
@@ -506,7 +510,7 @@ export default function AibotPage() {
                   <div key={message.id} className={`flex items-end gap-2 ${message.role === "user" ? "flex-row-reverse" : ""}`}>
                     {message.role === "assistant" && <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-primary text-white"><FontAwesomeIcon icon={faRobot} className="h-3.5 w-3.5" /></span>}
                     <div className={`max-w-[88%] rounded-2xl px-4 py-2.5 ${message.role === "user" ? "rounded-br-sm bg-gradient-primary text-white" : "rounded-bl-sm border border-border bg-surface text-text-primary shadow-sm"}`}>
-                      {message.text && (message.role === "assistant" ? <MarwaMessage text={message.text} /> : <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.text}</p>)}
+                      {message.text && (message.role === "assistant" ? <MarwaMessage text={displayScripture(message.text)} /> : <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.text}</p>)}
                       {message.attachments?.map((attachment) => <MessageAttachment key={attachment.id} attachment={attachment} uid={user.uid} conversationId={activeId!} />)}
                       {message.role === "assistant" && extractTasksFromPlan(message.text).length >= 3 && <SavePlanButton text={message.text} />}
                     </div>

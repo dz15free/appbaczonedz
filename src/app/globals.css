@@ -662,6 +662,11 @@ body.bz-fullscreen-active {
   display: block; text-align: center; margin: 0.75rem 0; overflow-x: auto; overflow-y: hidden;
   padding: 0.5rem 0; direction: ltr;
 }
+.bz-marwa-content .bz-ayah {
+  font-family: "Amiri Quran", "Noto Naskh Arabic", "Geeza Pro", "Traditional Arabic", "Amiri", serif;
+  font-size: 1.22em; line-height: 2.1; font-style: normal; font-weight: 400; color: rgb(var(--bz-primary));
+  word-spacing: .08em; letter-spacing: 0;
+}
 .bz-marwa-content .bz-math-inline { direction: ltr; display: inline-block; }
 .bz-marwa-content strong { font-weight: 800; color: var(--bz-text); }
 .bz-marwa-content em { font-style: italic; }

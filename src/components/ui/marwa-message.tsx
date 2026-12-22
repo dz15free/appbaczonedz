@@ -148,6 +148,9 @@ function inlineFormat(text: string): string {
   t = t.replace(/~~([^~\n]+)~~/g, "<del>$1</del>");
   t = t.replace(/(^|[^*\w])\*([^*\n]+)\*(?=[^*\w]|$)/g, "$1<em>$2</em>");
 
+  // الآية بخطّ نسخ واضح، منفصلة عن الكلام حولها
+  t = t.replace(/﴿[^﴾]*﴾/g, (m) => `<span class="bz-ayah" dir="rtl" lang="ar">${m}</span>`);
+
   /* القائمة البيضاء الوحيدة: `<br>` يُعاد بعد الهروب. النموذج يكتبه
      داخل خلايا الجداول، وكان يظهر نصّاً حرفياً. */
   t = t.replace(/&lt;br\s*\/?&gt;/gi, "<br/>");

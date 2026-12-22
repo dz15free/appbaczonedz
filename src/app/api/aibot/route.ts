@@ -1,6 +1,11 @@
 import { NextRequest } from "next/server";
 import { tooMany, verifyFirebaseIdToken } from "@/lib/firebase/server-auth";
 import { KHABBASHA_SYSTEM as SYSTEM } from "@/features/ai/khabbasha-system";
+import { curriculumKnowledge } from "@/features/ai/curriculum-knowledge";
+import { guideDetails, platformKnowledge } from "@/features/ai/platform-knowledge";
+import { mentionsScripture, sealScripture } from "@/features/ai/scripture-guard";
+import { scriptureSource } from "@/features/ai/scripture-source";
+import { TRACKS } from "@/lib/constants";
 
 export const runtime = "nodejs";
 
@@ -138,6 +143,8 @@ export async function POST(req: NextRequest) {
   const storedMessages = Object.entries(stored ?? {})
     .map(([id, item]) => ({ id, ...item }))
     .filter((item) => item.role === "user" || item.role === "assistant")
+    // رسائل العطل («⚠️ انتهت جلسة…») حُفظت كأنّها ردّ: لا يقرؤها النموذج
+    .filter((item) => !(item.role === "assistant" && /^(⚠️|⏳|تعذّر)/.test(item.text ?? "")))
     .sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
   const history = storedMessages.filter((item) => item.id !== body.currentMessageId).slice(-(MAX_HISTORY - 1));
   const requestAttachments = Array.isArray(body.attachments) ? body.attachments.slice(0, 4) : [];
@@ -149,7 +156,26 @@ export async function POST(req: NextRequest) {
   const libraryText = library.length
     ? `\n\nمكتبة الموقع الحالية (الملخّصات والملفّات المنشورة):\n${library.map((e) => `- "${e.title}" | المادة: ${e.subject}${e.chapter ? ` | الفصل: ${e.chapter}` : ""}${e.uploaderName ? ` | الناشر: ${e.uploaderName}` : ""}`).join("\n")}\n\nعند طلب التلميذ أفضل ملخّص أو مصدر، اقترحي من هذه القائمة فقط حسب المادة/الشعبة المطلوبة، واذكري العناوين بدقّة. لا تختلقي ملخّصات غير موجودة في القائمة.`
     : "";
-  const systemText = (body.track ? `${SYSTEM}\n\nشعبة التلميذ الحالية: ${body.track}` : SYSTEM) + libraryText;
+
+  // الشعبة والصفة من الحساب نفسه: تطبيق قديم قد لا يرسلهما
+  const [role, trackId] = await Promise.all([
+    dbGet<string>(`users/${uid}/role`, body.idToken!).catch(() => null),
+    dbGet<string>(`users/${uid}/track`, body.idToken!).catch(() => null),
+  ]);
+  const track = TRACKS.find((t) => t.id === trackId)?.name ?? (typeof body.track === "string" ? body.track.slice(0, 60) : "");
+  // سؤال قصير («والدرس الثاني؟») يُفهم مع ما قبله
+  const topic = [...history.filter((m) => m.role === "user").slice(-2).map((m) => m.text ?? ""), text].join(" ").slice(-1500);
+  const details = guideDetails(text);
+  /* الثابت أوّلاً ثمّ المتغيّر: ما يتكرّر في صدر الطلب يخصم ثمنه Gemini. */
+  const systemText = [
+    SYSTEM,
+    `═══ المنصّة ═══\n${platformKnowledge()}`,
+    `═══ المنهاج ═══\n${curriculumKnowledge(track, topic)}`,
+    details && `═══ من دليل المنصّة، الأقرب إلى السؤال ═══\n${details}`,
+    role === "teacher" ? `السائل أستاذ في المنصّة${track ? `، شعبته المختارة: ${track}` : ""}. خاطبيه بصفته أستاذاً.`
+      : track ? `شعبة التلميذ الحالية: ${track}` : "شعبة السائل غير معروفة.",
+    libraryText.trim(),
+  ].filter(Boolean).join("\n\n");
 
   const contents: { role: "user" | "model"; parts: { text?: string; inline_data?: { mime_type: string; data: string } }[] }[] = [];
   for (const message of history) {
@@ -171,17 +197,21 @@ export async function POST(req: NextRequest) {
   if (currentParts.length) contents.push({ role: "user", parts: currentParts });
   if (!contents.length) return Response.json({ error: "لا توجد رسالة قابلة للتحليل." }, { status: 400 });
 
-  const requestBody = JSON.stringify({
+  const requestBody = (model: string) => JSON.stringify({
     system_instruction: { parts: [{ text: systemText }] },
     contents,
-    generationConfig: { temperature: 0.7, maxOutputTokens: 2048, thinkingConfig: { thinkingBudget: 0 } },
+    generationConfig: {
+      temperature: 0.4,
+      maxOutputTokens: 4096,
+      ...(model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 512 } } : {}),
+    },
   });
 
   async function callGemini(model: string) {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": KEY! },
-      body: requestBody,
+      body: requestBody(model),
     });
     const data: any = await response.json();
     return { response, data };
@@ -192,8 +222,8 @@ export async function POST(req: NextRequest) {
     for (const model of [MODEL, "gemini-2.5-flash-lite", "gemini-2.0-flash"]) {
       const { response, data } = await callGemini(model);
       if (response.ok) {
-        const reply = data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text).filter(Boolean).join("") ?? "";
-        if (reply.trim()) return Response.json({ text: reply });
+        const reply = data?.candidates?.[0]?.content?.parts?.filter((p: any) => !p.thought).map((p: any) => p.text).filter(Boolean).join("") ?? "";
+        if (reply.trim()) return Response.json({ text: sealScripture(reply, mentionsScripture(reply) ? await scriptureSource() : null) });
         const reason = data?.candidates?.[0]?.finishReason;
         if (reason === "SAFETY" || reason === "RECITATION") {
           return Response.json({ text: "عذراً، لا أستطيع الإجابة عن هذا الطلب. جرّب سؤالاً آخر متعلّقاً بدراستك 📚" });

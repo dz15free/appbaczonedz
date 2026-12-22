@@ -12,6 +12,7 @@
    ════════════════════════════════════════════════════════════ */
 
 import { GUIDE } from "@/features/help/guide-data";
+import { fold } from "@/features/ai/curriculum-knowledge";
 import { GUIDES } from "@/features/guides/guides-data";
 import { SUMMARY_STREAMS } from "@/features/summaries/summaries";
 
@@ -33,6 +34,9 @@ const PAGES: { path: string; what: string }[] = [
   { path: "/tools/flashcards", what: "البطاقات التعليمية للحفظ" },
   { path: "/tools/youtube-channels", what: "دليل قنوات يوتيوب المفيدة لكلّ مادّة" },
   { path: "/rooms", what: "الغرف: مراجعة جماعية بالصوت والسبورة والدردشة ومشاركة الشاشة من الحاسوب، وحصص الأساتذة" },
+  { path: "/courses", what: "الدورات: دورات أساتذة على برنامج البكالوريا، مجّانية ومدفوعة" },
+  { path: "/blog", what: "مقالات BacZone: دروس مشروحة وطرق مراجعة وتوجيه" },
+  { path: "/tools/tracker", what: "تقدّمي الدراسي: برنامج الشعبة درساً درساً مع ما أُنجز وما بقي" },
   { path: "/community", what: "المجتمع: منشورات وأسئلة وتعليقات بين التلاميذ والأساتذة" },
   { path: "/aibot", what: "الخبّاشة: المساعدة الذكية لشرح الدروس وحلّ التمارين ووضع الخطط" },
   { path: "/help", what: "دليل المنصّة: كيف يعمل كلّ قسم خطوة بخطوة" },
@@ -45,6 +49,32 @@ export function allowedPaths(): Set<string> {
   set.add("/help");
   return set;
 }
+
+/** أقسام الدليل الأقرب إلى السؤال، كاملةً بخطواتها — فتُجيب كما في الواجهة */
+export function guideDetails(question: string, max = 4): string {
+  const asked = new Set(
+    fold(question).split(/[^\u0621-\u064aa-z0-9]+/).map((w) => w.replace(/^(وال|بال|لل|ال)/, "")).filter((w) => w.length > 2 && !STOP.has(w)),
+  );
+  if (!asked.size) return "";
+  const scored = GUIDE.flatMap((c) => c.sections.map((s) => {
+    const title = fold(`${s.title} ${c.title}`);
+    const body = fold([s.lead, s.where, ...(s.steps ?? []), ...(s.points ?? []), s.tip, s.note].filter(Boolean).join(" "));
+    let score = 0;
+    for (const w of asked) score += (title.includes(w) ? 3 : 0) + (body.includes(w) ? 1 : 0);
+    return { s, score };
+  })).filter((x) => x.score >= 3).sort((a, b) => b.score - a.score).slice(0, max);
+  return scored.map(({ s }) => [
+    `### ${s.title} (${SITE}/help#${s.id})`,
+    s.lead,
+    s.where && `أين: ${s.where}`,
+    ...(s.steps ?? []).map((x, i) => `${i + 1}. ${x}`),
+    ...(s.points ?? []).map((x) => `- ${x}`),
+    s.tip && `نصيحة: ${s.tip}`,
+    s.note && `تنبيه: ${s.note}`,
+  ].filter(Boolean).join("\n")).join("\n\n");
+}
+
+const STOP = new Set(["كيف", "كيفاش", "واش", "علي", "الي", "هذا", "هذه", "التي", "الذي", "ماذا", "اريد", "نحب", "ممكن", "درس", "اشرح", "شرح", "حسب", "عند", "انا", "انت", "هل", "تلميذ", "استاذ"]);
 
 let cached = "";
 
