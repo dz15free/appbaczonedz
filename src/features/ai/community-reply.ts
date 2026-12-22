@@ -14,7 +14,9 @@
    - تنبيه «قد يخطئ» ثابت يُلحَق بكلّ ردّ — لا يُترك للنموذج.
    ════════════════════════════════════════════════════════════ */
 
+import { curriculumKnowledge } from "@/features/ai/curriculum-knowledge";
 import { KHABBASHA_SYSTEM } from "@/features/ai/khabbasha-system";
+import { guardScripture, type ScriptureSource } from "@/features/ai/scripture-guard";
 import { platformKnowledge, allowedPaths, SITE } from "@/features/ai/platform-knowledge";
 
 /** هويّة الخبّاشة في التعليقات: authorId ثابت لا يطابق أيّ حساب */
@@ -67,8 +69,8 @@ const COMMUNITY_RULES = `
 ═══ خريطة المنصّة ═══
 `;
 
-export function communitySystemPrompt(): string {
-  return `${KHABBASHA_SYSTEM}\n${COMMUNITY_RULES}${platformKnowledge()}`;
+export function communitySystemPrompt(question = "", track = ""): string {
+  return `${KHABBASHA_SYSTEM}\n═══ المنهاج الجزائري ═══\n${curriculumKnowledge(track, question)}\n${COMMUNITY_RULES}${platformKnowledge()}`;
 }
 
 export function postPrompt(post: { text: string; subject?: string }): string {
@@ -88,7 +90,7 @@ export function isSkip(reply: string): boolean {
  * - يُبقي روابط المنصّة المعروفة وحدها، ويُسقط غيرها (المختلَق والخارجي).
  * - يقصّ الطول ويُلحق التنبيه الثابت.
  */
-export function cleanReply(reply: string, allowed: Set<string> = allowedPaths()): string {
+export function cleanReply(reply: string, allowed: Set<string> = allowedPaths(), source: ScriptureSource | null = null): string {
   let t = reply.replace(/\r/g, "").trim();
   t = t.replace(/\*\*(.+?)\*\*/g, "$1").replace(/__(.+?)__/g, "$1");
   t = t.replace(/^#{1,6}\s*/gm, "");
@@ -109,5 +111,7 @@ export function cleanReply(reply: string, allowed: Set<string> = allowedPaths())
   });
   t = t.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   if (t.length > 2400) t = `${t.slice(0, 2400).replace(/\s+\S*$/, "")}…`;
+  // بعد القصّ لا قبله: آية مقطوعة في وسطها لا تُنشر
+  t = guardScripture(t, source).text;
   return `${t}\n\n${DISCLAIMER}`;
 }
