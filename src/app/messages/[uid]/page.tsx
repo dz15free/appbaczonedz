@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { RichText } from "@/components/ui/linkify";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faArrowRight, faPaperPlane, faImage, faPaperclip, faFile, faSpinner,
+  faArrowRight, faPaperPlane, faImage, faPaperclip, faSpinner,
 } from "@fortawesome/free-solid-svg-icons";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useProfile } from "@/features/auth/use-profile";
@@ -20,6 +20,7 @@ import {
 import { playMessageSound } from "@/lib/sound";
 import { prepareFile } from "@/lib/upload";
 import { FileViewer } from "@/features/files/file-viewer";
+import { FileCard } from "@/features/files/file-card";
 import { loginHrefFor } from "@/features/auth/use-require-auth";
 import { parseThreadUid, listenSupportMessages, sendSupportMessage } from "@/features/support/admin-chat";
 
@@ -30,38 +31,26 @@ function DMAttachment({
   meUid: string; otherUid: string; msg: DMMessage; onZoom: (url: string, name: string) => void;
 }) {
   const [dataUrl, setDataUrl] = useState<string | null>(null);
-  const [viewFile, setViewFile] = useState(false);
+  const id = msg.attachmentId;
+  const isImage = msg.type === "image";
 
   useEffect(() => {
     let alive = true;
-    if (msg.attachmentId) getDMAttachment(meUid, otherUid, msg.attachmentId).then((d) => alive && setDataUrl(d));
+    // الملفّ يُجلب عند الضغط عليه (FileCard)، والصورة وحدها تُعرض مباشرة
+    if (id && isImage) getDMAttachment(meUid, otherUid, id).then((d) => alive && setDataUrl(d));
     return () => { alive = false; };
-  }, [meUid, otherUid, msg.attachmentId]);
+  }, [meUid, otherUid, id, isImage]);
 
-  if (!dataUrl)
-    return (
-      <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-muted">
-        <FontAwesomeIcon icon={faSpinner} className="h-3 w-3 animate-spin" />
-        جارٍ التحميل...
-      </div>
-    );
+  if (!isImage)
+    return <FileCard name={msg.fileName || "ملفّ"} load={() => (id ? getDMAttachment(meUid, otherUid, id) : Promise.resolve(null))} className="min-w-[15rem] text-text-primary" />;
 
-  if (msg.type === "image")
-    return (
-      <button onClick={() => onZoom(dataUrl, msg.fileName || "image")} className="overflow-hidden rounded-lg border border-border">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img loading="lazy" decoding="async" src={dataUrl} alt={msg.fileName || ""} className="max-h-56 max-w-full object-cover sm:max-w-[16rem]" />
-      </button>
-    );
+  if (!dataUrl) return <div className="h-44 w-56 max-w-full animate-pulse rounded-2xl bg-border" />;
 
   return (
-    <>
-      <button onClick={() => setViewFile(true)} className="flex max-w-full items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm hover:border-primary">
-        <FontAwesomeIcon icon={faFile} className="h-4 w-4 shrink-0 text-primary" />
-        <span className="truncate">{msg.fileName || "ملف"}</span>
-      </button>
-      {viewFile && <FileViewer dataUrl={dataUrl} name={msg.fileName || "ملف"} onClose={() => setViewFile(false)} />}
-    </>
+    <button onClick={() => onZoom(dataUrl, msg.fileName || "image")} aria-label="تكبير الصورة" className="block overflow-hidden rounded-2xl border border-border">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img decoding="async" src={dataUrl} alt={msg.fileName || ""} className="max-h-80 w-auto max-w-full object-cover sm:max-w-[18rem]" />
+    </button>
   );
 }
 

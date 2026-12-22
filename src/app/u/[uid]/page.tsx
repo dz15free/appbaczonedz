@@ -29,7 +29,7 @@ import { TRACKS, subjectName } from "@/lib/constants";
 import { AppShell } from "@/components/app-shell";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { RoleBadge } from "@/components/ui/role-badge";
-import { PostAttachment } from "@/features/community/post-attachment";
+import { PostAttachments } from "@/features/community/post-attachment";
 import { ProfileBadges } from "@/features/gamification/profile-stats";
 import {
   listenUserPosts,
@@ -272,7 +272,7 @@ export default function UserProfilePage() {
                 />
               </div>
               {p.text && <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{p.text}</p>}
-              <PostAttachment post={p} />
+              <PostAttachments post={p} />
               <div className="mt-3 flex items-center gap-4 text-sm">
                 <div className="flex items-center gap-1 rounded-full bg-background px-1">
                   <button onClick={() => votePost(p.id, user.uid, 1, p.myVote)} className={`grid h-8 w-8 place-items-center rounded-full ${p.myVote === 1 ? "text-secondary" : "text-text-muted"}`} aria-label="رفع">

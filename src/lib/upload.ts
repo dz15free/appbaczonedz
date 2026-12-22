@@ -13,25 +13,27 @@ export interface Prepared {
    هذا يقلّل استهلاك حصّة التنزيل إلى نحو الخُمس. */
 export interface PreparedImage {
   name: string;
-  thumb: string;   // ~400px  — للعرض في القائمة
+  thumb: string;   // ~720px  — للعرض في القائمة (400 كانت مشوّشة على الهاتف)
   full: string;    // ~1400px — عند التكبير أو التحميل
+  w: number;
+  h: number;
 }
 
 export async function prepareImagePair(file: File): Promise<PreparedImage> {
   if (!file.type.startsWith("image/")) throw new Error("الملف ليس صورة.");
   if (file.size > MAX_IMAGE_SRC) throw new Error("الصورة كبيرة جداً.");
   const [thumb, full] = await Promise.all([
-    compressImage(file, 400, 0.6),
-    compressImage(file, 1400, 0.75),
+    shrink(file, 720, 0.62),
+    shrink(file, 1400, 0.75),
   ]);
-  return { name: file.name, thumb, full };
+  return { name: file.name, thumb: thumb.dataUrl, full: full.dataUrl, w: full.w, h: full.h };
 }
 
 export async function prepareFile(file: File): Promise<Prepared> {
   const isImage = file.type.startsWith("image/");
   if (isImage) {
     if (file.size > MAX_IMAGE_SRC) throw new Error("الصورة كبيرة جداً.");
-    const dataUrl = await compressImage(file, 1000, 0.7);
+    const { dataUrl } = await shrink(file, 1000, 0.7);
     return { kind: "image", name: file.name, dataUrl };
   }
   if (file.size > MAX_FILE) throw new Error("الحد الأقصى للملف 5 ميجابايت.");
@@ -49,7 +51,7 @@ function readAsDataUrl(file: File): Promise<string> {
 }
 
 // تصغير الصورة وضغطها (JPEG) لتصبح خفيفة
-function compressImage(file: File, maxDim: number, quality: number): Promise<string> {
+function shrink(file: File, maxDim: number, quality: number): Promise<{ dataUrl: string; w: number; h: number }> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
@@ -71,7 +73,7 @@ function compressImage(file: File, maxDim: number, quality: number): Promise<str
       const ctx = canvas.getContext("2d");
       if (!ctx) return reject(new Error("تعذّر معالجة الصورة."));
       ctx.drawImage(img, 0, 0, width, height);
-      resolve(canvas.toDataURL("image/jpeg", quality));
+      resolve({ dataUrl: canvas.toDataURL("image/jpeg", quality), w: width, h: height });
     };
     img.onerror = () => reject(new Error("تعذّر تحميل الصورة."));
     img.src = url;

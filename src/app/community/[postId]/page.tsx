@@ -11,7 +11,7 @@ import { useProfile } from "@/features/auth/use-profile";
 import { RoleBadge } from "@/components/ui/role-badge";
 import { LiveAvatar } from "@/components/ui/live-avatar";
 import { AppShell } from "@/components/app-shell";
-import { PostAttachment } from "@/features/community/post-attachment";
+import { PostAttachments } from "@/features/community/post-attachment";
 import {
   listenPost,
   listenComments,
@@ -34,7 +34,6 @@ import { RichText } from "@/components/ui/linkify";
 import { MentionInput } from "@/components/ui/mention-input";
 import type { MentionMap } from "@/features/community/mentions";
 import { loginHrefFor } from "@/features/auth/use-require-auth";
-import { PostMediaGrid } from "@/features/community/post-media";
 
 export default function PostPage() {
   const { postId } = useParams<{ postId: string }>();
@@ -323,7 +322,7 @@ export default function PostPage() {
                   </p>
                 )
               )}
-              {post.media?.length ? <PostMediaGrid media={post.media} /> : <PostAttachment post={post} />}
+              <PostAttachments post={post} />
               <div className="mt-3 flex items-center gap-1 rounded-full bg-background px-1" style={{ width: "fit-content" }}>
                 <button
                   onClick={() => votePost(post.id, user.uid, 1, post.myVote)}

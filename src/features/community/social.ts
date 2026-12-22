@@ -34,6 +34,9 @@ export interface PostMedia {
   /** للفيديو: رابط خارجي (لا نرفع فيديو — يستنزف حصّة RTDB) */
   url?: string;
   name?: string;
+  /** مقاس الصورة: يُحجز مكانها بنسبتها قبل أن تصل */
+  w?: number;
+  h?: number;
 }
 
 export interface Post {
@@ -99,7 +102,7 @@ export async function createPost(
   visibility: "public" | "friends" | "private" = "public",
   subject?: string,
   authorRole?: string,
-  media?: { kind: "image" | "video"; thumb?: string; full?: string; url?: string; name?: string }[],
+  media?: { kind: "image" | "video"; thumb?: string; full?: string; url?: string; name?: string; w?: number; h?: number }[],
   mentions?: MentionMap
 ) {
   const post: Record<string, unknown> = {
@@ -129,6 +132,7 @@ export async function createPost(
         await Promise.all([set(tRef, m.thumb), set(fRef, m.full)]);
         const item: PostMedia = { kind: "image", thumbId: tRef.key!, fullId: fRef.key! };
         if (m.name) item.name = m.name;
+        if (m.w && m.h) { item.w = m.w; item.h = m.h; }
         saved.push(item);
       }
     }

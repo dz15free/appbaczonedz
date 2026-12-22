@@ -35,7 +35,7 @@ import { AdSlot } from "@/components/ui/ad-slot";
 import { FeedCard } from "@/features/feed/feed-cards";
 import { useFeed, rankFeed, listenMyFeedProgress, type FeedProgress } from "@/features/feed/feed";
 import { prepareFile, prepareImagePair, type PreparedImage } from "@/lib/upload";
-import { PostAttachment } from "@/features/community/post-attachment";
+import { PostAttachments } from "@/features/community/post-attachment";
 import { RoleBadge } from "@/components/ui/role-badge";
 import { LiveAvatar } from "@/components/ui/live-avatar";
 import { hotScore } from "@/features/community/hot-rank";
@@ -67,7 +67,7 @@ import { loginHrefFor } from "@/features/auth/use-require-auth";
 import { ShareButton } from "@/components/ui/share-sheet";
 import { MentionInput } from "@/components/ui/mention-input";
 import type { MentionMap } from "@/features/community/mentions";
-import { PostMediaGrid, isSupportedVideoUrl } from "@/features/community/post-media";
+import { isSupportedVideoUrl } from "@/features/community/post-media";
 
 const MAX_IMAGES = 6;
 
@@ -271,7 +271,7 @@ function Feed({ me, isAdmin, myRole, track }: {
     setPosting(true);
     const media = [
       ...(vid ? [{ kind: "video" as const, url: vid }] : []),
-      ...pendingImages.map((i) => ({ kind: "image" as const, thumb: i.thumb, full: i.full, name: i.name })),
+      ...pendingImages.map((i) => ({ kind: "image" as const, thumb: i.thumb, full: i.full, name: i.name, w: i.w, h: i.h })),
     ];
     try {
       const newPostId = await createPost(me.uid, me.name, text, pending ?? undefined, visibility, postSubject || undefined, myRole, media, mentions);
@@ -610,7 +610,7 @@ function Feed({ me, isAdmin, myRole, track }: {
 
             {/* الوسائط — بعرض البطاقة كاملاً */}
             <div className="px-4">
-              {p.media?.length ? <PostMediaGrid media={p.media} /> : <PostAttachment post={p} />}
+              <PostAttachments post={p} />
             </div>
 
             {/* شريط التفاعل */}
