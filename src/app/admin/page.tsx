@@ -12,6 +12,7 @@ import { CurriculumEditor } from "@/features/admin/curriculum-editor";
 import { useRouter } from "next/navigation";
 import { ref, onValue, remove, query, orderByChild, limitToLast, get, update, set } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
+import { syncOwnerRole } from "@/features/rooms/rooms";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faShield, faFlag, faLayerGroup, faTrash, faChartBar,
@@ -550,6 +551,7 @@ export default function AdminPage() {
   }
   async function setUserRole(uid: string, role: string | null) {
     await update(ref(rtdb, `users/${uid}`), { role: role ?? null });
+    void syncOwnerRole(uid, role === "teacher" || role === "admin").catch(() => { /* تُصحَّح حين يفتح غرفته */ });
   }
   async function banUser(uid: string, ban: boolean) {
     /* `platformBan` هو ما يقرؤه الموقع والتطبيق لإخراج المحظور. كان الزرّ

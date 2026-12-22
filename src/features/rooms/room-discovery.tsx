@@ -243,7 +243,7 @@ export function LiveRoomCard({ room, uid, track }: { room: DiscoveryRoom; uid?: 
         <h3 className="mt-1.5 line-clamp-2 text-[14px] font-extrabold leading-snug text-text-primary">{room.name}</h3>
 
         <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] text-text-muted">
-          <span className="inline-flex items-center gap-1.5">{room.ownerName} <OwnerRoleTag role={room.ownerRole} /></span>
+          <span className="inline-flex items-center gap-1.5">{room.ownerName} <OwnerRoleTag role={room.ownerRole} uid={room.ownerId} /></span>
           <span className="opacity-40">·</span>
           <span>{branchLabel(room.branches)}</span>
           {subjectName && (<><span className="opacity-40">·</span><span>{subjectName}</span></>)}
@@ -343,7 +343,7 @@ export function RoomAccessSheet({
       <div className="space-y-3.5 pb-2">
         <div className="rounded-2xl border border-border bg-background p-3.5">
           <p className="text-sm font-extrabold text-text-primary">{room.name}</p>
-          <p className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-text-muted">{room.ownerName} <OwnerRoleTag role={room.ownerRole} /></p>
+          <p className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-text-muted">{room.ownerName} <OwnerRoleTag role={room.ownerRole} uid={room.ownerId} /></p>
           <p data-app-hide className="mt-2 text-2xl font-extrabold text-text-primary">
             {(room.price ?? 0).toLocaleString("en-US")} دج
           </p>

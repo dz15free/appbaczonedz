@@ -564,8 +564,14 @@ export default function RoomPage() {
   const syncedPublic = useRef<string | null>(null);
   useEffect(() => {
     if (!room || !isOwner) return;
-    if (syncedPublic.current === room.id) return;
-    syncedPublic.current = room.id;
+    /* الدور يصل بعد الغرفة أحياناً: نعيد المقارنة حين يُعرف. ومن رُقّي
+       بعد إنشاء غرفته تُصحَّح مرآتها هنا، فيراها التطبيق «أستاذ». */
+    const key = `${room.id}:${profileRole ?? ""}`;
+    if (syncedPublic.current === key) return;
+    syncedPublic.current = key;
+    const ownerRole = !profileRole
+      ? room.ownerRole
+      : profileRole === "teacher" || profileRole === "admin" ? "teacher" as const : undefined;
     void getRoomPublic(room.id).then((mirror) => {
       /* لا نكتب إلّا إن كانت ناقصة أو تخلّفت عن الأصل — الكتابة بلا
          سبب ثمنٌ على كل فتح غرفة بلا مقابل. */
@@ -574,13 +580,14 @@ export default function RoomPage() {
         mirror.name !== room.name ||
         mirror.type !== room.type ||
         (mirror.isPaid ?? null) !== (room.isPaid ?? null) ||
-        (mirror.price ?? null) !== (room.price ?? null);
+        (mirror.price ?? null) !== (room.price ?? null) ||
+        (mirror.ownerRole ?? null) !== (ownerRole ?? null);
       if (stale) {
         const { id: _id, ...rest } = room;
-        void syncRoomPublic(room.id, rest).catch(() => { /* ليست حرجة */ });
+        void syncRoomPublic(room.id, { ...rest, ownerRole }).catch(() => { /* ليست حرجة */ });
       }
     }).catch(() => { /* ليست حرجة */ });
-  }, [room, isOwner]);
+  }, [room, isOwner, profileRole]);
 
   // رفع اليد + إشعار صوتي للمالك
   const [handsQueue, setHandsQueue] = useState<RaisedHand[]>([]);
@@ -800,7 +807,7 @@ export default function RoomPage() {
             {room?.ownerName && (
               <span className="flex min-w-0 shrink items-center gap-1">
                 <span className="truncate">{room.ownerName}</span>
-                <OwnerRoleTag role={room.ownerRole} className="!py-0 !text-[9.5px]" />
+                <OwnerRoleTag role={room.ownerRole} uid={room.ownerId} className="!py-0 !text-[9.5px]" />
                 <span className="opacity-50">·</span>
               </span>
             )}

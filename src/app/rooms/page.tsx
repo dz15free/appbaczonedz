@@ -116,6 +116,7 @@ export default function RoomsPage() {
             <Button onClick={() => setShowSchedule(true)} variant="ghost" className="flex items-center gap-2 px-3 sm:px-4">
               <FontAwesomeIcon icon={faCalendarPlus} className="h-4 w-4" />
               <span className="hidden sm:inline">جدولة جلسة</span>
+              <span className="sm:hidden">جدولة</span>
             </Button>
             <Button onClick={() => setShowCreate(true)} className="flex items-center gap-2 px-3 sm:px-4">
               <FontAwesomeIcon icon={faPlus} className="h-4 w-4" />
@@ -214,7 +215,7 @@ export default function RoomsPage() {
                             </span>
                           )}
                           <span className="truncate">{r.ownerName}</span>
-                          <OwnerRoleTag role={r.ownerRole} />
+                          <OwnerRoleTag role={r.ownerRole} uid={r.ownerId} />
                           {r.isPaid && <span className="bz-roomcard-paid">{r.price} دج</span>}
                           {r.isPaid && <ContentRatingBadge itemId={r.id} showEmpty />}
                         </span>
