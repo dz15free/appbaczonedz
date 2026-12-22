@@ -1160,7 +1160,7 @@ export default function AdminPage() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-bold text-sm">{u.name ?? "بدون اسم"}</span>
+                      <a href={`/u/${u.uid}`} target="_blank" rel="noopener" title="افتح ملفّه" className="font-bold text-sm hover:text-primary hover:underline">{u.name ?? "بدون اسم"}</a>
                       {u.role === "admin" && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">أدمن</span>}
                       {u.role === "teacher" && <span className="rounded-full bg-secondary/10 px-2 py-0.5 text-[10px] font-bold text-secondary">👨‍🏫 أستاذ</span>}
                       {u.role !== "admin" && u.role !== "teacher" && <span className="rounded-full bg-border/60 px-2 py-0.5 text-[10px] font-bold text-text-muted">تلميذ</span>}

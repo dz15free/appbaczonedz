@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { TeacherContactCard } from "@/features/paid/teacher-contact-card";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { textDir } from "@/lib/text-dir";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faArrowRight,
@@ -23,9 +23,9 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useProfile } from "@/features/auth/use-profile";
-import { MyRatingSummary, RateTeacherSheet } from "@/features/community/teacher-rating-ui";
+import { TeacherProfile } from "@/features/teachers/teacher-profile";
 import { SupportChatSheet } from "@/features/support/support-chat";
-import { TRACKS, subjectName } from "@/lib/constants";
+import { TRACKS } from "@/lib/constants";
 import { AppShell } from "@/components/app-shell";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { RoleBadge } from "@/components/ui/role-badge";
@@ -68,9 +68,8 @@ export default function UserProfilePage() {
   const [nameParam, setNameParam] = useState("");
 
   const isMe = user?.uid === uid;
-  const isTeacher = theirProfile?.role === "teacher" || theirProfile?.role === "admin";
+  const isTeacher = theirProfile?.role === "teacher";
   const isAdmin = theirProfile?.role === "admin";
-  const [rateOpen, setRateOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
 
   useEffect(() => {
@@ -127,19 +126,125 @@ export default function UserProfilePage() {
     finally { setBusy(false); }
   }
 
+  const friendActions = isFriend ? (
+      <>
+        <Link
+          href={`/messages/${uid}?name=${encodeURIComponent(name)}`}
+          className="flex items-center gap-2 rounded-md bg-gradient-primary px-5 py-2 text-sm font-bold text-white"
+        >
+          <FontAwesomeIcon icon={faMessage} className="h-4 w-4" /> مراسلة
+        </Link>
+        {/* 🐛 لم يكن في المنصّة زرّ لحذف الصداقة إطلاقاً — وهو
+            المكان الطبيعي للبحث عنه: ملفّ الشخص نفسه. */}
+        <button
+          onClick={unfriend}
+          disabled={busy}
+          className="flex items-center gap-2 rounded-md border border-border px-4 py-2 text-sm font-bold text-text-muted transition hover:border-danger/40 hover:bg-danger/10 hover:text-danger disabled:opacity-40"
+        >
+          <FontAwesomeIcon icon={faUserMinus} className="h-4 w-4" />
+          {busy ? "…" : "حذف الصداقة"}
+        </button>
+      </>
+    ) : isSent ? (
+      <button onClick={cancelReq} className="flex items-center gap-2 rounded-md bg-surface px-5 py-2 text-sm text-text-muted hover:text-danger">
+        <FontAwesomeIcon icon={faUserXmark} className="h-4 w-4" /> إلغاء الطلب
+      </button>
+    ) : (
+      <button onClick={addFriend} className="flex items-center gap-2 rounded-md bg-primary/10 px-5 py-2 text-sm font-bold text-primary">
+        <FontAwesomeIcon icon={faUserPlus} className="h-4 w-4" /> إضافة صديق
+      </button>
+    );
+
+  const postList = (
+    <div className="space-y-3">
+      {visiblePosts.length === 0 && <p className="py-6 text-center text-sm text-text-muted">لا منشورات ظاهرة.</p>}
+      {visiblePosts.map((p) => (
+        <div key={p.id} className="rounded-lg border border-border bg-surface p-4">
+          <div className="flex items-center gap-1 text-xs text-text-muted">
+            {timeAgo(p.createdAt)}
+            <FontAwesomeIcon
+              icon={p.visibility === "private" ? faLock : p.visibility === "friends" ? faUserGroup : faGlobe}
+              className="h-2.5 w-2.5"
+            />
+          </div>
+          {p.text && <p dir={textDir(p.text)} className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{p.text}</p>}
+          <PostAttachments post={p} />
+          <div className="mt-3 flex items-center gap-4 text-sm">
+            <div className="flex items-center gap-1 rounded-full bg-background px-1">
+              <button onClick={() => votePost(p.id, user.uid, 1, p.myVote)} className={`grid h-8 w-8 place-items-center rounded-full ${p.myVote === 1 ? "text-secondary" : "text-text-muted"}`} aria-label="رفع">
+                <FontAwesomeIcon icon={faArrowUp} className="h-4 w-4" />
+              </button>
+              <span className="min-w-4 text-center text-sm font-bold">{p.score}</span>
+              <button onClick={() => votePost(p.id, user.uid, -1, p.myVote)} className={`grid h-8 w-8 place-items-center rounded-full ${p.myVote === -1 ? "text-danger" : "text-text-muted"}`} aria-label="خفض">
+                <FontAwesomeIcon icon={faArrowDown} className="h-4 w-4" />
+              </button>
+            </div>
+            <Link href={`/community/${p.id}`} className="flex items-center gap-1.5 text-text-muted hover:text-primary">
+              <FontAwesomeIcon icon={faComment} className="h-4 w-4" />
+              {p.commentCount > 0 ? `${p.commentCount} تعليق` : "تعليق"}
+            </Link>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
+  const back = (
+    <button onClick={() => router.back()} className="mb-2 flex min-h-[40px] items-center gap-2 text-sm text-text-muted">
+      <FontAwesomeIcon icon={faArrowRight} className="h-4 w-4" />
+      رجوع
+    </button>
+  );
+
+  // في ملفّ الأستاذ التقييم هو الزرّ الأساسي، فتبقى هذه هادئة بجانبه
+  const quiet = "inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-border px-3 text-sm min-[360px]:px-4 font-bold text-primary transition hover:bg-primary/5 disabled:opacity-40 sm:flex-none";
+  const friendLabel = isFriend ? "حذف الصداقة" : isSent ? "إلغاء طلب الصداقة" : "إضافة صديق";
+  const teacherActions = (
+    <>
+      <Link href={`/messages/${uid}?name=${encodeURIComponent(name)}`} className={quiet}>
+        <FontAwesomeIcon icon={faMessage} className="h-3.5 w-3.5" /> مراسلة
+      </Link>
+      <button
+        onClick={isFriend ? unfriend : isSent ? cancelReq : addFriend}
+        disabled={busy}
+        aria-label={friendLabel}
+        title={friendLabel}
+        className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-full border border-border text-primary transition hover:bg-primary/5 disabled:opacity-40"
+      >
+        <FontAwesomeIcon icon={isFriend ? faUserMinus : isSent ? faUserXmark : faUserPlus} className="h-4 w-4" />
+      </button>
+    </>
+  );
+
+  if (isTeacher) {
+    return (
+      <AppShell>
+        <section className="bz-v9-social mx-auto max-w-3xl px-4 py-4">
+          {back}
+          <TeacherProfile
+            uid={uid}
+            name={name}
+            profile={theirProfile}
+            viewer={{ uid: user.uid, name: myProfile?.name || user.displayName || "تلميذ", role: myProfile ? myProfile.role || "student" : undefined, track: myProfile?.track }}
+            actions={teacherActions}
+            posts={postList}
+            postCount={visiblePosts.length}
+          />
+        </section>
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell>
       <section className="bz-v9-social mx-auto max-w-2xl px-4 py-4">
-        <button onClick={() => router.back()} className="mb-3 flex items-center gap-2 text-sm text-text-muted">
-          <FontAwesomeIcon icon={faArrowRight} className="h-4 w-4" />
-          رجوع
-        </button>
+        {back}
 
         {/* بطاقة البروفايل */}
         <div className="bz-v9-profile-card flex flex-col items-center rounded-xl border border-border bg-surface p-6 text-center">
           <UserAvatar name={name} avatarUrl={theirProfile?.avatarUrl} size="xl" />
           <h1 className="mt-3 font-display text-xl font-extrabold">{name}</h1>
-          {isTeacher ? (
+          {isAdmin ? (
             <div className="mt-1.5"><RoleBadge uid={uid} role={theirProfile?.role} /></div>
           ) : (
             <div className="mt-2 flex items-center gap-2 rounded-full bg-warning/10 px-4 py-1.5 text-sm font-bold text-warning">
@@ -150,26 +255,12 @@ export default function UserProfilePage() {
           <div className="mt-3 flex flex-wrap items-center justify-center gap-3 text-sm text-text-muted">
             <span className="flex items-center gap-1.5">
               <FontAwesomeIcon icon={faGraduationCap} className="h-4 w-4 text-primary" />
-              {theirProfile?.role === "teacher" ? subjectName(theirProfile?.teachSubject) : trackName}
+              {trackName}
             </span>
             <span className="flex items-center gap-1.5">
               <FontAwesomeIcon icon={faLocationDot} className="h-4 w-4 text-primary" /> {theirProfile?.wilaya ?? "—"}
             </span>
           </div>
-
-          {/* وسائل التواصل — الجزء الذي كان ناقصاً: تُعرض للتلميذ حين
-              يجعلها الأستاذ عامّة، وللإدارة دائماً.
-              ⚠️ صلاحية الزائر تُقرأ من `myProfile` لا من `isAdmin`:
-              الأخيرة تعني «صاحب الصفحة أدمن»، ولو استعملناها لحُجبت
-              البيانات الخاصّة عن الإدارة نفسها. */}
-          {theirProfile?.role === "teacher" && (
-            <TeacherContactCard
-              uid={uid}
-              viewerUid={user?.uid}
-              viewerIsAdmin={myProfile?.role === "admin"}
-              viewerRole={myProfile?.role}
-            />
-          )}
 
           {!isMe && isAdmin && user && (
             <button
@@ -182,45 +273,8 @@ export default function UserProfilePage() {
 
           {!isMe && !isAdmin && (
             <div className="mt-4 flex gap-2">
-              {isFriend ? (
-                <>
-                  <Link
-                    href={`/messages/${uid}?name=${encodeURIComponent(name)}`}
-                    className="flex items-center gap-2 rounded-md bg-gradient-primary px-5 py-2 text-sm font-bold text-white"
-                  >
-                    <FontAwesomeIcon icon={faMessage} className="h-4 w-4" /> مراسلة
-                  </Link>
-                  {/* 🐛 لم يكن في المنصّة زرّ لحذف الصداقة إطلاقاً — وهو
-                      المكان الطبيعي للبحث عنه: ملفّ الشخص نفسه. */}
-                  <button
-                    onClick={unfriend}
-                    disabled={busy}
-                    className="flex items-center gap-2 rounded-md border border-border px-4 py-2 text-sm font-bold text-text-muted transition hover:border-danger/40 hover:bg-danger/10 hover:text-danger disabled:opacity-40"
-                  >
-                    <FontAwesomeIcon icon={faUserMinus} className="h-4 w-4" />
-                    {busy ? "…" : "حذف الصداقة"}
-                  </button>
-                </>
-              ) : isSent ? (
-                <button onClick={cancelReq} className="flex items-center gap-2 rounded-md bg-surface px-5 py-2 text-sm text-text-muted hover:text-danger">
-                  <FontAwesomeIcon icon={faUserXmark} className="h-4 w-4" /> إلغاء الطلب
-                </button>
-              ) : (
-                <button onClick={addFriend} className="flex items-center gap-2 rounded-md bg-primary/10 px-5 py-2 text-sm font-bold text-primary">
-                  <FontAwesomeIcon icon={faUserPlus} className="h-4 w-4" /> إضافة صديق
-                </button>
-              )}
+              {friendActions}
             </div>
-          )}
-
-          {/* زرّ تقييم الأستاذ — لأي تلميذ زار بروفايله (الأساتذة فقط، لا الإدارة) */}
-          {isTeacher && !isAdmin && !isMe && user && (
-            <button
-              onClick={() => setRateOpen(true)}
-              className="mt-3 flex items-center gap-2 rounded-md border border-amber-400/40 bg-amber-400/10 px-5 py-2 text-sm font-bold text-amber-600 transition hover:bg-amber-400/20"
-            >
-              <FontAwesomeIcon icon={faStar} className="h-4 w-4" /> قيّم الأستاذ
-            </button>
           )}
 
           {/* درج التواصل مع الإدارة */}
@@ -230,7 +284,7 @@ export default function UserProfilePage() {
         </div>
 
         {/* الإنجازات — للتلاميذ فقط */}
-        {!isTeacher && (
+        {!isAdmin && (
           <div className="mt-4">
             <ProfileBadges
               stats={{ points: theirProfile?.points, postCount: theirProfile?.postCount, commentCount: theirProfile?.commentCount }}
@@ -239,58 +293,9 @@ export default function UserProfilePage() {
           </div>
         )}
 
-        {/* تقييم التلاميذ — يظهر على بروفايل الأستاذ (لا الإدارة) */}
-        {isTeacher && !isAdmin && (
-          <div className="mt-4">
-            <MyRatingSummary uid={uid} owner={false} />
-          </div>
-        )}
-
-        {/* درج تقييم الأستاذ */}
-        {isTeacher && !isAdmin && !isMe && user && (
-          <RateTeacherSheet
-            teacherUid={uid}
-            teacherName={name}
-            studentUid={user.uid}
-            studentName={myProfile?.name || user.displayName || "تلميذ"}
-            open={rateOpen}
-            onClose={() => setRateOpen(false)}
-          />
-        )}
-
         {/* منشورات الشخص */}
         <h2 className="mb-2 mt-6 text-sm font-bold">المنشورات ({visiblePosts.length})</h2>
-        <div className="space-y-3">
-          {visiblePosts.length === 0 && <p className="py-6 text-center text-sm text-text-muted">لا منشورات ظاهرة.</p>}
-          {visiblePosts.map((p) => (
-            <div key={p.id} className="rounded-lg border border-border bg-surface p-4">
-              <div className="flex items-center gap-1 text-xs text-text-muted">
-                {timeAgo(p.createdAt)}
-                <FontAwesomeIcon
-                  icon={p.visibility === "private" ? faLock : p.visibility === "friends" ? faUserGroup : faGlobe}
-                  className="h-2.5 w-2.5"
-                />
-              </div>
-              {p.text && <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{p.text}</p>}
-              <PostAttachments post={p} />
-              <div className="mt-3 flex items-center gap-4 text-sm">
-                <div className="flex items-center gap-1 rounded-full bg-background px-1">
-                  <button onClick={() => votePost(p.id, user.uid, 1, p.myVote)} className={`grid h-8 w-8 place-items-center rounded-full ${p.myVote === 1 ? "text-secondary" : "text-text-muted"}`} aria-label="رفع">
-                    <FontAwesomeIcon icon={faArrowUp} className="h-4 w-4" />
-                  </button>
-                  <span className="min-w-4 text-center text-sm font-bold">{p.score}</span>
-                  <button onClick={() => votePost(p.id, user.uid, -1, p.myVote)} className={`grid h-8 w-8 place-items-center rounded-full ${p.myVote === -1 ? "text-danger" : "text-text-muted"}`} aria-label="خفض">
-                    <FontAwesomeIcon icon={faArrowDown} className="h-4 w-4" />
-                  </button>
-                </div>
-                <Link href={`/community/${p.id}`} className="flex items-center gap-1.5 text-text-muted hover:text-primary">
-                  <FontAwesomeIcon icon={faComment} className="h-4 w-4" />
-                  {p.commentCount > 0 ? `${p.commentCount} تعليق` : "تعليق"}
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
+        {postList}
       </section>
     </AppShell>
   );

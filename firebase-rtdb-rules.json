@@ -708,9 +708,9 @@
     },
     "teacherContact": {
       "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin' || data.child('visibility').val() === 'public')",
+        ".read": "auth != null && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin' || (data.child('visibility').val() === 'public' && (data.child('audience').val() !== 'students' || root.child('users').child(auth.uid).child('role').val() !== 'teacher')))",
         ".write": "auth != null && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin')",
-        ".validate": "!newData.exists() || newData.child('visibility').val().matches(/^(public|private)$/)"
+        ".validate": "!newData.exists() || (newData.child('visibility').val().matches(/^(public|private)$/) && (!newData.hasChild('audience') || newData.child('audience').val().matches(/^(admin|students|all)$/)))"
       }
     },
     "pageOverrides": {

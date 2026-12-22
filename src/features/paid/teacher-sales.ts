@@ -1,7 +1,8 @@
 "use client";
 
-import { ref, onValue, update, remove } from "firebase/database";
+import { ref, onValue, set, update, remove } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
+import { contactHref, type ContactKey } from "@/features/paid/contact-links";
 
 /* ════════════════════════════════════════════════════════════
    مبيعات الأستاذ عبر الدفع الإلكتروني · وبيانات تواصله
@@ -47,61 +48,51 @@ export async function markSaleSettled(ownerId: string, saleId: string, settled: 
 
 /* ── بيانات تواصل الأستاذ ── */
 
-export type TeacherContactVisibility = "admin" | "students" | "all" | "private" | "public";
+export type ContactAudience = "admin" | "students" | "all";
 
 export interface TeacherContact {
   /** رقم الهاتف — اختياري تماماً */
   phone?: string;
-  /** روابط: فيسبوك · تيليغرام · إنستغرام · موقع… */
+  /** روابط: فيسبوك · تيليغرام · إنستغرام · موقع… (`label` مفتاح الشبكة) */
   links?: { label: string; url: string }[];
-  /** جمهور الظهور الجديد: الإدارة أو التلاميذ أو الجميع؛ private/public قديمان للتوافق. */
-  visibility?: TeacherContactVisibility;
+  /** من يراها — قرار الأستاذ */
+  audience: ContactAudience;
+}
+
+/* 🐛 «وضعتُ رقمي ولا يظهر»: كنّا نخزّن الجمهور في `visibility` بقيم
+   admin/students/all، وقاعدة البيانات لا تقبل فيه إلّا public/private —
+   فتُرفض كتابة البيانات كلّها. الآن `visibility` بلغة القاعدة (هل يقرؤها
+   غير الإدارة؟) و`audience` يحمل اختيار الأستاذ بالضبط. */
+function readAudience(v: { audience?: string; visibility?: string }): ContactAudience {
+  const a = v.audience ?? v.visibility;
+  if (a === "all" || a === "public") return "all";
+  if (a === "students") return "students";
+  return "admin";
 }
 
 export function listenTeacherContact(uid: string, cb: (c: TeacherContact | null) => void) {
   return onValue(ref(rtdb, `teacherContact/${uid}`), (snap) => {
-    cb((snap.val() as TeacherContact | null) ?? null);
-  });
-}
-
-function normalizeContactVisibility(value: TeacherContactVisibility | undefined): "admin" | "students" | "all" {
-  if (value === "public" || value === "all") return "all";
-  if (value === "students") return "students";
-  return "admin";
+    const v = snap.val() as (Omit<TeacherContact, "audience"> & { audience?: string; visibility?: string }) | null;
+    cb(v ? { phone: v.phone, links: Object.values(v.links ?? {}), audience: readAudience(v) } : null);
+  }, () => cb(null)); // خاصّة: القاعدة ترفض القراءة، فلا شيء يُعرض
 }
 
 export async function saveTeacherContact(uid: string, c: TeacherContact) {
-  const clean: Record<string, unknown> = {
-    visibility: normalizeContactVisibility(c.visibility),
-    updatedAt: Date.now(),
-  };
-  // قاعدة البيانات ترفض undefined وتُسقط الكتابة كلّها
-  if (c.phone?.trim()) clean.phone = c.phone.trim().slice(0, 40);
   const links = (c.links ?? [])
     .filter((l) => l.url?.trim() && l.label?.trim())
     .slice(0, 6)
-    .map((l) => ({ label: l.label.trim().slice(0, 40), url: normalizeUrl(l.url) }));
-  if (links.length) clean.links = links;
-  await update(ref(rtdb, `teacherContact/${uid}`), clean);
+    .map((l) => ({ label: l.label.trim().slice(0, 40), url: contactHref(l.label.trim() as ContactKey, l.url) }));
+  /* `set` لا `update`: كان مسح الرقم من الخانة لا يحذفه من القاعدة،
+     فيبقى ظاهراً للتلاميذ بعد أن سحبه صاحبه. */
+  await set(ref(rtdb, `teacherContact/${uid}`), {
+    visibility: c.audience === "admin" ? "private" : "public",
+    audience: c.audience,
+    phone: c.phone?.trim().slice(0, 40) || null,
+    links: links.length ? links : null,
+    updatedAt: Date.now(),
+  });
 }
 
 export async function clearTeacherContact(uid: string) {
   await remove(ref(rtdb, `teacherContact/${uid}`));
-}
-
-/** رابط بلا بروتوكول لا يعمل: `facebook.com/x` يُفتح كمسار داخلي */
-export function normalizeUrl(u: string): string {
-  const t = u.trim();
-  if (!t) return "";
-  if (/^https?:\/\//i.test(t)) return t.slice(0, 300);
-  return `https://${t}`.slice(0, 300);
-}
-
-/** ملخّص مالي جاهز للعرض */
-export function summarize(sales: TeacherSale[]) {
-  const gross = sales.reduce((s, x) => s + (x.price || 0), 0);
-  const net = sales.reduce((s, x) => s + (x.net || 0), 0);
-  const commission = sales.reduce((s, x) => s + (x.commission || 0), 0);
-  const settled = sales.filter((x) => x.settled).reduce((s, x) => s + (x.net || 0), 0);
-  return { gross, net, commission, settled, pending: net - settled, count: sales.length };
 }

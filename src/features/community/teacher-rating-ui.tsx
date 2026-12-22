@@ -106,7 +106,7 @@ export function RateTeacherSheet({
     <BottomSheet open={open} onClose={onClose} title={`تقييم ${teacherName}`} maxHeight="86vh">
       <div className="pb-2">
         <div className="flex items-center justify-center gap-2 pb-1">
-          <RatingBadge stats={stats} size="md" />
+          {stats.visible && <RatingBadge stats={stats} size="md" />}
         </div>
 
         {blocked ? (
@@ -163,7 +163,7 @@ export function RateTeacherSheet({
         )}
 
         {/* آراء التلاميذ */}
-        {list.filter((r) => r.comment).length > 0 && (
+        {stats.visible && list.some((r) => r.comment) && (
           <div className="mt-5 border-t border-border pt-3">
             <p className="mb-2 text-xs font-bold text-text-muted">آراء التلاميذ</p>
             <div className="space-y-2">

@@ -5,6 +5,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { hasAllMention, canBroadcast, sendBroadcast } from "@/features/notifications/broadcast";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { textDir } from "@/lib/text-dir";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faComment,
@@ -602,7 +603,7 @@ function Feed({ me, isAdmin, myRole, track }: {
             {/* المحتوى */}
             <div className="px-4 pt-2.5">
               {p.text && (
-                <div className="whitespace-pre-wrap text-[15px] leading-relaxed">
+                <div dir={textDir(p.text)} className="whitespace-pre-wrap text-[15px] leading-relaxed">
                   <RichText text={p.text} noPreview={!!p.media?.length || !!p.attachmentId} mentions={p.mentions} />
                 </div>
               )}

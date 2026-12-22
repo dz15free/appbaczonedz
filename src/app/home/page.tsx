@@ -4,6 +4,7 @@ import { useEffect, useState, memo } from "react";
 import { useStudyNudge, markActiveToday } from "@/features/notifications/study-nudge";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { textDir } from "@/lib/text-dir";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faUsers, faRobot, faComments, faChalkboardUser,
@@ -82,7 +83,7 @@ const PostCard = memo(function PostCard({ p, uid, pinned }: { p: Post; uid: stri
         </div>
       </Link>
       {p.text && (
-        <Link href={`/community/${p.id}`} className="mt-3 block line-clamp-3 text-sm leading-relaxed">{p.text}</Link>
+        <Link href={`/community/${p.id}`} dir={textDir(p.text)} className="mt-3 block line-clamp-3 text-sm leading-relaxed">{p.text}</Link>
       )}
       <PostAttachments post={p} />
       <div className="mt-3 flex items-center gap-4 border-t border-border pt-3 text-sm">

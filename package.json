@@ -24,6 +24,7 @@
     "test:whiteboard": "npx --yes firebase-tools@13 emulators:exec --only database --project baczone-whiteboard-test \"node whiteboard-rules-test.mjs\"",
     "test:paid-room": "npx --yes firebase-tools@13 emulators:exec --only database --project baczone-paid-room-test \"node paid-room-rules-test.mjs\"",
     "test:stage": "npx --yes firebase-tools@13 emulators:exec --only database --project baczone-stage-test \"node stage-rules-test.mjs\"",
+    "test:teacher-contact": "npx --yes firebase-tools@13 emulators:exec --only database --project baczone-teacher-contact-test \"node teacher-contact-rules-test.mjs\"",
     "test:paid-access": "npx --yes firebase-tools@13 emulators:exec --only database --project baczone-paid-access-test \"node paid-access-rules-test.mjs\"",
     "audit:specialities": "node scripts/audit-specialities.mjs"
   },

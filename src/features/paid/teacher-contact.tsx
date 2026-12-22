@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import {
-  listenTeacherContact, saveTeacherContact, type TeacherContact, type TeacherContactVisibility,
+  listenTeacherContact, saveTeacherContact, type TeacherContact,
 } from "@/features/paid/teacher-sales";
 import {
-  CONTACT_META, CONTACT_ORDER, ContactIcon, type ContactKey,
+  CONTACT_META, CONTACT_ORDER, ContactIcon,
 } from "@/features/paid/teacher-contact-card";
+import type { ContactKey } from "@/features/paid/contact-links";
 
 /* ════════════════════════════════════════════════════════════
    بيانات تواصل الأستاذ
@@ -16,8 +17,8 @@ import {
    هذه إضافة لمن يريد أن يُوصل إليه خارجها.
 
    **الخصوصية قرار الأستاذ لا قرارنا:**
-   • خاصّة (الافتراضي) → الإدارة وحدها تراها، للتسوية المالية.
-   • عامّة → كل زائر يراها في صفحته.
+   • الإدارة فقط (الافتراضي) → للتسوية المالية.
+   • التلاميذ، أو الجميع → تظهر في صفحته.
 
    بدأنا بالخاصّ عمداً: نشر رقم هاتف بالخطأ لا يمكن التراجع عنه بعد أن
    يُنسَخ. والافتراض الآمن أولى حين يكون الخطأ غير قابل للإصلاح.
@@ -26,20 +27,14 @@ import {
 /* الشبكات المدعومة — الهاتف له خانته الخاصّة أعلاه */
 const NET_KEYS: ContactKey[] = CONTACT_ORDER.filter((k) => k !== "phone");
 
-function editorVisibility(value: TeacherContactVisibility | undefined): "admin" | "students" | "all" {
-  if (value === "public" || value === "all") return "all";
-  if (value === "students") return "students";
-  return "admin";
-}
-
 export function TeacherContactEditor({ uid }: { uid: string }) {
-  const [c, setC] = useState<TeacherContact>({ visibility: "admin", links: [] });
+  const [c, setC] = useState<TeacherContact>({ audience: "admin", links: [] });
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
     const unsub = listenTeacherContact(uid, (v) => {
-      if (v) setC({ visibility: editorVisibility(v.visibility), phone: v.phone ?? "", links: v.links ?? [] });
+      if (v) setC({ audience: v.audience, phone: v.phone ?? "", links: v.links ?? [] });
     });
     return () => { if (typeof unsub === "function") unsub(); };
   }, [uid]);
@@ -76,7 +71,7 @@ export function TeacherContactEditor({ uid }: { uid: string }) {
     <section className="mx-auto mt-4 max-w-md px-4">
       <div className="rounded-2xl border border-border bg-surface p-5">
         <div className="mb-1 flex items-center gap-2">
-          <Icon name="users" size={16} className="text-secondary" />
+          <Icon name="users" size={16} className="text-primary" />
           <h2 className="font-display text-base font-extrabold">وسائل التواصل معك</h2>
         </div>
         <p className="mb-4 text-[11.5px] leading-relaxed text-text-muted">
@@ -97,7 +92,7 @@ export function TeacherContactEditor({ uid }: { uid: string }) {
             معروفة مسبقاً — فيظهر شعارها الصحيح، ولا يكتب اسماً يدوياً
             قد يخطئ فيه فلا نعرف أي شعار نعرض. */}
         <label className="mb-1.5 block text-[11px] font-bold text-text-muted">
-          حساباتك (ضع الرابط فقط — اترك ما لا تملكه فارغاً)
+          حساباتك (الرابط أو اسم الحساب — اترك ما لا تملكه فارغاً)
         </label>
         <div className="space-y-2">
           {NET_KEYS.map((k) => {
@@ -133,20 +128,21 @@ export function TeacherContactEditor({ uid }: { uid: string }) {
               <button
                 key={o.v}
                 type="button"
-                onClick={() => setC({ ...c, visibility: o.v })}
+                aria-pressed={c.audience === o.v}
+                onClick={() => setC({ ...c, audience: o.v })}
                 className={`min-h-[66px] rounded-xl border px-3 py-2 text-right transition ${
-                  editorVisibility(c.visibility) === o.v
+                  c.audience === o.v
                     ? "border-primary bg-primary/10 shadow-sm"
                     : "border-border hover:border-primary/40"
                 }`}
               >
-                <span className="block text-xs font-extrabold">{o.t}</span>
+                <span className="flex items-center justify-between text-xs font-extrabold">{o.t}{c.audience === o.v && <Icon name="check" size={14} className="text-primary" />}</span>
                 <span className="mt-1 block text-[10.5px] leading-relaxed text-text-muted">{o.d}</span>
               </button>
             ))}
           </div>
           <p className="mt-2 rounded-lg bg-primary/5 px-2.5 py-1.5 text-[10.5px] leading-relaxed text-text-muted">
-            ستظهر لك معاينة العرض بحسب اختيارك، ويمكنك تغيير هذا القرار لاحقاً.
+            الإدارة تراها في كلّ الأحوال، ويمكنك تغيير اختيارك متى شئت.
           </p>
         </div>
 
@@ -157,7 +153,8 @@ export function TeacherContactEditor({ uid }: { uid: string }) {
         >
           {saving ? "..." : "حفظ"}
         </button>
-        {msg && <p className="mt-2 text-center text-[11.5px] font-bold text-secondary">{msg}</p>}
+        <a href={`/u/${uid}`} className="mt-2 block py-2 text-center text-xs font-bold text-primary hover:underline">شاهد صفحتك كما تظهر للتلاميذ</a>
+        {msg && <p role="status" className="mt-2 text-center text-[11.5px] font-bold text-primary">{msg}</p>}
       </div>
     </section>
   );
