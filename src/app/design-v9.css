@@ -1341,3 +1341,56 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
   .bz-pubheader-inner > nav .bz-pubnav { padding: 0 10px; gap: 5px; }
   .bz-pubheader-inner > nav .bz-pubnav > svg:first-child { display: none; }
 }
+
+/* ═══ ملفّ الأستاذ (/u/[uid]) ═══
+   الغلاف ورق مربّعات على نيليّ ليليّ: كرّاس التلميذ، لا تدرّج عامّ. */
+.bz-teacher-cover {
+  height: 104px;
+  background:
+    linear-gradient(rgb(255 255 255 / .09) 1px, transparent 1px) 0 -1px / 22px 22px,
+    linear-gradient(90deg, rgb(255 255 255 / .09) 1px, transparent 1px) -1px 0 / 22px 22px,
+    linear-gradient(255deg, #3044E0, #1B2478 60%, #0F1540);
+}
+@media (min-width: 640px) { .bz-teacher-cover { height: 128px; } }
+.bz-v9-social .bz-teacher-hero.bz-teacher-hero { border-radius: 28px; }
+
+.bz-teacher-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--v9-line);
+}
+.bz-teacher-tabs::-webkit-scrollbar { display: none; }
+.bz-teacher-tabs > button {
+  position: relative;
+  flex: 1 0 auto;
+  min-height: 48px;
+  padding: 0 8px;
+  color: var(--v9-muted);
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.bz-teacher-tabs > button > span { margin-inline-start: 3px; font-size: 11.5px; font-weight: 600; opacity: .75; }
+.bz-teacher-tabs > button:hover,
+.bz-teacher-tabs > button[aria-selected="true"] { color: var(--v9-link); }
+.bz-teacher-tabs > button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 8px;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--v9-link);
+}
+.bz-teacher-tabs > button:focus-visible { outline: 2px solid var(--v9-link); outline-offset: -3px; border-radius: 12px; }
+@media (min-width: 640px) { .bz-teacher-tabs > button { padding: 0 14px; font-size: 14.5px; } }
+
+/* رأس لوحة الأرباح: نفس ورق المربّعات */
+.bz-earnings-top {
+  background:
+    linear-gradient(rgb(255 255 255 / .07) 1px, transparent 1px) 0 -1px / 22px 22px,
+    linear-gradient(90deg, rgb(255 255 255 / .07) 1px, transparent 1px) -1px 0 / 22px 22px,
+    linear-gradient(255deg, #3044E0, #1B2478 60%, #0F1540);
+}

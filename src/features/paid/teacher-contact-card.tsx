@@ -1,24 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { listenTeacherContact, type TeacherContact, type TeacherContactVisibility } from "@/features/paid/teacher-sales";
+import Link from "next/link";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faCheck, faCopy, faEye, faShieldHalved } from "@fortawesome/free-solid-svg-icons";
+import { listenTeacherContact, type ContactAudience, type TeacherContact } from "@/features/paid/teacher-sales";
+import { contactHref, contactText, type ContactKey } from "@/features/paid/contact-links";
 
-/* ════════════════════════════════════════════════════════════
-   عرض وسائل تواصل الأستاذ
+/* وسائل تواصل الأستاذ في ملفّه.
 
-   🐛 **سبب اختفاء الرابط**: بنيت المحرّر ولم أبنِ العرض إطلاقاً — كان
-   الأستاذ يحفظ رابطه ولا يظهر لأحد. هذا الملفّ هو الجزء الناقص.
+   من يراها — قرار الأستاذ، ويُطبَّق هنا وحده:
+   • الإدارة تراها دائماً، وصاحبها كذلك (وإلّا ظنّ أنّها لم تُحفظ).
+   • «التلاميذ» → حسابات التلاميذ. «الجميع» → كلّ مسجَّل.
 
-   **قواعد الظهور** — تُطبَّق في مكان واحد فلا تتناقض:
-   • عامّة  → يراها كل من يفتح صفحته.
-   • خاصّة → **الإدارة وحدها**، ولا تظهر للتلميذ ولا للأستاذ الآخر.
-   • صاحب الحساب يرى بياناته دائماً (وإلّا ظنّ أنّها لم تُحفظ).
-
-   وكل شبكة بشعارها ولونها: الأيقونة تُقرأ قبل النصّ، والتلميذ يميّز
-   فيسبوك من تيليغرام بلمحة.
-════════════════════════════════════════════════════════════ */
-
-export type ContactKey = "phone" | "facebook" | "instagram" | "telegram" | "whatsapp" | "youtube" | "website";
+   الشعار يُقرأ قبل النصّ، والرقم مكتوب: التلميذ قد يحفظه أو ينسخه
+   بدل الاتصال فوراً. */
 
 export const CONTACT_META: Record<ContactKey, {
   label: string;
@@ -30,7 +26,7 @@ export const CONTACT_META: Record<ContactKey, {
   filled?: boolean;
 }> = {
   phone: {
-    label: "الهاتف", color: "#1E8A5F", placeholder: "0X XX XX XX XX", filled: true,
+    label: "الهاتف", color: "#3044E0", placeholder: "0X XX XX XX XX", filled: true,
     path: "M6.6 2.9c.5-.4 1.2-.3 1.6.2l1.9 2.6c.3.5.3 1.1-.1 1.5L8.7 8.5c-.3.3-.4.7-.2 1a10 10 0 0 0 6 6c.4.2.8 0 1-.2l1.3-1.3c.4-.4 1-.4 1.5-.1l2.6 1.9c.5.4.6 1.1.2 1.6l-1.2 1.4c-.6.7-1.6 1-2.5.7A18 18 0 0 1 4.5 6.6c-.3-.9 0-1.9.7-2.5z",
   },
   facebook: {
@@ -46,7 +42,7 @@ export const CONTACT_META: Record<ContactKey, {
     path: "M21.6 4.3 18.4 19c-.2 1-.9 1.3-1.7.8l-4.6-3.4-2.2 2.1c-.3.3-.5.5-1 .5l.4-4.8 8.8-8c.4-.3-.1-.5-.6-.2L6.6 12.8 2 11.4c-1-.3-1-1 .2-1.5l18-6.9c.8-.3 1.6.2 1.4 1.3z",
   },
   whatsapp: {
-    label: "واتساب", color: "#25D366", placeholder: "wa.me/213…", filled: true,
+    label: "واتساب", color: "#25D366", placeholder: "0X XX XX XX XX", filled: true,
     path: "M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm5.3 14c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-1.6-.1a12 12 0 0 1-5.9-5.2c-.4-.7-.7-1.5-.7-2.2 0-.8.4-1.5.8-1.8.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2 0 .4-.1.5l-.4.5c-.1.2-.3.3-.1.6a8 8 0 0 0 3.6 3.1c.3.1.5.1.7-.1l.7-.8c.2-.2.4-.2.6-.1l1.8.9c.2.1.4.2.4.4z",
   },
   youtube: {
@@ -75,95 +71,105 @@ export function ContactIcon({ k, size = 18 }: { k: ContactKey; size?: number }) 
   );
 }
 
-/** الرابط الذي يُفتح فعلاً — الهاتف يفتح المتّصل لا المتصفّح */
-export function hrefFor(k: ContactKey, value: string): string {
-  const v = value.trim();
-  if (k === "phone") return `tel:${v.replace(/\s+/g, "")}`;
-  if (k === "whatsapp" && /^[+\d\s]+$/.test(v)) {
-    return `https://wa.me/${v.replace(/[^\d]/g, "")}`;
-  }
-  return /^https?:\/\//i.test(v) ? v : `https://${v}`;
-}
+const AUDIENCE_LABEL: Record<ContactAudience, string> = {
+  admin: "تراها الإدارة وحدها",
+  students: "يراها التلاميذ",
+  all: "يراها الجميع",
+};
 
-function normalizedVisibility(value: TeacherContactVisibility | undefined): "admin" | "students" | "all" {
-  if (value === "public" || value === "all") return "all";
-  if (value === "students") return "students";
-  return "admin";
+export function useTeacherContact(uid: string) {
+  const [state, setState] = useState<{ ready: boolean; contact: TeacherContact | null }>({ ready: false, contact: null });
+  useEffect(() => listenTeacherContact(uid, (contact) => setState({ ready: true, contact })), [uid]);
+  return state;
 }
 
 export function TeacherContactCard({
-  uid, viewerUid, viewerIsAdmin, viewerRole,
+  uid, isOwner = false, viewerIsAdmin = false, viewerRole,
 }: {
   uid: string;
-  viewerUid?: string;
+  isOwner?: boolean;
   viewerIsAdmin?: boolean;
   viewerRole?: string;
 }) {
-  const [c, setC] = useState<TeacherContact | null>(null);
+  const { ready, contact } = useTeacherContact(uid);
+  const [copied, setCopied] = useState(false);
+  if (!ready) return null;
 
-  useEffect(() => {
-    const unsub = listenTeacherContact(uid, setC);
-    return () => { if (typeof unsub === "function") unsub(); };
-  }, [uid]);
+  const privileged = isOwner || viewerIsAdmin;
+  const audience = contact?.audience ?? "admin";
+  if (!privileged && audience !== "all" && !(audience === "students" && viewerRole && viewerRole !== "teacher")) return null;
 
-  if (!c) return null;
+  const saved = new Map((contact?.links ?? []).map((l) => [l.label, l.url]));
+  if (contact?.phone) saved.set("phone", contact.phone);
+  const items = CONTACT_ORDER.filter((k) => saved.get(k)).map((k) => ({ k, value: saved.get(k)! }));
 
-  const isOwner = Boolean(viewerUid && viewerUid === uid);
-  const visibility = normalizedVisibility(c.visibility);
-  const canView = isOwner || viewerIsAdmin || visibility === "all" || (visibility === "students" && viewerRole === "student");
-  // قرار الظهور في مكان واحد فلا يتناقض بين الأسطح
-  if (!canView) return null;
+  if (items.length === 0) {
+    if (!privileged) return null;
+    return (
+      <section className="mt-3 rounded-2xl border border-border bg-surface px-5 py-4 text-sm">
+        <h2 className="font-display font-extrabold text-text-primary">التواصل</h2>
+        <p className="mt-1 leading-relaxed text-text-muted">
+          {isOwner ? "لم تضع رقماً ولا حساباً بعد. " : "لم يضع الأستاذ رقماً ولا حساباً بعد."}
+          {isOwner && <Link href="/profile" className="font-bold text-primary hover:underline">أضف وسائل التواصل</Link>}
+        </p>
+      </section>
+    );
+  }
 
-  const items = (c.links ?? [])
-    .map((l) => ({ k: (l.label as ContactKey), url: l.url }))
-    .filter((x) => x.url && CONTACT_META[x.k]);
-
-  if (c.phone) items.unshift({ k: "phone", url: c.phone });
-  if (items.length === 0) return null;
+  async function copyPhone(value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch { /* المتصفّح منع النسخ: الرقم ظاهر على كلّ حال */ }
+  }
 
   return (
-    <section className="mx-auto mt-4 max-w-md px-4">
-      <div className="rounded-2xl border border-border bg-surface p-4">
-        <div className="mb-3 flex items-start justify-between gap-3">
-          <div>
-            <h2 className="font-display text-sm font-extrabold">تواصل مع الأستاذ</h2>
-            <p className="mt-1 text-[10.5px] text-text-muted">اختر الوسيلة المناسبة للتواصل معه خارج المنصّة.</p>
-          </div>
-          {isOwner && (
-            <span className="shrink-0 rounded-full bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary">
-              {visibility === "admin" ? "للإدارة" : visibility === "students" ? "للتلاميذ" : "للجميع"}
-            </span>
-          )}
-        </div>
-
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {items.map((x, i) => {
-            const m = CONTACT_META[x.k];
-            return (
-              <a
-                key={`${x.k}-${i}`}
-                href={hrefFor(x.k, x.url)}
-                target={x.k === "phone" ? undefined : "_blank"}
-                rel="noreferrer"
-                className="flex items-center gap-2 rounded-xl border border-border p-2.5 transition hover:-translate-y-0.5 hover:shadow-sm"
-                style={{ borderColor: `${m.color}33` }}
-              >
-                <span
-                  className="grid h-8 w-8 shrink-0 place-items-center rounded-lg"
-                  style={{ background: `${m.color}1A`, color: m.color }}
-                >
-                  <ContactIcon k={x.k} size={17} />
-                </span>
-                <span className="min-w-0 flex-1 text-xs font-bold">{m.label}</span>
-              </a>
-            );
-          })}
-        </div>
-
-        <p className="mt-2.5 text-[10.5px] leading-relaxed text-text-muted">
-          يمكنك أيضاً مراسلته داخل المنصّة مباشرة.
-        </p>
+    <section className="mt-3 rounded-2xl border border-border bg-surface p-4 sm:p-5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+        <h2 className="font-display text-base font-extrabold text-text-primary">تواصل مع الأستاذ</h2>
+        {privileged && (
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-text-muted">
+            <FontAwesomeIcon icon={audience === "admin" ? faShieldHalved : faEye} className="h-3 w-3" />
+            {AUDIENCE_LABEL[audience]}
+            {isOwner && <Link href="/profile" className="text-primary hover:underline">تعديل</Link>}
+          </span>
+        )}
       </div>
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {items.map(({ k, value }) => {
+          const m = CONTACT_META[k];
+          const text = contactText(k, value);
+          return (
+            <li key={k} className={`relative min-w-0 ${k === "phone" ? "col-span-2 sm:col-span-1" : ""}`}>
+              <a
+                href={contactHref(k, value)}
+                target={k === "phone" ? undefined : "_blank"}
+                rel="noopener noreferrer nofollow"
+                className={`flex min-h-[60px] items-center gap-2 rounded-2xl bg-background p-2 min-[360px]:gap-2.5 min-[360px]:p-2.5 transition hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${k === "phone" ? "pe-12" : ""}`}
+              >
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl text-white min-[360px]:h-10 min-[360px]:w-10" style={{ background: m.color }}>
+                  <ContactIcon k={k} size={19} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-extrabold text-text-primary">{m.label}</span>
+                  {text && <span dir="ltr" className="block truncate text-right text-[11px] tabular-nums text-text-muted min-[360px]:text-xs">{text}</span>}
+                </span>
+              </a>
+              {k === "phone" && (
+                <button
+                  type="button"
+                  onClick={() => copyPhone(text)}
+                  aria-label={copied ? "نُسخ الرقم" : "نسخ الرقم"}
+                  className="absolute inset-y-0 end-1 my-auto grid h-10 w-10 place-items-center rounded-full text-text-muted transition hover:text-primary"
+                >
+                  <FontAwesomeIcon icon={copied ? faCheck : faCopy} className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

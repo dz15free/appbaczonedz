@@ -4,6 +4,7 @@ import { toast } from "@/components/ui/toast";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { textDir } from "@/lib/text-dir";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight, faArrowUp, faArrowDown, faPaperPlane, faUserPlus, faTrash, faFlag, faReply, faXmark, faSpinner, faLock, faLockOpen, faPenToSquare } from "@fortawesome/free-solid-svg-icons";
 import { useAuth } from "@/features/auth/auth-provider";
@@ -208,7 +209,7 @@ export default function PostPage() {
             )}
           </div>
         </div>
-        <div className="mt-1 whitespace-pre-wrap text-sm"><RichText text={c.text} compact mentions={c.mentions} /></div>
+        <div dir={textDir(c.text)} className="mt-1 whitespace-pre-wrap text-sm"><RichText text={c.text} compact mentions={c.mentions} /></div>
       </div>
     );
   }
@@ -316,7 +317,7 @@ export default function PostPage() {
                 </div>
               ) : (
                 post.text && (
-                  <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">
+                  <p dir={textDir(post.text)} className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">
                     <RichText text={post.text} noPreview={!!post.media?.length || !!post.attachmentId} mentions={post.mentions} />
                     {post.editedAt && <span className="ms-2 text-xs text-text-muted">(مُعدّل)</span>}
                   </p>
