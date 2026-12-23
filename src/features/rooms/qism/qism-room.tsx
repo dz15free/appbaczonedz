@@ -149,8 +149,12 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const board = useRef<BoardApi | null>(null);
 
   const [panel, setPanel] = useState<PanelId | null>(null);
-  /* حقيبة المادّة بجانب السبورة من البداية على الحاسوب، ما لم يغلقها الأستاذ من قبل */
-  const [kitOpen, setKitOpen] = useState(() => { try { return canDraw && localStorage.getItem("bz-kit") !== "0"; } catch { return canDraw; } });
+  /* حقيبة المادّة مفتوحة من البداية حيث لا تأخذ من السبورة شيئاً: ما يبقى من العرض
+     بعدها (268 + حافّتان) يسع سبورة 16:9 بارتفاع الشاشة المتاح، وحافّة الطباشير في
+     سطر واحد. وإلّا تُفتح بزرّها. واختيار الأستاذ السابق يغلب في الحالتين. */
+  const [kitOpen, setKitOpen] = useState(() => {
+    try { const was = localStorage.getItem("bz-kit"); return canDraw && (was ? was === "1" : window.innerWidth - 314 >= Math.max(985, (window.innerHeight - 236) * 16 / 9)); } catch { return false; }
+  });
   const [kitStart, setKitStart] = useState<string>();
   const [edit, setEdit] = useState<{ id: string; tex: string } | null>(null);
   const [fn, setFn] = useState<string>();

@@ -26,7 +26,7 @@ import { LiveAvatar } from "@/components/ui/live-avatar";
 const TOOLS = [
   { href: "/community?compose=1", label: "أضف منشوراً", desc: "شارك نصيحة أو ملفّاً مع تلاميذك", icon: faPenToSquare, tone: "bg-primary/10 text-primary" },
   { href: "/courses/new",         label: "أنشئ دورة",   desc: "دورة كاملة تمرّ بمراجعة الإدارة", icon: faGraduationCap, tone: "bg-secondary/10 text-secondary" },
-  { href: "/rooms?create=1",      label: "غرفة مراجعة", desc: "افتح حصّة مباشرة الآن أو جدولها", icon: faChalkboardUser, tone: "bg-danger/10 text-danger" },
+  { href: "/rooms?new=1",         label: "غرفة مراجعة", desc: "افتح حصّة مباشرة الآن أو جدولها", icon: faChalkboardUser, tone: "bg-danger/10 text-danger" },
   { href: "/library",             label: "أضف ملخّصاً", desc: "ارفع ملخّصاً إلى مكتبة البكالوريا", icon: faBookOpen, tone: "bg-emerald-500/10 text-emerald-600" },
   { href: "/courses/teach",       label: "دوراتي",      desc: "حالة دوراتك وملاحظات المراجعة", icon: faGraduationCap, tone: "bg-amber-500/10 text-amber-600" },
 ] as const;

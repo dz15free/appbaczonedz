@@ -127,6 +127,9 @@ const TEXT_SIZE_LABEL = ["صغير", "عادي", "كبير", "عنوان"];
    ما تسمح به المساحة، ويظلّ على الهاتف **نفس اللوح** موسّطاً لا شكلاً
    آخر — فما يراه التلميذ هو ما يراه الأستاذ بالضبط. */
 const BOARD_AR = 16 / 9;
+/* إطار أطول من السبورة بهذا القدر: هامش فوقها وتحتها لا يُكتب عليه، فيملؤه
+   من بيده القلم بالتكبير (القياس على الإطار نفسه لا على نوع الجهاز) */
+const TALL = 1.2;
 
 /* الاختيار أداة تفاعل لا نوع شكل — لذلك يبقى خارج Kind
    فلا يتسرّب إلى قاعدة البيانات ولا يُخزَّن كشكل. */
@@ -1186,6 +1189,8 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
   const [portrait, setPortrait] = useState(false);
   /** ارتفاع الهامش الرمادي فوق اللوح — يُقاس في دورة التحجيم */
   const [topGap, setTopGap] = useState(0);
+  /** عرض الإطار حين يكون أطول من السبورة بوضوح (هاتف أو لوحيّ واقف)، وإلّا 0 */
+  const [tallW, setTallW] = useState(0);
   /* يُقرأ بعد التركيب لا في أوّل رسم: قراءته على الخادم تُنتج HTML
      مختلفاً عن العميل فيصرخ React بعدم تطابق التوليد. */
   const [canLock, setCanLock] = useState(false);
@@ -1383,6 +1388,7 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
          إن وجد فيه سعة حقيقية. القياس هو الفرق بين وعدٍ بألّا نغطّي
          شيئاً وبين رجاءٍ ألّا نغطّي. */
       setTopGap(Math.floor(Math.max(0, (availH - bh) / 2)));
+      setTallW(availH / bh >= TALL ? Math.round(availW) : 0);
 
       /* بصمة: نفس المقاس ⇒ لا كتابة ولا إعادة رسم. هذه هي التي تقطع
          حلقة `ResizeObserver` (الكتابة تُخطر المراقب فيقيس فيكتب…)
@@ -1391,8 +1397,17 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
       if (key === lastKey) return;
       lastKey = key;
 
+      const was = { w: board.clientWidth, h: board.clientHeight, ...viewRef.current };
       board.style.width = `${bw}px`;
       board.style.height = `${bh}px`;
+      /* لوح مكبّر وتغيّر مقاسه الأساسيّ (لوحة المفاتيح، لوحة جانبية): يبقى بحجمه
+         المرئيّ وفي مكانه، ولا تنفصل حافّته عن حافّة الإطار */
+      if (night && was.k > 1.02 && was.w > 2 && was.w !== bw) {
+        const k = Math.min(4, (was.k * was.w) / bw);
+        setView(lookAt(k, 0.5 - was.tx / (was.w * was.k), 0.5 - was.ty / (was.h * was.k)));
+        const ed = edRef.current;
+        if (ed) window.setTimeout(() => { if (edRef.current) reveal(edBounds(edRef.current)); }, 60);
+      }
       /* الهامش السفلي هو المساحة المحجوزة نفسها: التوسيط يحسبها مع
          اللوح، فيستقرّ اللوح فوق الكونسول لا خلفه. */
       board.style.marginBottom = `${reserve}px`;
@@ -2188,7 +2203,8 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
     a?.setSelectionRange(ed.value.length, ed.value.length);
     const show = () => { const now = edRef.current; if (now) reveal(edBounds(now)); };
     show();
-    if (phone) window.setTimeout(show, 380);
+    // لوحة المفاتيح تقصّر المكان بعد فتحها: على كلّ شاشة لمس لا على الهاتف وحده
+    if (phone || window.matchMedia("(pointer: coarse)").matches) window.setTimeout(show, 380);
   }
   function edBounds(ed: Editing): Bounds | null {
     if (ed.cell) {
@@ -2976,7 +2992,7 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
     };
   }
 
-  /* ── الهاتف الواقف: لوح الأستاذ يملأ الارتفاع ويتحرّك، وخريطة صغيرة
+  /* ── الشاشة الواقفة: لوح الأستاذ يملأ الارتفاع ويتحرّك، وخريطة صغيرة
      تُريه السبورة كاملة ── */
   const mapRef = useRef<HTMLCanvasElement>(null);
   const [wrapEl, setWrapEl] = useState<HTMLDivElement | null>(null);
@@ -2986,22 +3002,35 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
     const w = wrapRef.current, b = boardRef.current;
     if (!w || !b || b.clientHeight < 2) return;
     const k = Math.min(4, Math.max(1, (w.clientHeight - 4) / b.clientHeight));
-    if (k < 1.15) { setView({ k: 1, tx: 0, ty: 0 }); return; }
+    if (k < TALL) { setView({ k: 1, tx: 0, ty: 0 }); return; }
     setView({ k, tx: -Math.max(0, (b.clientWidth * k - w.clientWidth) / 2), ty: 0 });
   }, []);
-  const didFit = useRef(false);
+  const didFit = useRef(0);
   // انتهى من الكتابة (أو سُحب القلم): تعود السبورة كاملة، ويتكرّر الملء إن كتب ثانيةً.
   useEffect(() => {
     if (!night || canDraw || !didFit.current) return;
-    didFit.current = false;
+    didFit.current = 0;
     setView({ k: 1, tx: 0, ty: 0 });
   }, [night, canDraw]);
   useEffect(() => {
-    if (!night || !canDraw || !isPhone || !portrait || didFit.current) return;
-    didFit.current = true;
-    const t = window.setTimeout(fitTall, 350);
+    /* مرّة لكلّ عرض: من عاد بيده إلى السبورة كاملة لا نكبّرها عليه، ومن
+       أدار جهازه أو فتح لوحة بجانبها يُملأ له المكان الجديد. ولوحة المفاتيح
+       تغيّر الارتفاع وحده فلا تحرّك شيئاً. */
+    if (!night || !canDraw || !tallW || didFit.current === tallW) return;
+    const t = window.setTimeout(() => { didFit.current = tallW; fitTall(); }, 350);
     return () => window.clearTimeout(t);
-  }, [night, canDraw, isPhone, portrait, fitTall]);
+  }, [night, canDraw, tallW, fitTall]);
+  useEffect(() => {
+    if (!night || !canDraw) return;
+    const read = () => {
+      const w = wrapRef.current;
+      if (!didFit.current || !w || Math.abs(w.clientWidth - didFit.current) < 2) return;
+      // صار الإطار عريضاً (تدوير): السبورة كاملة فيه بلا تكبير
+      if (w.clientHeight / (w.clientWidth / BOARD_AR) < TALL) { didFit.current = 0; setView({ k: 1, tx: 0, ty: 0 }); }
+    };
+    const t = window.setTimeout(read, 400);
+    return () => window.clearTimeout(t);
+  }, [night, canDraw, tallW]);
   useEffect(() => {
     if (!night || !zoomed) return;
     const paint = () => {
@@ -3742,7 +3771,7 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
           quick={quick}
           zoomed={zoomed}
           onZoom={() => (zoomed ? setView({ k: 1, tx: 0, ty: 0 }) : fitTall())}
-          tall={isPhone && portrait}
+          tall={tallW > 0 || (isPhone && portrait)}
         />
       )}
 
