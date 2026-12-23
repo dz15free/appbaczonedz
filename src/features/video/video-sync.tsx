@@ -13,11 +13,21 @@ declare global {
   interface Window { YT: any; onYouTubeIframeAPIReady?: () => void; }
 }
 
+import { isAppMode } from "@/lib/app-mode";
 import { detectSource, videoStateFor, type VideoState } from "@/features/video/video-url";
 
 /* واجهة BacZone Player للمالك — أزرارنا فوق المشغّل، والتزامن أدناه كما هو */
 import { PlayerChrome, youtubeAdapter, html5Adapter, type MediaAdapter } from "@/components/player/bz-player";
 import { DEFAULT_LOGO } from "@/lib/brand-assets";
+
+/** هل يسمح المتصفّح بالصوت دون لمسة على الفيديو؟ التطبيق نعم. والمتصفّح إن
+    لمس التلميذ الصفحة قبلها (دخل من الباب). iPhone يشترط لمسة في كلّ مرّة. */
+function soundAllowed(): boolean {
+  if (typeof navigator === "undefined") return false;
+  if (isAppMode()) return true;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  return !ios && !!(navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive;
+}
 
 export function VideoSync({ roomId, isOwner, onEnded, onPicking }: {
   roomId: string;
@@ -33,7 +43,9 @@ export function VideoSync({ roomId, isOwner, onEnded, onPicking }: {
      والزرّ والنصيحة يأخذون المسرح كلّه فلا يظهر من الفيديو إلّا أزراره. */
   const [editingUrl, setEditingUrl] = useState(false);
   const [state, setState] = useState<VideoState | null>(null);
-  const [needsTap, setNeedsTap] = useState(false);
+  /* صوت التلميذ حالة واحدة يُشتقّ منها الزرّ. كان الزرّ يظهر عند تحميل فيديو
+     يعمل فقط: من دخل والفيديو متوقّف بقي بلا صوت وبلا زرّ. */
+  const [heard, setHeard] = useState(false);
   const [buffering, setBuffering] = useState(false);
   const statePath = `roomLive/${roomId}/videoState`;
 
@@ -49,7 +61,10 @@ export function VideoSync({ roomId, isOwner, onEnded, onPicking }: {
   const applyingRemote = useRef(false);
   const stateRef = useRef<VideoState | null>(null);
   const mp4Ref = useRef<HTMLVideoElement>(null);
-  const studentUnmuted = useRef(false); // هل فعّل التلميذ الصوت يدوياً؟
+  const studentUnmuted = useRef(false); // هل صوت التلميذ مفتوح؟
+  const refused = useRef(false);        // جرّبنا الصوت بلا لمسة فرفضه المتصفّح
+  const guard = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const setSound = (on: boolean) => { studentUnmuted.current = on; setHeard(on); };
   const stageRef = useRef<HTMLDivElement>(null);
   const [ytAdapter, setYtAdapter] = useState<MediaAdapter | null>(null);
   const [mp4Adapter, setMp4Adapter] = useState<MediaAdapter | null>(null);
@@ -114,9 +129,10 @@ export function VideoSync({ roomId, isOwner, onEnded, onPicking }: {
          و`onReady` يُعيد تطبيقها عبر هذه الدالة نفسها. */
       if (!p || !ytReady.current) return;
       applyingRemote.current = true;
+      trySound(s);
       if (!prev || prev.videoId !== s.videoId) {
         // التلاميذ: ابدأ مكتوماً ليسمح iOS بالتشغيل التلقائي
-        if (!isOwner) { try { p.mute?.(); } catch { /* ignore */ } }
+        if (!isOwner && !studentUnmuted.current) { try { p.mute?.(); } catch { /* ignore */ } }
 
         /* 🐛 **سبب «المالك يوقف الفيديو ولا يتوقف عند المنضمّ».**
 
@@ -138,9 +154,7 @@ export function VideoSync({ roomId, isOwner, onEnded, onPicking }: {
         if (s.isPlaying) {
           p.loadVideoById({ videoId: s.videoId, startSeconds: s.currentTime });
           setTimeout(() => {
-            p.playVideo?.();
-            // للتلاميذ: نعرض زر فك الكتم (التشغيل نجح مكتوماً)
-            if (!isOwner) setTimeout(() => setNeedsTap(true), 1200);
+            if (stateRef.current?.isPlaying) p.playVideo?.();
           }, 1200);
         } else {
           p.cueVideoById?.({ videoId: s.videoId, startSeconds: s.currentTime });
@@ -167,6 +181,7 @@ export function VideoSync({ roomId, isOwner, onEnded, onPicking }: {
     } else if (s.sourceType === "direct") {
       const v = mp4Ref.current;
       if (!v) return;
+      trySound(s);
       if (!prev || prev.videoUrl !== s.videoUrl) v.src = s.videoUrl ?? "";
       // المالك مصدر الحقيقة — لا يُعيد تطبيق حالته على نفسه (يمنع التقطيع)
       if (isOwner) { v.muted = s.muted ?? false; return; }
@@ -174,8 +189,46 @@ export function VideoSync({ roomId, isOwner, onEnded, onPicking }: {
       v.muted = (s.muted ?? false) || !studentUnmuted.current;
       const local = v.currentTime ?? 0;
       if (Math.abs(local - s.currentTime) > 3) v.currentTime = s.currentTime;
-      if (s.isPlaying && v.paused) v.play().then(() => { if (!studentUnmuted.current) setNeedsTap(true); }).catch(() => setNeedsTap(true));
+      if (s.isPlaying && v.paused) v.play().catch(() => {
+        /* رُفض الصوت بلا لمسة: يعمل مكتوماً ويظهر الزرّ */
+        refused.current = true; setSound(false); v.muted = true; v.play().catch(() => {});
+      });
       else if (!s.isPlaying && !v.paused) v.pause();
+    }
+  }
+
+  /** الصوت من أوّل لحظة حيث يُسمح به. وإن أوقف المتصفّح الفيديو بسببه
+      نعود إلى التشغيل المكتوم مع الزرّ، فلا يبقى التلميذ أمام صورة ساكنة. */
+  function trySound(s: VideoState) {
+    if (isOwner || !s.isPlaying || s.muted || studentUnmuted.current || refused.current || !soundAllowed()) return;
+    setSound(true);
+    if (s.sourceType !== "youtube") return;
+    if (guard.current) clearTimeout(guard.current);
+    guard.current = setTimeout(() => {
+      const p = ytPlayerRef.current;
+      const st = p?.getPlayerState?.();
+      if (!stateRef.current?.isPlaying || st === 1 || st === 3) return;
+      refused.current = true;
+      setSound(false);
+      try { p?.mute?.(); p?.playVideo?.(); } catch { /* ignore */ }
+    }, 4500);
+  }
+
+  /** زرّ الصوت عند التلميذ: لجهازه وحده */
+  function toggleSound() {
+    const on = !studentUnmuted.current;
+    if (guard.current) clearTimeout(guard.current);
+    setSound(on);
+    const s = stateRef.current;
+    if (s?.sourceType === "youtube") {
+      const p = ytPlayerRef.current;
+      try {
+        if (on && !s.muted) { p?.unMute?.(); if ((p?.getVolume?.() ?? 100) < 5) p?.setVolume?.(100); } else p?.mute?.();
+        if (s.isPlaying) p?.playVideo?.();
+      } catch { /* ignore */ }
+    } else if (s?.sourceType === "direct" && mp4Ref.current) {
+      mp4Ref.current.muted = !on || (s.muted ?? false);
+      if (s.isPlaying) mp4Ref.current.play().catch(() => {});
     }
   }
 
@@ -273,6 +326,7 @@ export function VideoSync({ roomId, isOwner, onEnded, onPicking }: {
 
     return () => {
       destroyed = true;
+      if (guard.current) clearTimeout(guard.current);
       ytReady.current = false;
       setYtAdapter(null);
       try { ytPlayerRef.current?.destroy?.(); } catch { /* ignore */ }
@@ -343,6 +397,8 @@ export function VideoSync({ roomId, isOwner, onEnded, onPicking }: {
   }
 
   const src = state?.sourceType;
+  /* الفيديو يعمل والتلميذ لا يسمعه: الزرّ كبير ووسط الصورة */
+  const asksSound = !isOwner && !!state?.isPlaying && !state.muted && !heard && src !== "gdrive";
   const hasVideo = !!state;
   const picking = isOwner && (!hasVideo || editingUrl);
   const pickingRef = useRef(onPicking);
@@ -492,40 +548,21 @@ export function VideoSync({ roomId, isOwner, onEnded, onPicking }: {
           </div>
         )}
 
-        {/* حاجب تفاعل التلاميذ — مع زر "اضغط لتفعيل الصوت" (الفيديو يعمل مكتوماً تلقائياً) */}
-        {!isOwner && (
-          <div
-            className="absolute inset-0 z-10"
-            style={{ touchAction: "none" }}
-            onClick={() => {
-              // الفيديو يعمل مكتوماً تلقائياً — اللمسة تفعّل الصوت فقط
-              if (needsTap) {
-                studentUnmuted.current = true; // التلميذ فعّل الصوت يدوياً
-                const s = stateRef.current;
-                // لا نفكّ الكتم إذا كان المالك كاتماً للجميع
-                const ownerMuted = s?.muted ?? false;
-                if (s?.sourceType === "youtube") {
-                  ytPlayerRef.current?.playVideo?.();
-                  if (!ownerMuted) { try { ytPlayerRef.current?.unMute?.(); } catch { /* ignore */ } }
-                } else if (s?.sourceType === "direct" && mp4Ref.current) {
-                  mp4Ref.current.muted = ownerMuted;
-                  mp4Ref.current.play?.().catch(() => {});
-                }
-                setNeedsTap(false);
-              }
-            }}
-            onContextMenu={(e) => e.preventDefault()}
-          >
-            {needsTap && hasVideo && (
-              <div className="absolute inset-x-0 bottom-4 grid place-items-center">
-                <button className="flex items-center gap-2 rounded-full bg-white/90 px-4 py-2.5 text-sm font-bold text-gray-900 shadow-xl backdrop-blur-md animate-pulse">
-                  <FontAwesomeIcon icon={faVolumeHigh} className="h-4 w-4" />
-                  اضغط لتفعيل الصوت 🔊
-                </button>
-              </div>
-            )}
-          </div>
-        )}
+        {/* حاجب تفاعل التلاميذ، وفوقه زرّ الصوت */}
+        {!isOwner && <div className="absolute inset-0 z-10" style={{ touchAction: "none" }} onClick={() => { if (asksSound) toggleSound(); }} onContextMenu={(e) => e.preventDefault()} />}
+        {!isOwner && hasVideo && src !== "gdrive" && (state?.muted ? (
+          <span className="pointer-events-none absolute bottom-3 left-3 z-20 flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-xs font-bold text-white" dir="rtl">
+            <FontAwesomeIcon icon={faVolumeXmark} className="h-3.5 w-3.5" />الصوت مغلق للجميع
+          </span>
+        ) : asksSound ? (
+          <button type="button" onClick={toggleSound} dir="rtl" className="absolute inset-x-0 bottom-4 z-20 mx-auto flex min-h-11 w-max items-center gap-2 rounded-full bg-white px-5 text-sm font-bold text-gray-900 shadow-xl">
+            <FontAwesomeIcon icon={faVolumeHigh} className="h-4 w-4" />تشغيل صوت الفيديو
+          </button>
+        ) : (
+          <button type="button" onClick={toggleSound} aria-label={heard ? "كتم صوت الفيديو عندي" : "تشغيل صوت الفيديو"} title={heard ? "كتم الصوت عندي" : "تشغيل الصوت"} className="absolute bottom-3 left-3 z-20 grid h-11 w-11 place-items-center rounded-full bg-black/55 text-white">
+            <FontAwesomeIcon icon={heard ? faVolumeHigh : faVolumeXmark} className="h-4 w-4" />
+          </button>
+        ))}
       </div>
     </div>
   );

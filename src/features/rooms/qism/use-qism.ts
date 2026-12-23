@@ -8,7 +8,7 @@ import { rtdb } from "@/lib/firebase/config";
    حالة «القسم» المشتركة
 
      qism    يكتبها صاحب الغرفة: مسار الحصّة، المثبّت، الجلسة
-     pulse   فهمت / ما فهمتش: بمفتاح عشوائيّ، بلا أيّ معرّف للتلميذ
+     pulse   جواب «هل فهمت؟»: بمفتاح عشوائيّ، بلا أيّ معرّف للتلميذ
      advice  نصائح الجلسة
 
    كلّ كتابة هنا مساعدة لا شرط: إن رفضتها القاعدة تبقى الحصّة شغّالة
@@ -61,11 +61,8 @@ export function useQism(roomId: string, isOwner: boolean, enabled: boolean) {
 
 /* ── النبض ── */
 
-export type PulseValue = "ok" | "no" | "stuck";
+export type PulseValue = "ok" | "no";
 interface PulseRow { v: PulseValue; at: number; r?: number }
-
-/** «ما فهمتش هنا» تُعرض دقيقتين ثمّ تخفت: توقّفٌ قديم لا يعني الآن */
-const STUCK_MS = 120_000;
 
 function deviceKey(roomId: string): string {
   const k = `bz-pulse-${roomId}`;
@@ -83,11 +80,10 @@ function deviceKey(roomId: string): string {
   } catch { return make(); }
 }
 
-export interface Pulse { ok: number; no: number; stuck: number; mine: PulseValue | null; stuckMine: boolean; send: (v: PulseValue | null) => void; clear: () => void; clearStuck: () => void }
+export interface Pulse { ok: number; no: number; mine: PulseValue | null; send: (v: PulseValue) => void; clear: () => void }
 
 export function usePulse(roomId: string, round: number, enabled: boolean): Pulse {
   const [rows, setRows] = useState<Record<string, PulseRow>>({});
-  const [now, setNow] = useState(() => Date.now());
   const key = useRef("");
   const armed = useRef(false);
 
@@ -96,47 +92,31 @@ export function usePulse(roomId: string, round: number, enabled: boolean): Pulse
     key.current = deviceKey(roomId);
     const unsub = onValue(ref(rtdb, `roomLive/${roomId}/pulse`), (s) => {
       setRows((s.val() as Record<string, PulseRow>) ?? {});
-      setNow(Date.now());
     }, () => {});
-    const t = window.setInterval(() => setNow(Date.now()), 15_000);
-    return () => { window.clearInterval(t); if (typeof unsub === "function") unsub(); };
+    return () => { if (typeof unsub === "function") unsub(); };
   }, [roomId, enabled]);
 
-  const send = useCallback((v: PulseValue | null) => {
+  const send = useCallback((v: PulseValue) => {
     if (!key.current) return;
-    /* الجواب و«ما فهمتش هنا» في مفتاحين: كان الثاني يمحو الأوّل فينقص عدد
-       «لا» عند الأستاذ وتعود بطاقة السؤال إلى من أجاب. */
     const answer = `roomLive/${roomId}/pulse/${key.current}`;
-    const stuck = `${answer}s`;
     if (!armed.current) {
       armed.current = true;
       void onDisconnect(ref(rtdb, answer)).remove().catch(() => {});
-      void onDisconnect(ref(rtdb, stuck)).remove().catch(() => {});
     }
-    if (!v) { void remove(ref(rtdb, stuck)).catch(() => {}); return; }
-    void set(ref(rtdb, v === "stuck" ? stuck : answer), { v, at: Date.now(), r: round }).catch(() => {});
+    void set(ref(rtdb, answer), { v, at: Date.now(), r: round }).catch(() => {});
   }, [roomId, round]);
 
   const clear = useCallback(() => { void remove(ref(rtdb, `roomLive/${roomId}/pulse`)).catch(() => {}); }, [roomId]);
-  /** بعد إعادة الشرح: تُمحى إشارات التوقّف وحدها وتبقى الأجوبة */
-  const clearStuck = useCallback(() => {
-    const gone = Object.fromEntries(Object.entries(rows).filter(([, x]) => x.v === "stuck").map(([k]) => [k, null]));
-    if (Object.keys(gone).length) void update(ref(rtdb, `roomLive/${roomId}/pulse`), gone).catch(() => {});
-  }, [roomId, rows]);
-
   return useMemo(() => {
-    const c = { ok: 0, no: 0, stuck: 0 };
+    const c = { ok: 0, no: 0 };
     let mine: PulseValue | null = null;
-    let stuckMine = false;
     for (const [k, x] of Object.entries(rows)) {
-      const live = x.v === "stuck" ? now - x.at < STUCK_MS : round > 0 && x.r === round;
-      if (!live) continue;
+      if (!(x.v in c) || !(round > 0 && x.r === round)) continue;
       c[x.v] += 1;
       if (k === key.current) mine = x.v;
-      if (k === `${key.current}s`) stuckMine = true;
     }
-    return { ...c, mine, stuckMine, send, clear, clearStuck };
-  }, [rows, now, round, send, clear, clearStuck]);
+    return { ...c, mine, send, clear };
+  }, [rows, round, send, clear]);
 }
 
 /* ── نصائح الجلسة ── */

@@ -92,6 +92,9 @@ export interface RoomStageProps {
   examPaused?: boolean;
   /** سبورة القسم الليلية. غيابها = الغرفة القديمة كما كانت */
   board?: {
+    /** هاتف واقف وفيديو مع سطح آخر: الفيديو فوق والآخر تحته */
+    stack?: boolean;
+    picking?: boolean;
     quick?: TrayQuick[];
     onEditMath?: (id: string, tex: string) => void;
     canDraw: boolean;
@@ -104,7 +107,7 @@ export interface RoomStageProps {
   onVideoPicking?: (open: boolean) => void;
 }
 
-type Mode = "row" | "col" | "single";
+type Mode = "row" | "col" | "single" | "stack";
 
 /* ── لوحة واحدة: الغلاف الذي ينتقل بين المناطق ── */
 function Pane({
@@ -209,13 +212,14 @@ export function RoomStage({
   }, [tool, second]);
 
   const examOn = Boolean(examLayer);
-  const split = (Boolean(second) && second !== tool) || screenDocked;
+  /* أثناء الامتحان السطح الأوّل هو الورقة، فالسبورة ثانيةً مقبولة ولو كانت الأداة نفسها */
+  const split = (Boolean(second) && (second !== tool || examOn)) || screenDocked;
 
   /* ── وضع العرض: قياس الجهاز لا تخمينه ── */
   const wide = useMediaQuery("(min-width: 1024px)");
   const wideLandscape = useMediaQuery("(min-width: 700px) and (max-height: 560px) and (orientation: landscape)");
   const tablet = useMediaQuery("(min-width: 768px)");
-  const mode: Mode = !split ? "single" : wide || wideLandscape ? "row" : tablet ? "col" : "single";
+  const mode: Mode = !split ? "single" : wide || wideLandscape ? "row" : tablet ? "col" : board?.stack ? "stack" : "single";
 
   /* الهاتف العموديّ: شاشة واحدة ومبدّل — أيّهما تُعرض قرارٌ محلّي
      لكل جهاز، فلا يفرض الأستاذ على هاتفٍ ما لا يتّسع له. */
@@ -245,6 +249,15 @@ export function RoomStage({
         gridTemplateAreas: `"a" "d" "b"`,
       };
     }
+    if (mode === "stack") {
+      const top = tool === "video" ? "a" : "b";
+      return {
+        gridTemplateColumns: "minmax(0,1fr)",
+        gridTemplateRows: `${board?.picking ? "68%" : isOwner ? "min(calc(54vw + 54px), 56%)" : "50%"} minmax(0,1fr)`,
+        gridTemplateAreas: `"${top}" "${top === "a" ? "b" : "a"}"`,
+        gap: 6,
+      };
+    }
     /* شاشة واحدة مقسومة على هاتف عموديّ: صفّان — السطح ثمّ المبدّل.
        `auto` لا رقم: ارتفاع المبدّل يقرّره محتواه لا تخميننا.
        وبلا شاشة ثانية لا صفّ للمبدّل أصلاً، فلا يتغيّر شيء عمّا كان. */
@@ -260,7 +273,7 @@ export function RoomStage({
       gridTemplateRows: "minmax(0,1fr)",
       gridTemplateAreas: `"a"`,
     };
-  }, [mode, ratio, singleSplit]);
+  }, [mode, ratio, singleSplit, tool, isOwner, board?.picking]);
 
   /* ── سحب الفاصل ── */
   const boxRef = useRef<HTMLDivElement | null>(null);
@@ -332,7 +345,7 @@ export function RoomStage({
      العموديّ بنصف العرض وإلى جانبها فراغ. لذلك: بشاشة واحدة كل
      الأسطح في «أ»، والظاهر منها واحد. */
   const areaOf = (t: RoomTool): "a" | "b" =>
-    split && mode !== "single" && t === second && t !== tool ? "b" : "a";
+    split && mode !== "single" && t === second && (t !== tool || examOn) ? "b" : "a";
   /* الرأس لا يظهر إلّا بشاشتين — شاشة واحدة تبقى كما كانت تماماً */
   const headFor = (t: RoomTool) =>
     split ? (
@@ -348,6 +361,7 @@ export function RoomStage({
     ) : undefined;
   const visibleOf = (t: RoomTool) => {
     if (examOn && t !== second) return false;          // الامتحان يحتلّ المنطقة الأولى
+    if (examOn) return split && showB;
     if (t === tool) return showA && !screenMain;
     if (split && t === second) return showB;
     return false;
@@ -359,6 +373,7 @@ export function RoomStage({
       className="bz-stage relative grid min-h-0 flex-1 overflow-hidden"
       data-split={split ? "1" : undefined}
       data-mode={mode}
+      data-pair={second ? "1" : undefined}
       style={gridWithRatio}
     >
       {has("welcome") && (
@@ -422,7 +437,7 @@ export function RoomStage({
       )}
 
       {/* الفاصل: خطّ شعريّ فيه مقبض يظهر عند الاقتراب */}
-      {split && mode !== "single" && (
+      {split && mode !== "single" && mode !== "stack" && (
         <div
           className={`bz-divider group relative z-[6] ${mode === "row" ? "cursor-col-resize" : "cursor-row-resize"} ${
             isOwner ? "" : "pointer-events-none"

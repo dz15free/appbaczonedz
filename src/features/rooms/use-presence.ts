@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ref, onValue, onDisconnect, set, serverTimestamp, remove } from "firebase/database";
+import { ref, onValue, onDisconnect, set, update, serverTimestamp, remove } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
 
 export interface PresenceMember {
@@ -11,7 +11,17 @@ export interface PresenceMember {
   lastActive?: number;
   /* إشارات Teacher Radar — تُكتب مع النبض نفسه، بلا أي طلب إضافي */
   visible?: boolean;   // هل تبويب التلميذ مفتوح أمامه؟
+  /** متى قال «ما فهمتش هنا». غيابه = يتابع */
+  stuck?: number;
   idle?: boolean;      // لم يلمس شيئاً منذ فترة طويلة
+}
+
+/* «ما فهمتش هنا»: تبقى في بطاقة الحضور، فيعرف الأستاذ من توقّف باسمه.
+   النبض يعيد كتابة البطاقة كلّها كلّ 20 ثانية، فنحفظها هنا لتُكتب معه. */
+const stuckAt = new Map<string, number>();
+export function setStuck(roomId: string, uid: string, on: boolean): Promise<void> {
+  if (on) stuckAt.set(roomId, Date.now()); else stuckAt.delete(roomId);
+  return update(ref(rtdb, `presence/${roomId}/${uid}`), { stuck: stuckAt.get(roomId) ?? null });
 }
 
 const IDLE_MS = 5 * 60 * 1000; // 5 دقائق بلا أي تفاعل
@@ -36,6 +46,7 @@ export function usePresence(roomId: string, uid?: string, name?: string) {
         lastActive: serverTimestamp(),
         visible: typeof document === "undefined" || document.visibilityState === "visible",
         idle: Date.now() - lastTouch > IDLE_MS,
+        ...(stuckAt.has(roomId) ? { stuck: stuckAt.get(roomId) } : {}),
       });
     };
 
@@ -64,6 +75,7 @@ export function usePresence(roomId: string, uid?: string, name?: string) {
       document.removeEventListener("visibilitychange", onVis);
       acts.forEach((e) => window.removeEventListener(e, touched));
       unsub();
+      stuckAt.delete(roomId);
       remove(myRef);
     };
   }, [roomId, uid, name]);

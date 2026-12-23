@@ -23,6 +23,8 @@ export function Door({ room, name, onEnter, onBack }: { room: Room; name: string
   const [mic, setMic] = useState<Mic>("ask");
   const [online, setOnline] = useState<boolean | null>(null);
   const [slow, setSlow] = useState(false);
+  const [here, setHere] = useState<boolean | null>(null);
+  const [status, setStatus] = useState("available");
   const [startAt, setStartAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [level, setLevel] = useState(0);
@@ -41,6 +43,12 @@ export function Door({ room, name, onEnter, onBack }: { room: Room; name: string
     const u = onValue(ref(rtdb, ".info/connected"), (s) => setOnline(s.val() === true));
     return () => { if (typeof u === "function") u(); };
   }, []);
+  /* هل الأستاذ في القسم الآن؟ يُعرف قبل الدخول */
+  useEffect(() => {
+    const a = onValue(ref(rtdb, `presence/${room.id}/${room.ownerId}`), (s) => setHere(s.exists()), () => {});
+    const b = onValue(ref(rtdb, `roomLive/${room.id}/ownerStatus`), (s) => setStatus(String(s.val() ?? "available")), () => {});
+    return () => { for (const u of [a, b]) if (typeof u === "function") u(); };
+  }, [room.id, room.ownerId]);
   useEffect(() => {
     const u = listenUpcomingSessions((list) => {
       setStartAt(list.find((x) => x.roomId === room.id)?.scheduledAt ?? null);
@@ -99,7 +107,7 @@ export function Door({ room, name, onEnter, onBack }: { room: Room; name: string
       <section className="q-door-side">
         <div className="q-door-who">
           <LiveAvatar uid={room.ownerId} name={room.ownerName || "؟"} size="lg" />
-          <div><strong>{room.ownerName || "صاحب القسم"}</strong><span>{subject}</span></div>
+          <div><strong>{room.ownerName || "صاحب القسم"}</strong><span>{here === null ? subject : <b className="q-pres" data-s={!here ? "out" : status === "busy" || status === "brb" ? status : "in"}>{!here ? "خارج القسم الآن" : status === "brb" ? "عودة بعد قليل" : status === "busy" ? "انشغال قصير" : "في القسم الآن"}</b>}</span></div>
         </div>
         <ul>
           <li>

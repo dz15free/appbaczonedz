@@ -65,6 +65,16 @@ const SCREEN_NOTICE: Partial<Record<ScreenResult, Omit<Notice, "action">>> = {
   network: { kind: "error", title: "تعذّرت مشاركة الشاشة", body: "تحقّق من الإنترنت وأعد المحاولة بعد لحظة." },
 };
 
+/* المتصفّح نفسه بلا مكالمات: أشهرها iPhone حين يكون Lockdown Mode مفعّلاً.
+   إعادة المحاولة لا تنفع هنا، والإنترنت سليم: نقول السبب والحلّ. */
+const noCalls = () => typeof window !== "undefined" && typeof window.RTCPeerConnection === "undefined";
+function noCallsNotice(): Omit<Notice, "action"> {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  return ios
+    ? { kind: "error", title: "هذا الجهاز يمنع الصوت المباشر", body: "السبب غالباً أنّ Lockdown Mode مفعّل. لتسمع الحصّة: في Safari اضغط زرّ الصفحة بجانب العنوان، ثمّ إعدادات الموقع (Website Settings)، وأوقف Lockdown Mode لموقع baczone.app وحده، ثمّ أعد تحميل الصفحة. السبورة والدردشة تعملان دونه." }
+    : { kind: "error", title: "هذا المتصفّح لا يدعم الصوت المباشر", body: "افتح القسم في Chrome أو Safari لتسمع الأستاذ. السبورة والدردشة تعملان هنا." };
+}
+
 function joinErrorNotice(e: unknown, canAdmin: boolean): Omit<Notice, "action"> {
   const code = e instanceof RealtimeError ? e.code : undefined;
   const msg = String((e as { message?: string })?.message ?? e);
@@ -169,6 +179,7 @@ export function RoomVoiceBar({
      ════════════════════════════════════════════════════════ */
   useEffect(() => {
     if (!user || !ready) return;
+    if (noCalls()) { setConnecting(false); setNotice(noCallsNotice()); return; }
     let cancelled = false;
     const m = new VoiceManager(roomId, user.uid, user.displayName || "تلميذ", isOwner);
     m.onParticipants = setParticipants;
@@ -301,6 +312,7 @@ export function RoomVoiceBar({
   const openCheck = () => { window.open("/voice-check", "_blank", "noopener"); };
 
   async function toggleMic() {
+    if (noCalls()) { setNotice(noCallsNotice()); return; }
     const m = managerRef.current;
     if (!m || micBusy) return;
     unlockAudio();
