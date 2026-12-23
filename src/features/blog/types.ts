@@ -105,6 +105,30 @@ export function readingMinutes(text: string): number {
   return Math.max(1, Math.round(words / 180));
 }
 
+type Dated = Pick<BlogIndexEntry, "publishedAt" | "updatedAt">;
+
+/** تاريخ التحديث إن كان حقيقيّاً (بعد يوم من النشر على الأقلّ)، وإلّا 0 */
+export function realUpdate(p: Dated): number {
+  return p.updatedAt && p.publishedAt && p.updatedAt - p.publishedAt > 86_400_000 ? p.updatedAt : 0;
+}
+
+/** التاريخ الذي يراه القارئ على البطاقة، وبه وحده تُرتَّب القوائم */
+export const postDate = (p: Dated): number => realUpdate(p) || p.publishedAt || p.updatedAt || 0;
+
+/** من الأجدد إلى الأقدم بيوم الجزائر، وفي اليوم الواحد الأحدث نشراً أوّلاً */
+export function byNewest(a: Dated, b: Dated): number {
+  const day = (p: Dated) => Math.floor((postDate(p) + 3_600_000) / 86_400_000);
+  return day(b) - day(a) || (b.publishedAt ?? 0) - (a.publishedAt ?? 0);
+}
+
+/** «15 ديسمبر 2026» أو «حُدّث في 23 ديسمبر 2026» */
+export function postDateLabel(p: Dated): string {
+  const ms = postDate(p);
+  if (!ms) return "";
+  const d = new Intl.DateTimeFormat("ar-DZ", { year: "numeric", month: "long", day: "numeric", timeZone: "Africa/Algiers" }).format(new Date(ms));
+  return realUpdate(p) ? `حُدّث في ${d}` : d;
+}
+
 /** «دقيقة» · «دقيقتان» · «3 دقائق» · «11 دقيقة» — العدد العربي يغيّر معدوده */
 export function minutesLabel(n: number): string {
   if (n <= 1) return "دقيقة واحدة";

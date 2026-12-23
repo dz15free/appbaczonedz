@@ -1,6 +1,6 @@
 import { ldJson } from "@/lib/ld-json";
 import Link from "next/link";
-import { minutesLabel } from "@/features/blog/types";
+import { minutesLabel, postDateLabel } from "@/features/blog/types";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -30,11 +30,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     alternates: { canonical: absUrl(`/author/${a.slug}`) },
     openGraph: { images: OG_DEFAULT, type: "profile", locale: "ar_DZ", url: absUrl(`/author/${a.slug}`), title: a.name, description, siteName: "BacZone" },
   };
-}
-
-function arDate(ms?: number) {
-  if (!ms) return "";
-  return new Intl.DateTimeFormat("ar-DZ", { year: "numeric", month: "long", day: "numeric" }).format(new Date(ms));
 }
 
 export default async function AuthorPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -102,7 +97,7 @@ export default async function AuthorPage({ params }: { params: Promise<{ slug: s
                       <span className="bz-roomcard-title">{p.title}</span>
                       <span className="bz-roomcard-meta">
                         {p.labels?.[0] && <span className="bz-roomcard-subject">{labelName(p.labels[0])}</span>}
-                        <span>{arDate(p.publishedAt)}</span>
+                        <span>{postDateLabel(p)}</span>
                         <span>· {minutesLabel(p.readMinutes ?? 1)}</span>
                       </span>
                     </span>

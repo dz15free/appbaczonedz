@@ -1,5 +1,5 @@
 import { ldJson } from "@/lib/ld-json";
-import { minutesLabel } from "@/features/blog/types";
+import { minutesLabel, postDate, postDateLabel } from "@/features/blog/types";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -28,13 +28,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-function arDate(ms?: number): string {
-  if (!ms) return "";
-  return new Intl.DateTimeFormat("ar-DZ", { year: "numeric", month: "long", day: "numeric" }).format(new Date(ms));
-}
-
 function PostImage({ post, className, width, height, priority = false }: { post: Awaited<ReturnType<typeof getPublishedEntries>>[number]; className: string; width: number; height: number; priority?: boolean }) {
-  return post.cover ? <img src={post.cover} alt={post.coverAlt || post.title} width={width} height={height} loading={priority ? "eager" : "lazy"} decoding="async" className={className} /> : <div className={`${className} flex items-center justify-center bg-gradient-to-br from-primary/12 via-sky-500/8 to-emerald-500/12`}><FontAwesomeIcon icon={faBookOpen} className="h-10 w-10 text-primary/45" /></div>;
+  return post.cover ? <img src={post.cover} alt={post.coverAlt || post.title} width={width} height={height} loading={priority ? "eager" : "lazy"} decoding="async" className={className} /> : <div className={`${className} flex items-center justify-center bg-gradient-to-br from-primary/12 to-primary/5`}><FontAwesomeIcon icon={faBookOpen} className="h-10 w-10 text-primary/45" /></div>;
 }
 
 export default async function BlogIndex({ searchParams }: { searchParams: Promise<{ label?: string }> }) {
@@ -95,10 +90,10 @@ export default async function BlogIndex({ searchParams }: { searchParams: Promis
             <div className="bz-blog-section-heading"><div><span>الاختيار الأوّل</span><h2>{label ? `مقالات ${labelName(label)}` : "ابدأ من هنا"}</h2></div><small>{posts.length} {posts.length === 1 ? "مقال" : "مقالات"}</small></div>
             <Link href={`/blog/${featured.slug}`} className="bz-blog-featured group">
               <PostImage post={featured} width={760} height={400} priority className="bz-blog-featured-image aspect-[760/400] w-full object-cover" />
-              <span className="bz-blog-featured-copy"><span className="bz-blog-card-label">{featured.labels?.[0] ? labelName(featured.labels[0]) : "دليل دراسي"}<i />{minutesLabel(featured.readMinutes ?? 1)} قراءة</span><strong>{featured.title}</strong>{featured.excerpt && <span>{featured.excerpt}</span>}<span className="bz-blog-featured-foot"><time dateTime={featured.publishedAt ? new Date(featured.publishedAt).toISOString() : undefined}>{arDate(featured.publishedAt)}</time><b>افتح المقال <FontAwesomeIcon icon={faArrowLeft} className="h-3 w-3" /></b></span></span>
+              <span className="bz-blog-featured-copy"><span className="bz-blog-card-label">{featured.labels?.[0] ? labelName(featured.labels[0]) : "دليل دراسي"}<i />{minutesLabel(featured.readMinutes ?? 1)} قراءة</span><strong>{featured.title}</strong>{featured.excerpt && <span>{featured.excerpt}</span>}<span className="bz-blog-featured-foot"><time dateTime={postDate(featured) ? new Date(postDate(featured)).toISOString() : undefined}>{postDateLabel(featured)}</time><b>افتح المقال <FontAwesomeIcon icon={faArrowLeft} className="h-3 w-3" /></b></span></span>
             </Link>
             {rest.length > 0 && <div className="bz-blog-section-heading mt-12"><div><span>مكتبة القراءة</span><h2>مقالات أخرى قد تفيدك</h2></div><Link href="/blog" className="text-[11px] font-extrabold text-primary">تصفّح الكل <FontAwesomeIcon icon={faArrowLeft} className="ms-1 h-3 w-3" /></Link></div>}
-            {rest.length > 0 && <ul className="bz-blog-editorial-grid-list">{rest.map((post) => <li key={post.id}><Link href={`/blog/${post.slug}`} className="bz-blog-editorial-card group"><PostImage post={post} width={480} height={252} className="aspect-[480/252] w-full object-cover" /><span className="bz-blog-editorial-card-copy"><span className="bz-blog-card-label">{post.labels?.[0] ? labelName(post.labels[0]) : "مقال"}<i /><FontAwesomeIcon icon={faClock} className="h-3 w-3" />{post.readMinutes} د</span><strong>{post.title}</strong>{post.excerpt && <span>{post.excerpt}</span>}<small>{arDate(post.publishedAt)} <b>اقرأ <FontAwesomeIcon icon={faArrowLeft} className="h-3 w-3" /></b></small></span></Link></li>)}</ul>}
+            {rest.length > 0 && <ul className="bz-blog-editorial-grid-list">{rest.map((post) => <li key={post.id}><Link href={`/blog/${post.slug}`} className="bz-blog-editorial-card group"><PostImage post={post} width={480} height={252} className="aspect-[480/252] w-full object-cover" /><span className="bz-blog-editorial-card-copy"><span className="bz-blog-card-label">{post.labels?.[0] ? labelName(post.labels[0]) : "مقال"}<i /><FontAwesomeIcon icon={faClock} className="h-3 w-3" />{post.readMinutes} د</span><strong>{post.title}</strong>{post.excerpt && <span>{post.excerpt}</span>}<small>{postDateLabel(post)} <b>اقرأ <FontAwesomeIcon icon={faArrowLeft} className="h-3 w-3" /></b></small></span></Link></li>)}</ul>}
           </> : <div className="bz-blog-empty"><FontAwesomeIcon icon={faBookOpen} className="h-8 w-8 text-primary/40" /><h2>لا توجد مقالات منشورة هنا بعد</h2><p>جرّب تصنيفاً آخر أو عد إلى كل المقالات. المسودات لا تظهر للزوار.</p><Link href="/blog">عرض كل المقالات <FontAwesomeIcon icon={faArrowLeft} className="ms-1 h-3 w-3" /></Link></div>}
         </section>
       </PublicSidebarLayout>

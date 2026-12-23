@@ -4,6 +4,7 @@ import { authHeader } from "@/lib/firebase/auth-header";
 import { useEffect, useState } from "react";
 import { ref, onValue, get, set, update, remove, push } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
+import { byNewest } from "@/features/blog/types";
 import {
   estimateReadMinutes, slugify,
   type BlogIndexEntry, type PostStatus,
@@ -56,7 +57,7 @@ export function useBlogIndex() {
     const unsub = onValue(ref(rtdb, INDEX), (snap) => {
       const val = (snap.val() as Record<string, Omit<BlogIndexEntry, "id">> | null) ?? {};
       const list = Object.entries(val).map(([id, r]) => ({ id, ...r })) as BlogIndexEntry[];
-      list.sort((a, b) => (b.updatedAt ?? b.publishedAt ?? 0) - (a.updatedAt ?? a.publishedAt ?? 0));
+      list.sort(byNewest);
       setRows(list);
       setLoaded(true);
     });
