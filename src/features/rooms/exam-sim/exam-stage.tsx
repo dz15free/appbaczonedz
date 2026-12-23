@@ -329,7 +329,7 @@ function Teacher({ roomId, roomName, session, uid, userName, left, timeUp, pause
         )}
       </>}>
       <div className="ex-body">
-        <PaperView url={session.examUrl} label={session.examLabel} off={tab !== "paper"} />
+        <PaperView url={session.examUrl} label={session.examLabel} solution={session.solutionUrl} off={tab !== "paper"} />
         <div className="ex-sheet" data-off={tab !== "papers" || undefined}>
           <div className="ex-sheet-in"><ExamPapersPanel {...{ roomId, roomName, papers, grades }} grader={{ uid, name: userName }} /></div>
         </div>

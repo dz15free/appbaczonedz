@@ -137,7 +137,10 @@
 .ex-hall:is(.bz-fullscreen) { height: 100vh !important; height: 100dvh !important; background: var(--e-desk) !important; }
 .ex-hall:fullscreen { width: 100vw; height: 100%; background: var(--e-desk); }
 .ex-hall:-webkit-full-screen { width: 100vw; height: 100%; background: var(--e-desk); }
-.ex-head { flex: none; background: #12163A; color: #fff; padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)); padding-top: max(8px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 12px; }
+.ex-head { flex: none; background: #12163A; color: #fff; padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)); display: flex; align-items: center; gap: 12px; }
+/* الحافّة العليا يحجزها من يملأ الشاشة، مرّة واحدة لا مرّتين */
+.ex-hall-solo:not(.bz-fullscreen) .ex-head { padding-top: max(8px, env(safe-area-inset-top)); }
+.ex-hall.bz-fullscreen { background: linear-gradient(#12163A, #12163A) top / 100% env(safe-area-inset-top, 0px) no-repeat var(--e-desk) !important; }
 .ex-head-t { flex: 1 1 0; min-width: 0; }
 .ex-head-t h2 { font-size: 17px; font-weight: 700; line-height: 1.45; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ex-head-t p { font-size: 13px; color: #C3CAF2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -164,6 +167,9 @@
 .ex-paper-bar :is(button, a):hover { background: var(--e-soft); }
 .ex-paper-bar button:disabled { opacity: .35; }
 .ex-paper-bar svg { width: 15px; height: 15px; }
+.ex-paper-tabs { flex: 1; min-width: 0; display: flex; gap: 4px; }
+.ex-paper-tabs button { padding: 0 12px; color: var(--e-mut); }
+.ex-paper-tabs button[aria-pressed="true"] { background: var(--e-tint); color: var(--e-blue-d); font-weight: 700; }
 .ex-paper-view { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #fff; }
 .ex-paper-view[data-drive] { overflow-x: auto; }
 .ex-paper-view iframe { display: block; position: relative; width: 100%; border: 0; transform-origin: top right; }
@@ -269,7 +275,7 @@
 .ex-box > h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
 .ex-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .ex-acts .ex-btn { flex: 1 1 170px; }
-.ex-solution { height: min(76vh, 900px); }
+.ex-solution { flex: none; height: min(76vh, 900px); display: flex; }
 
 /* ── الأستاذ ── */
 .ex-ctl { flex: none; background: var(--e-card); border-bottom: 1px solid var(--e-line); display: flex; align-items: center; gap: 8px; padding: 8px 12px; overflow-x: auto; scrollbar-width: none; }

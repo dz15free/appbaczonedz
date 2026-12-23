@@ -29,6 +29,7 @@ import { ExamSetupSheet } from "@/features/rooms/exam-sim/exam-setup-sheet";
 import { ExamGradingSheet } from "@/features/rooms/exam-sim/exam-papers";
 import { isExamPaused, listenPapers, pauseExam, resumeExam } from "@/features/rooms/exam-sim/exam-session";
 import { RateTeacherSheet } from "@/features/community/teacher-rating-ui";
+import { ContentRatingSheet } from "@/features/community/content-rating";
 import { AskPanel, QuestionCard, QuestionsPanel, questionShapes, useMyQuestions } from "@/features/rooms/qism/questions";
 import {
   type OwnerStatus, type Room, demoteMod, kickUser, promoteToMod, setOwnerStatus, setRoomVisibility,
@@ -139,6 +140,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   /* أوراق آخر محاكاة تبقى بعد العودة إلى القسم: طريقها من الأدوات */
   useEffect(() => { if (isOwner && !exam && panel === "tools") return listenPapers(roomId, (l) => setExLeft(l.length)); }, [isOwner, exam, panel, roomId]);
   const [rate, setRate] = useState(false);
+  const [rateRoom, setRateRoom] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const tips = useTips(kind, live && q.ready && !exam && !q.state.halqa);
 
@@ -480,6 +482,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
             : <p>كرّاسك محفوظ في هذا الجهاز{book.pages.length ? `، وفيه ${book.pages.length} من صور السبورة` : ""}. تعود إلى القسم متى شئت.</p>}
           {!isOwner && onBoard && <button type="button" className="q-btn q-soft" onClick={copyBoard}><Glyph name="book" />انسخ السبورة قبل الخروج</button>}
           {!isOwner && room.ownerRole === "teacher" && <button type="button" className="q-btn" onClick={act(() => setRate(true))}><Glyph name="star" />قيّم الأستاذ</button>}
+          {!isOwner && room.isPaid && <button type="button" className="q-btn" onClick={act(() => setRateRoom(true))}><Glyph name="star" />قيّم الغرفة</button>}
           <button type="button" className="q-btn q-danger" onClick={leave}><Glyph name="out" />{isOwner ? "خروج" : "الخروج من القسم"}</button>
           <button type="button" className="q-btn" onClick={() => open(null)}>البقاء في القسم</button>
         </div>
@@ -608,7 +611,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           <h1>{q.state.topic || room.name}</h1>
           <p>
             {isOwner ? !small && <button type="button" className="q-pres" data-s={away ? pres : "in"} onClick={() => open("status")} title="حالتي كما يراها الجميع">{x.ownerStatus === "busy" ? "مشغول" : x.ownerStatus === "brb" ? "سأعود بعد قليل" : "متاح"}<Glyph name="down" size={14} /></button>
-              : (!small || away || gone) && <b className="q-pres" data-s={pres}>{ownerName}: {presText}</b>}
+              : (!small || away || gone) && <b className="q-pres" data-s={pres}>{small ? presText : <span><bdi>{ownerName}</bdi>: {presText}</span>}</b>}
             {small ? (isOwner || !(away || gone)) && (stepLine || subject) : <span>{[subject, others > 0 && `${others} في القسم`].filter(Boolean).join("، ")}</span>}
           </p>
         </div>
@@ -726,7 +729,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           {askNow && askCard}
           <div className="q-under-top">
             <LiveAvatar uid={room.ownerId} name={room.ownerName || "؟"} size="sm" />
-            <strong>{peers ? "الزملاء" : room.ownerName}</strong><span>{peers ? others > 0 && `${others} في القسم` : <b className="q-pres" data-s={pres}>{presText}</b>}</span>
+            <strong dir="auto">{peers ? "الزملاء" : room.ownerName}</strong><span>{peers ? others > 0 && `${others} في القسم` : <b className="q-pres" data-s={pres}>{presText}</b>}</span>
             <button type="button" className="q-mini" data-tour="copy" onClick={copyBoard} disabled={!onBoard}><Glyph name="book" size={17} />انسخ السبورة</button>
           </div>
           {two ? (
@@ -800,6 +803,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
         </div>
       )}
       {!isOwner && <RateTeacherSheet teacherUid={room.ownerId} teacherName={room.ownerName || "الأستاذ"} studentUid={user.uid} studentName={user.displayName || "تلميذ"} open={rate} onClose={() => setRate(false)} />}
+      {!isOwner && room.isPaid && <ContentRatingSheet itemId={roomId} itemTitle={room.name || "الغرفة"} uid={user.uid} name={user.displayName || "تلميذ"} kind="room" open={rateRoom} onClose={() => setRateRoom(false)} />}
       {q.readOnly && isOwner && <p className="q-warn" role="status">لم يُحفظ هذا التغيير. تحقّق من الاتّصال ثمّ أعد المحاولة.</p>}
       <Tips kind={kind} i={tips.i} onGo={tips.setI} onStop={tips.stop} />
       <div id="bz-room-overlay-root" className="q-overlay" />

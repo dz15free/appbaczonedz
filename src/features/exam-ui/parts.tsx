@@ -115,7 +115,14 @@ export function ExDialog({ icon, title, children, actions, onClose }: { icon: Ic
 }
 
 /** ورقة الموضوع. ملفّ Drive لا يقول إن فشل، فالفتح في نافذة أخرى دائماً في المتناول */
-export function PaperView({ url, label, onOpen, cover, off }: { url: string; label: string; onOpen?: () => void; cover?: ReactNode; off?: boolean }) {
+export function PaperView({ url: main, label, solution, onOpen, cover, off }: {
+  url: string; label: string; onOpen?: () => void; cover?: ReactNode; off?: boolean;
+  /** للأستاذ وحده: ملفّ التصحيح، يبدّل إليه وهو يصحّح الأوراق */
+  solution?: string | null;
+}) {
+  const [onSol, setOnSol] = useState(false);
+  const two = !!solution && solution !== main;
+  const url = two && onSol ? solution : main;
   const [zoom, setZoom] = useState(1);
   const [ready, setReady] = useState(false);
   /* PDF مباشر: نرسم صفحاته نحن. متصفّح أندرويد لا يعرضه داخل إطار، ومواقع كثيرة تمنع الإطار */
@@ -126,17 +133,22 @@ export function PaperView({ url, label, onOpen, cover, off }: { url: string; lab
   return (
     <div className="ex-paper" data-off={off || undefined}>
       <div className="ex-paper-bar">
-        <b>{label}</b>
+        {two ? (
+          <div className="ex-paper-tabs" role="group" aria-label="ما يُعرض هنا">
+            <button type="button" aria-pressed={!onSol} onClick={() => setOnSol(false)}>الموضوع</button>
+            <button type="button" aria-pressed={onSol} onClick={() => setOnSol(true)} title="يظهر عندك وحدك">التصحيح</button>
+          </div>
+        ) : <b>{label}</b>}
         <button type="button" onClick={() => step(-0.2)} disabled={zoom <= 1} aria-label="تصغير الموضوع"><FontAwesomeIcon icon={faMagnifyingGlassMinus} /></button>
         <button type="button" onClick={() => step(0.2)} disabled={zoom >= 2} aria-label="تكبير الموضوع"><FontAwesomeIcon icon={faMagnifyingGlassPlus} /></button>
-        <a href={url} target="_blank" rel="noopener noreferrer" onClick={onOpen}><FontAwesomeIcon icon={faUpRightFromSquare} /><span>نافذة أخرى</span></a>
+        {!cover && <a href={url} target="_blank" rel="noopener noreferrer" onClick={onOpen}><FontAwesomeIcon icon={faUpRightFromSquare} /><span>نافذة أخرى</span></a>}
       </div>
       <div className="ex-paper-view" data-drive={!pages || undefined}>
         {pages ? (
-          <div className="ex-pdf" tabIndex={0} aria-label={label}><div style={{ width: `${zoom * 100}%` }}><PdfPages src={url} fallbackHref={url} minWidth={1240} onFail={() => setRaw(false)} /></div></div>
+          <div className="ex-pdf" tabIndex={0} aria-label={label}><div style={{ width: `${zoom * 100}%` }}><PdfPages key={url} src={url} fallbackHref={url} minWidth={1240} onFail={() => setRaw(false)} /></div></div>
         ) : <>
         {!ready && <p className="ex-paper-wait"><FontAwesomeIcon icon={faClock} />يُفتح الموضوع…</p>}
-        <iframe src={url} title={label} allow="autoplay" onLoad={() => setReady(true)} style={{ transform: `scale(${zoom})`, height: `${100 / zoom}%` }} />
+        <iframe key={url} src={url} title={label} allow="autoplay" onLoad={() => setReady(true)} style={{ transform: `scale(${zoom})`, height: `${100 / zoom}%` }} />
         </>}
         {cover}
       </div>
