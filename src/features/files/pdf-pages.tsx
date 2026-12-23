@@ -7,13 +7,13 @@ import { useEffect, useRef, useState } from "react";
    pdf.js 3.x بنسخة UMD من CDN: تعمل في WebView القديم أيضاً، ولا تُضاف إلى
    حزمة الموقع. الملفّ من نطاقنا نفسه فلا مشكلة CORS. */
 
-const PKG = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174", PDFJS = `${PKG}/build`;
+export const PDF_PKG = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174", PDFJS = `${PDF_PKG}/build`;
 
 /** «نمط المنع» في iPhone (Lockdown Mode): يوقف WebAssembly وخطوط الويب */
 export const lockedDown = () => typeof window !== "undefined" && (typeof WebAssembly === "undefined" || typeof FontFace === "undefined");
 
 /** مهلة لا تُحسب إلّا والصفحة ظاهرة: المتصفّح يوقف الرسم في الخلفية */
-function within<T>(p: Promise<T>, sec: number): Promise<T> {
+export function within<T>(p: Promise<T>, sec: number): Promise<T> {
   return new Promise<T>((ok, no) => {
     let left = sec;
     const t = window.setInterval(() => { if (!document.hidden && --left <= 0) { window.clearInterval(t); no(new Error("slow")); } }, 1000);
@@ -21,18 +21,18 @@ function within<T>(p: Promise<T>, sec: number): Promise<T> {
   });
 }
 
-type PdfJs = {
+export type PdfJs = {
   GlobalWorkerOptions: { workerSrc: string };
   getDocument: (src: { url: string; isEvalSupported: false; disableFontFace: boolean; standardFontDataUrl: string; cMapUrl: string; cMapPacked: true }) => { promise: Promise<PdfDoc>; destroy?: () => void };
 };
-type PdfDoc = { numPages: number; getPage: (n: number) => Promise<PdfPage> };
-type PdfPage = {
+export type PdfDoc = { numPages: number; getPage: (n: number) => Promise<PdfPage> };
+export type PdfPage = {
   getViewport: (o: { scale: number }) => { width: number; height: number };
   render: (o: { canvasContext: CanvasRenderingContext2D; viewport: { width: number; height: number } }) => { promise: Promise<void> };
 };
 
 let loader: Promise<PdfJs> | null = null;
-function loadPdfJs(): Promise<PdfJs> {
+export function loadPdfJs(): Promise<PdfJs> {
   const w = window as unknown as { pdfjsLib?: PdfJs };
   if (w.pdfjsLib) return Promise.resolve(w.pdfjsLib);
   loader ??= new Promise<PdfJs>((resolve, reject) => {
@@ -72,7 +72,7 @@ export function PdfPages({ src, fallbackHref, minWidth = 280, onFail, onOpen }: 
        بلا نهاية فوق صفحة بيضاء. `plain` يرسم الحروف أشكالاً بلا خطوط. */
     const show = async (plain: boolean) => {
       const lib = await within(loadPdfJs(), 25);
-      const doc = await within(lib.getDocument({ url: src, isEvalSupported: false, disableFontFace: plain, standardFontDataUrl: `${PKG}/standard_fonts/`, cMapUrl: `${PKG}/cmaps/`, cMapPacked: true }).promise, 45);
+      const doc = await within(lib.getDocument({ url: src, isEvalSupported: false, disableFontFace: plain, standardFontDataUrl: `${PDF_PKG}/standard_fonts/`, cMapUrl: `${PDF_PKG}/cmaps/`, cMapPacked: true }).promise, 45);
       if (!alive) return;
       host.replaceChildren();
       setState({ done: 0, total: doc.numPages, failed: false });

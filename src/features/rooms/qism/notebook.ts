@@ -11,6 +11,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface NotebookPage {
   id: string; img: string; at: number;
+  /** ورقة ليست من السبورة: «الملفّ» أو «المطويّة» */
+  from?: string;
   /** ما كُتب بلوحة المفاتيح، بحروفه */
   text?: string;
   /** صورة خطّ اليد وحده، إن كان على اللوح خطّ يد لم يُقرأ بعد */
@@ -83,8 +85,8 @@ export function useNotebook(uid: string, roomId: string, name: string) {
     timer.current = window.setTimeout(() => { timer.current = null; save(); }, 500);
   }, [save]);
 
-  const addPage = useCallback((p: Pick<NotebookPage, "img" | "text" | "hand">) => {
-    const next = [...cur.current.pages, { ...p, id: Date.now().toString(36), at: Date.now() }].slice(-MAX_PAGES);
+  const addPage = useCallback((p: Pick<NotebookPage, "img" | "text" | "hand" | "from">) => {
+    const next = [...cur.current.pages, { ...p, id: `${Date.now().toString(36)}${cur.current.pages.length}`, at: Date.now() }].slice(-MAX_PAGES);
     cur.current.pages = next;
     setPages(next);
     save();

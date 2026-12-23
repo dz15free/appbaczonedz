@@ -104,17 +104,17 @@ export async function drawSheets(info: SheetInfo, notes: string, pages: Notebook
   for (const p of pages) {
     const img = await load(p.img);
     if (!img) continue;
-    const body = ink ? inkOf(img) : img;
+    const body = ink && !p.from ? inkOf(img) : img;
     const w0 = "naturalWidth" in body ? body.naturalWidth : body.width, h0 = "naturalHeight" in body ? body.naturalHeight : body.height;
     /* قياس واحد لكلّ السبورات: حرف الأستاذ لا يكبر هنا ويصغر هناك */
-    const k = Math.min(ink ? (WIDE / img.naturalWidth) * 1.25 : WIDE, WIDE / w0, 1050 / h0);
+    const k = p.from ? Math.min(WIDE / w0, (BOTTOM - 120 - RULE * 2) / h0) : Math.min(ink ? (WIDE / img.naturalWidth) * 1.25 : WIDE, WIDE / w0, 1050 / h0);
     const w = w0 * k, h = h0 * k, rows = Math.ceil((h + 20) / RULE);
     if (y + (rows + 1) * RULE > BOTTOM + 8 && y > (done.length === 1 ? TOP : 120)) turn();
     const d = dayText(p.at);
-    write(`من السبورة، ${d === day ? "" : `${d}، `}${timeText(p.at)}`, RIGHT, y + RULE - 14, 23, MUT, "right", WIDE, 600);
+    write(`من ${p.from ?? "السبورة"}، ${d === day ? "" : `${d}، `}${timeText(p.at)}`, RIGHT, y + RULE - 14, 23, MUT, "right", WIDE, 600);
     y += RULE;
     const box = rows * RULE, x = LEFT + (WIDE - w) / 2, top = y + (box - h) / 2;
-    if (ink) { cx.fillStyle = "#fff"; cx.fillRect(0, y + 2, RIGHT + 25, box - 2); }
+    if (ink || p.from) { cx.fillStyle = "#fff"; cx.fillRect(0, y + 2, RIGHT + 25, box - 2); }
     cx.drawImage(body, x, top, w, h);
     if (body instanceof HTMLImageElement) { cx.strokeStyle = "#C5CCE6"; cx.lineWidth = 3; cx.strokeRect(x, top, w, h); }
     y += box;

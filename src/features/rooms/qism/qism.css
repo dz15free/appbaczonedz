@@ -712,6 +712,8 @@ button.q-pres::after { content: ""; position: absolute; inset: -8px 0; }
 .q-room .bz-stage-switch { background: var(--frame); padding: 6px 0 0; }
 .q-room .bz-stage-switch button { font: 700 14px var(--head); }
 .q-room .bz-stage-switch button[aria-selected="false"] { background: #fff; color: var(--ink); }
+/* ورقة أو مطويّة على هاتف التلميذ: القراءة تحتاج ارتفاعاً أكثر من السبورة */
+.q-room[data-small][data-kind="guest"]:is([data-wall="files"], [data-wall="notes"]):not([data-two], [data-exam], [data-kb]) .q-frame { aspect-ratio: auto; height: calc(var(--q-vh, 100dvh) * .5); box-sizing: border-box; }
 .q-room[data-small][data-two][data-kind="guest"] .q-frame { aspect-ratio: auto; height: min(calc(100vw + 14px), calc(var(--q-vh, 100dvh) * .54)); box-sizing: border-box; }
 .q-room[data-small][data-two="tabs"][data-kind="guest"] .q-frame { height: calc(56.25vw + 58px); }
 
