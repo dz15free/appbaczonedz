@@ -183,8 +183,7 @@ export function ExamSetupSheet({
                 >
                   <span className="flex min-w-0 items-center gap-3">
                     <span
-                      className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white"
-                      style={{ background: sp.color }}
+                      className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"
                     >
                       <FontAwesomeIcon icon={faGraduationCap} className="h-4 w-4" />
                     </span>

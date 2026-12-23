@@ -175,7 +175,7 @@ export function BottomSheet({
           <div className="flex min-h-10 items-center gap-3">
             <div className="min-w-0 flex-1">
               {title && <h3 id="bz-sheet-title" className="text-base font-extrabold text-text-primary sm:text-lg">{title}</h3>}
-              <p className="mt-0.5 text-[10px] font-medium text-text-muted">اسحب من المقبض للأسفل للإغلاق</p>
+              <p className="mt-0.5 hidden text-[11px] font-medium text-text-muted [@media(pointer:coarse)]:block">اسحب من المقبض للأسفل للإغلاق</p>
             </div>
             <button
               type="button"
