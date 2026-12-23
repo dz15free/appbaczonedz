@@ -45,8 +45,13 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.mode === "navigate") {
+    /* 🐛 ترويسة الصفحات الجاهزة فيها stale-while-revalidate، وfetch من هنا يطبّقها:
+       فكان كلّ زائر عائد يرى نسخة زيارته السابقة (والموقع يُحدَّث بعدها)، وبعد نشر
+       جديد تطلب الصفحة القديمة ملفّات حُذفت فتظهر «حدث خطأ غير متوقّع».
+       no-cache = اسأل الخادم أوّلاً. الرجوع في السجلّ (force-cache) يبقى كما هو. */
+    const fresh = req.method === "GET" && req.cache === "default" ? { cache: "no-cache" } : undefined;
     event.respondWith(
-      fetch(req).catch(() =>
+      fetch(req, fresh).catch(() =>
         caches.match(OFFLINE_URL).then((r) => r ?? new Response("Offline", { status: 503 }))
       )
     );
