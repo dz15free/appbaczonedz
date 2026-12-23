@@ -11,7 +11,7 @@ const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build";
 
 type PdfJs = {
   GlobalWorkerOptions: { workerSrc: string };
-  getDocument: (src: string) => { promise: Promise<PdfDoc> };
+  getDocument: (src: { url: string; isEvalSupported: false }) => { promise: Promise<PdfDoc> };
 };
 type PdfDoc = { numPages: number; getPage: (n: number) => Promise<PdfPage> };
 type PdfPage = {
@@ -38,7 +38,15 @@ function loadPdfJs(): Promise<PdfJs> {
   return loader;
 }
 
-export function PdfPages({ src, fallbackHref }: { src: string; fallbackHref: string }) {
+export function PdfPages({ src, fallbackHref, minWidth = 280, onFail }: {
+  src: string; fallbackHref: string;
+  /** أقلّ عرض تُرسم به الصفحة، لمن يكبّرها بعد الرسم أو يرسمها وهي مخفيّة */
+  minWidth?: number;
+  /** بديل يعرضه المستدعي بدل رسالة التعذّر */
+  onFail?: () => void;
+}) {
+  const fail = useRef(onFail);
+  fail.current = onFail;
   const box = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<{ done: number; total: number; failed: boolean }>({ done: 0, total: 0, failed: false });
 
@@ -49,16 +57,18 @@ export function PdfPages({ src, fallbackHref }: { src: string; fallbackHref: str
     host.replaceChildren();
     (async () => {
       const lib = await loadPdfJs();
-      const doc = await lib.getDocument(src).promise;
+      const doc = await lib.getDocument({ url: src, isEvalSupported: false }).promise;
       if (!alive) return;
       setState({ done: 0, total: doc.numPages, failed: false });
-      const width = Math.max(280, host.clientWidth);
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const px = Math.max(minWidth, Math.max(280, host.clientWidth) * Math.min(window.devicePixelRatio || 1, 2));
       for (let n = 1; n <= doc.numPages && alive; n++) {
         const page = await doc.getPage(n);
         const base = page.getViewport({ scale: 1 });
-        const viewport = page.getViewport({ scale: (width / base.width) * dpr });
+        const viewport = page.getViewport({ scale: px / base.width });
         const canvas = document.createElement("canvas");
+        /* 🐛 `fillText` يرث اتّجاه الصفحة: في صفحة عربية كانت حروف الورقة
+           تنزاح عن أماكنها وتنكسر الكلمات والمعادلات. */
+        canvas.dir = "ltr";
         canvas.width = Math.floor(viewport.width);
         canvas.height = Math.floor(viewport.height);
         canvas.style.width = "100%";
@@ -71,9 +81,9 @@ export function PdfPages({ src, fallbackHref }: { src: string; fallbackHref: str
         await page.render({ canvasContext: ctx, viewport }).promise;
         if (alive) setState((s) => ({ ...s, done: n }));
       }
-    })().catch(() => { if (alive) setState((s) => ({ ...s, failed: true })); });
+    })().catch(() => { if (alive) { setState((s) => ({ ...s, failed: true })); fail.current?.(); } });
     return () => { alive = false; };
-  }, [src]);
+  }, [src, minWidth]);
 
   return (
     <div>

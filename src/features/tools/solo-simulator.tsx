@@ -1,487 +1,236 @@
-
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import "@/features/exam-ui/exam.css";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faArrowRightFromBracket,
-  faCompress,
-  faExpand,
-  faMinus,
-  faPlus,
-  faUpRightFromSquare,
+  faArrowRightFromBracket, faCheck, faEye, faExpand, faHourglassHalf, faLightbulb, faPaperPlane, faPlay, faRotate, faVolumeHigh,
 } from "@fortawesome/free-solid-svg-icons";
-import {
-  SPECIALTY_KEYS,
-  SOURCE_LABEL,
-  examPool,
-  specialty,
-  subjectsOf,
-  toPreviewUrl,
-  type SimExam,
-  type SimSubject,
-} from "@/features/rooms/exam-sim/exam-data";
-import {
-  bellEnd,
-  bellStart,
-  integrityReport,
-  primeAudio,
-  useExamGuard,
-} from "@/features/rooms/exam-sim/exam-guard";
-import { archiveExams } from "@/features/rooms/exam-sim/bac-archive";
-import { isFullscreen, toggleFullscreen, onFullscreenChange } from "@/lib/fullscreen";
+import { specialty, subjectsOf, type SimExam, type SimSubject } from "@/features/rooms/exam-sim/exam-data";
+import { bellEnd, bellStart, integrityReport, primeAudio, useExamGuard } from "@/features/rooms/exam-sim/exam-guard";
+import { PickSubject, PickTopic, lastSpec, randomFrom, solutionNote, usePool } from "@/features/exam-ui/pick";
+import { Check, ExDialog, PaperView, Steps, Switch, Ticket, durationText } from "@/features/exam-ui/parts";
+import { Hall } from "@/features/exam-ui/hall";
 
-type Phase = "setup" | "lobby" | "running" | "done";
-type SetupStep = 1 | 2 | 3;
-type ChoiceMode = "list" | "random" | "custom";
-type GuardOptions = { fs: boolean; ac: boolean; sfx: boolean };
+/* ════════════════════════════════════════════════════════════
+   المحاكاة الفردية: مادّة ← موضوع ← استعداد ← قاعة ← مراجعة
 
-const MINUTES_WARNING = 300;
-const SETUP_STEPS = ["الشعبة", "المادة", "الموضوع", "الاستعداد"];
+   الامتحان الجاري محفوظ في الجهاز بلحظة نهايته: أربع ساعات ونصف مدّة
+   يُغلق فيها الهاتف التبويب من نفسه، فكان التلميذ يعود إلى أوّل خطوة.
+   ════════════════════════════════════════════════════════════ */
 
-function formatDuration(minutes: number): string {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (hours === 0) return `${rest} دقيقة`;
-  return rest ? `${hours} ساعات و${rest} دقيقة` : `${hours} ساعات`;
-}
-
-function formatClock(seconds: number): string {
-  const safe = Math.max(0, seconds);
-  const hours = Math.floor(safe / 3600);
-  const minutes = Math.floor((safe % 3600) / 60);
-  const rest = safe % 60;
-  const two = (value: number) => String(value).padStart(2, "0");
-  return hours ? `${two(hours)}:${two(minutes)}:${two(rest)}` : `${two(minutes)}:${two(rest)}`;
-}
-
-function sourceName(source?: string): string {
-  if (!source) return "موضوع أساسي";
-  return SOURCE_LABEL[source] ?? source;
-}
-
-function getInitialSubject(key: string): SimSubject | undefined {
-  return subjectsOf(key)[0];
-}
-
-function subjectMark(name: string): string {
-  return name.trim().slice(0, 1) || "م";
+interface Run { spec: string; subject: string; exam: SimExam; startedAt: number; endsAt: number; opts: { fs: boolean; ac: boolean; sfx: boolean } }
+const KEY = "bz-ex-run";
+const keep = (r: Run | null) => { try { if (r) localStorage.setItem(KEY, JSON.stringify(r)); else localStorage.removeItem(KEY); } catch { /* وضع خاصّ */ } };
+function kept(): Run | null {
+  try {
+    const r = JSON.parse(localStorage.getItem(KEY) ?? "null") as Run | null;
+    return r && r.endsAt > Date.now() && r.exam?.examUrl && r.opts && specialty(r.spec) ? r : null;
+  } catch { return null; }
 }
 
 export function SoloSimulator() {
-  const [phase, setPhase] = useState<Phase>("setup");
-  const [setupStep, setSetupStep] = useState<SetupStep>(1);
-  const [choiceMode, setChoiceMode] = useState<ChoiceMode>("list");
-  const [specKey, setSpecKey] = useState(SPECIALTY_KEYS[0] ?? "");
-  const [subjectIdx, setSubjectIdx] = useState(0);
-  const [examIdx, setExamIdx] = useState(0);
-  const [customExam, setCustomExam] = useState<SimExam | null>(null);
-  const [customUrl, setCustomUrl] = useState("");
-  const [customSolutionUrl, setCustomSolutionUrl] = useState("");
-  const [customError, setCustomError] = useState("");
-  const [endsAt, setEndsAt] = useState<number | null>(null);
+  const [phase, setPhase] = useState<"setup" | "running" | "done">("setup");
+  const [step, setStep] = useState(0);
+  const [spec, setSpec] = useState("");
+  const [subject, setSubject] = useState<SimSubject | null>(null);
+  const [exam, setExam] = useState<SimExam | null>(null);
+  const [blind, setBlind] = useState(false);
+  const [opts, setOpts] = useState({ fs: true, ac: true, sfx: true });
+  const [desk, setDesk] = useState(false);
+  const [calm, setCalm] = useState(false);
+  const [run, setRun] = useState<Run | null>(null);
+  const [old, setOld] = useState<Run | null>(null);
   const [left, setLeft] = useState(0);
-  const [showSolution, setShowSolution] = useState(false);
-  const [confirmFinish, setConfirmFinish] = useState(false);
-  const [confirmLeave, setConfirmLeave] = useState(false);
-  const [leftExam, setLeftExam] = useState(false);
-  const [pledge, setPledge] = useState({ phone: false, focus: false });
-  const [guardOptions, setGuardOptions] = useState<GuardOptions>({ fs: true, ac: true, sfx: true });
-  const [fullScreen, setFullScreen] = useState(false);
-  const [paperZoom, setPaperZoom] = useState(1);
-  const [randomizing, setRandomizing] = useState(false);
-  const rang = useRef(false);
-  const randomTimerRef = useRef<number | undefined>(undefined);
-  const stageRef = useRef<HTMLDivElement>(null);
+  const [end, setEnd] = useState<{ how: "sent" | "time" | "left"; used: number }>({ how: "sent", used: 0 });
+  const [ask, setAsk] = useState<"send" | "leave" | null>(null);
+  const [solution, setSolution] = useState(false);
+  const card = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const pool = usePool(spec, subject);
+  const running = phase === "running";
+  const guard = useExamGuard({ active: running, opts, secondsLeft: left, stageRef: stage });
 
-  const spec = useMemo(() => specialty(specKey), [specKey]);
-  const subjects = useMemo(() => subjectsOf(specKey), [specKey]);
-  const subject = subjects[subjectIdx] ?? getInitialSubject(specKey);
-  /* حوليات البكالوريا الرسمية من أرشيفنا — بعد الموضوع الأساسي وقبل
-     مواضيع التدريب، كما في محاكاة الغرفة. تُحمَّل عند اختيار المادّة. */
-  const [archive, setArchive] = useState<SimExam[]>([]);
-  useEffect(() => {
-    setArchive([]);
-    if (!subject) return;
-    let live = true;
-    archiveExams(specKey, subject.name).then((a) => { if (live) setArchive(a); }).catch(() => {});
-    return () => { live = false; };
-  }, [specKey, subject]);
-  const pool = useMemo(() => {
-    const base = examPool(subject);
-    const main = base.filter((e) => e.source === "main");
-    return [...main, ...archive, ...base.filter((e) => e.source !== "main")];
-  }, [subject, archive]);
-  const selectedExam = customExam ?? pool[examIdx] ?? pool[0];
-  const examMinutes = selectedExam?.duration ?? subject?.duration ?? 120;
-  const setupProgress = phase === "setup" ? setupStep : 4;
-  const guard = useExamGuard({
-    active: phase === "running",
-    opts: guardOptions,
-    secondsLeft: left,
-    stageRef,
-  });
+  useEffect(() => { setSpec(lastSpec()); setOld(kept()); }, []);
+
+  const finish = useCallback((how: "sent" | "time" | "left") => {
+    setAsk(null); setSolution(false); keep(null);
+    setEnd({ how, used: run ? Math.max(1, Math.round((Math.min(Date.now(), run.endsAt) - run.startedAt) / 60_000)) : 0 });
+    setPhase("done");
+    window.scrollTo({ top: 0 });
+  }, [run]);
 
   useEffect(() => {
-    if (phase !== "running" || !endsAt) return;
-
+    if (!running || !run) return;
     const tick = () => {
-      const remaining = Math.round((endsAt - Date.now()) / 1000);
-      setLeft(Math.max(0, remaining));
-      if (remaining <= 0 && !rang.current) {
-        rang.current = true;
-        try { bellEnd(); } catch { /* الصوت تحسين اختياري */ }
-        setPhase("done");
-      }
+      const s = Math.max(0, Math.ceil((run.endsAt - Date.now()) / 1000));
+      setLeft(s);
+      if (s > 0) return;
+      if (run.opts.sfx) bellEnd();
+      finish("time");
     };
-
     tick();
-    const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
-  }, [endsAt, phase]);
+    const t = window.setInterval(tick, 1000);
+    return () => window.clearInterval(t);
+  }, [running, run, finish]);
 
   useEffect(() => {
-    if (phase !== "running") setFullScreen(false);
-    return () => {
-      if (randomTimerRef.current !== undefined) window.clearTimeout(randomTimerRef.current);
-    };
-  }, [phase]);
-
-  /* 🐛 كانت المزامنة على `fullscreenchange` وحده — حدثٌ لا يقع على
-     iPhone لأنّ ملء الشاشة هناك بديلٌ بالتنسيق. فتبقى الحالة `false`
-     والشاشة ممتلئة. `onFullscreenChange` تشترك في الاثنين معاً. */
-  useEffect(() => {
-    if (phase !== "running") return;
-    const syncFullscreenState = () => setFullScreen(isFullscreen());
-    syncFullscreenState();
-    return onFullscreenChange(syncFullscreenState);
-  }, [phase]);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("bz-exam-mode", phase === "running");
+    document.documentElement.classList.toggle("bz-exam-mode", running);
     return () => document.documentElement.classList.remove("bz-exam-mode");
-  }, [phase]);
+  }, [running]);
 
-  function moveSetupStep(next: SetupStep) {
-    setSetupStep(next);
-    window.setTimeout(() => document.getElementById("bz-exam-setup")?.scrollIntoView({ behavior: "smooth", block: "start" }), 40);
-  }
+  const go = (n: number) => {
+    setStep(n);
+    requestAnimationFrame(() => { if ((card.current?.getBoundingClientRect().top ?? 0) < 0) card.current?.scrollIntoView({ block: "start" }); });
+  };
+  const enter = (r: Run) => {
+    primeAudio();
+    if (r.opts.sfx) bellStart();
+    keep(r); setOld(null); setRun(r); setLeft(Math.ceil((r.endsAt - Date.now()) / 1000)); setPhase("running");
+  };
+  const start = () => {
+    if (!exam || !subject || !desk || !calm) return;
+    const now = Date.now();
+    enter({ spec, subject: subject.name, exam, startedAt: now, endsAt: now + (exam.duration || subject.duration) * 60_000, opts });
+  };
+  const resume = (r: Run) => {
+    setSpec(r.spec); setSubject(subjectsOf(r.spec).find((s) => s.name === r.subject) ?? null); setExam(r.exam); setOpts(r.opts); enter(r);
+  };
+  const again = () => { setPhase("setup"); setRun(null); setExam(null); setDesk(false); setCalm(false); setStep(subject ? 1 : 0); };
 
-  function resetSelection(nextSpecKey: string) {
-    setRandomizing(false);
-    setSpecKey(nextSpecKey);
-    setSubjectIdx(0);
-    setExamIdx(0);
-    setChoiceMode("list");
-    setCustomExam(null);
-    setCustomError("");
-    moveSetupStep(2);
-  }
-
-  function chooseSubject(index: number) {
-    setRandomizing(false);
-    setSubjectIdx(index);
-    setExamIdx(0);
-    setChoiceMode("list");
-    setCustomExam(null);
-    setCustomError("");
-    moveSetupStep(3);
-  }
-
-  function openLobby() {
-    if (!selectedExam) return;
-    setConfirmFinish(false);
-    setConfirmLeave(false);
-    setLeftExam(false);
-    setPledge({ phone: false, focus: false });
-    setPhase("lobby");
-  }
-
-  function beginExam(exam: SimExam | undefined) {
-    if (!exam) return;
-    try {
-      primeAudio();
-      if (guardOptions.sfx) bellStart();
-    } catch { /* بعض المتصفحات تمنع الصوت حتى تفاعل إضافي */ }
-    rang.current = false;
-    setShowSolution(false);
-    setLeftExam(false);
-    setPaperZoom(1);
-    const duration = exam.duration ?? subject?.duration ?? 120;
-    const finishAt = Date.now() + duration * 60_000;
-    setEndsAt(finishAt);
-    setLeft(duration * 60);
-    setPhase("running");
-  }
-
-  function chooseRandom() {
-    if (!pool.length || randomizing) return;
-    const next = Math.floor(Math.random() * pool.length);
-    const nextExam = pool[next];
-    setExamIdx(next);
-    setCustomExam(null);
-    setChoiceMode("random");
-    setCustomError("");
-    setRandomizing(true);
-    randomTimerRef.current = window.setTimeout(() => {
-      randomTimerRef.current = undefined;
-      setRandomizing(false);
-      setPledge({ phone: true, focus: true });
-      beginExam(nextExam);
-    }, 460);
-  }
-
-  function useCustomLink() {
-    setCustomError("");
-    try {
-      const parsed = new URL(customUrl.trim());
-      if (!/^https?:$/.test(parsed.protocol)) throw new Error("protocol");
-      const solution = customSolutionUrl.trim() ? new URL(customSolutionUrl.trim()) : null;
-      if (solution && !/^https?:$/.test(solution.protocol)) throw new Error("solution");
-      const nextExam: SimExam = {
-        label: "موضوع مخصّص",
-        source: "custom",
-        examUrl: toPreviewUrl(parsed.toString()),
-        solutionUrl: solution ? toPreviewUrl(solution.toString()) : null,
-        duration: subject?.duration ?? 120,
-      };
-      setCustomExam(nextExam);
-      setChoiceMode("custom");
-      setCustomError("");
-    } catch {
-      setCustomError("أدخل رابطًا صحيحًا يبدأ بـ https:// أو http://.");
-    }
-  }
-
-  function startExam() {
-    if (!selectedExam || !pledge.phone || !pledge.focus) return;
-    beginExam(selectedExam);
-  }
-
-  function finishExam(timeUp = false) {
-    setConfirmFinish(false);
-    setConfirmLeave(false);
-    setLeftExam(false);
-    rang.current = true;
-    if (timeUp) {
-      try { bellEnd(); } catch { /* الصوت تحسين اختياري */ }
-    }
-    setPhase("done");
-  }
-
-  function leaveExam() {
-    setConfirmLeave(false);
-    setConfirmFinish(false);
-    setLeftExam(true);
-    setShowSolution(false);
-    rang.current = true;
-    setPhase("done");
-  }
-
-  function reset() {
-    if (randomTimerRef.current !== undefined) window.clearTimeout(randomTimerRef.current);
-    randomTimerRef.current = undefined;
-    setRandomizing(false);
-    setPhase("setup");
-    setSetupStep(1);
-    setEndsAt(null);
-    setLeft(0);
-    setShowSolution(false);
-    setConfirmFinish(false);
-    setConfirmLeave(false);
-    setLeftExam(false);
-    setPaperZoom(1);
-    rang.current = false;
-  }
-
-  async function toggleStageFullscreen() {
-    await toggleFullscreen(stageRef.current);
-    setFullScreen(isFullscreen());
-  }
-
-
-  function renderProgress() {
-    return (
-      <div className="bz-vbr-progress" aria-label="مراحل دخول القاعة">
-        {SETUP_STEPS.map((label, index) => (
-          <span key={label} className={index < setupProgress ? "is-current" : ""}>
-            <b>{index + 1}</b>
-            <small>{label}</small>
-          </span>
-        ))}
-      </div>
+  if (running && run) {
+    const stream = specialty(run.spec)?.label ?? "";
+    const send = <button type="button" className="ex-btn ex-primary" onClick={() => setAsk("send")}><FontAwesomeIcon icon={faPaperPlane} />أنهيت الحلّ</button>;
+    return createPortal(
+      <Hall stageRef={stage} solo title={run.subject} sub={`${run.exam.label}، ${stream}`} left={left} total={(run.endsAt - run.startedAt) / 1000}
+        strip={left <= 300 ? "آخر خمس دقائق. راجع اسمك وترقيم الأوراق." : undefined}
+        buttons={<button type="button" className="ex-sq" aria-label="مغادرة الامتحان" onClick={() => setAsk("leave")}><FontAwesomeIcon icon={faArrowRightFromBracket} /><span>مغادرة</span></button>}
+        foot={<><p className="ex-hint" style={{ flex: 1 }}>حلّ على ورقك</p>{send}</>}
+        over={<>
+          {guard.alarmOpen && <div className="ex-back" role="status"><p>غبت عن الورقة {guard.lastReason}. أكمل، الوقت مستمرّ.</p><button type="button" className="ex-btn" style={{ flex: 1 }} onClick={guard.resume}>أكمل الحلّ</button></div>}
+          {ask === "send" && (
+            <ExDialog icon={faPaperPlane} title="هل أنهيت الحلّ؟" onClose={() => setAsk(null)}
+              actions={<><button type="button" className="ex-btn" onClick={() => setAsk(null)}>أكمل الحلّ</button><button type="button" className="ex-btn ex-primary" onClick={() => finish("sent")}>نعم، أنهيت</button></>}>
+              <p>{left > 60 ? `بقي لك ${durationText(Math.floor(left / 60))}. بعد التسليم يتوقّف الوقت.` : "بعد التسليم يتوقّف الوقت."}</p>
+            </ExDialog>
+          )}
+          {ask === "leave" && (
+            <ExDialog icon={faArrowRightFromBracket} title="هل تغادر الامتحان؟" onClose={() => setAsk(null)}
+              actions={<><button type="button" className="ex-btn ex-primary" onClick={() => setAsk(null)}>أبقى في القاعة</button><button type="button" className="ex-btn ex-danger" onClick={() => finish("left")}>أغادر</button></>}>
+              <p>ينتهي هذا الامتحان ولا تعود إلى ساعته. إن أنهيت حلّك فاختر «أنهيت الحلّ» لترى التصحيح.</p>
+            </ExDialog>
+          )}
+        </>}>
+        <div className="ex-body">
+          <PaperView url={run.exam.examUrl} label={run.exam.label} onOpen={() => guard.grace(4000)} />
+          <aside className="ex-side">
+            <h3>كما في قاعة البكالوريا</h3>
+            <ul>
+              <li>اقرأ الموضوعين كاملين، ثمّ اختر واحداً.</li>
+              <li>ابدأ بالتمرين الذي تتقنه.</li>
+              <li>اترك ربع ساعة للمراجعة.</li>
+            </ul>
+            {opts.ac && guard.violations > 0 && <p className="ex-warn">غبت عن الورقة: {durationText(Math.max(1, Math.round(guard.awaySeconds / 60)))}</p>}
+            {send}
+          </aside>
+        </div>
+      </Hall>,
+      document.body,
     );
   }
 
-  function renderTopicChoice() {
-    if (choiceMode === "custom") {
-      return customExam ? (
-        <div className="bz-vbr-custom-selected">
-          <span className="bz-vbr-state-mark">✓</span>
-          <div><b>تم اعتماد رابط الموضوع</b><small>{formatDuration(examMinutes)} · {customExam.solutionUrl ? "الحل النموذجي مرفق" : "الحل النموذجي اختياري"}</small></div>
-          <button type="button" className="bz-exam-secondary" onClick={() => { setCustomExam(null); setCustomUrl(""); setCustomSolutionUrl(""); }}>تعديل الرابط</button>
-        </div>
-      ) : (
-        <div className="bz-vbr-custom-form">
-          <div className="bz-vbr-field-intro"><span>03</span><div><b>أضف موضوعك من Google Drive</b><small>يُستعمل الرابط داخل قاعة الامتحان، ولا نحتاج إلى رفع الملف.</small></div></div>
-          <label>رابط الموضوع <input value={customUrl} onChange={(event) => setCustomUrl(event.target.value)} type="url" dir="ltr" placeholder="https://drive.google.com/..." /></label>
-          <label>رابط الحل <span className="bz-vbr-optional">اختياري</span><input value={customSolutionUrl} onChange={(event) => setCustomSolutionUrl(event.target.value)} type="url" dir="ltr" placeholder="يمكن تركه فارغاً" /></label>
-          {customError && <p className="bz-exam-error" role="alert">{customError}</p>}
-          <button type="button" className="bz-exam-primary" onClick={useCustomLink}>اعتماد الرابط والمتابعة</button>
-        </div>
-      );
-    }
-
-    if (choiceMode === "random") {
-      return (
-        <div className={`bz-vbr-random-card ${randomizing ? "is-loading" : "is-ready"}`} role="status" aria-live="polite">
-          <span className="bz-vbr-random-mark">{randomizing ? "…" : "✓"}</span>
-          <div className="bz-vbr-random-copy"><span className="bz-vbr-eyebrow">{randomizing ? "جارٍ تجهيز موضوعك..." : "تم اختيار الموضوع"}</span><b>{randomizing ? "نختار موضوعاً صالحاً من المكتبة" : selectedExam?.label ?? "موضوع جاهز"}</b><p>{spec?.label} · {subject?.name} · {formatDuration(examMinutes)} · {sourceName(selectedExam?.source)}</p></div>
-        </div>
-      );
-    }
-
+  if (phase === "done" && run) {
+    const e = run.exam, note = integrityReport(guard.violations, run.opts.ac), inPaper = Boolean(e.solutionUrl) && e.solutionUrl === e.examUrl;
     return (
-      <div className="bz-vbr-topic-list">
-        {pool.length ? pool.map((item, index) => (
-          <button key={`${item.label}-${index}`} type="button" className={`bz-vbr-topic ${index === examIdx && !customExam ? "is-selected" : ""}`} onClick={() => { setExamIdx(index); setChoiceMode("list"); setCustomExam(null); }}>
-            <span className="bz-vbr-topic-number">{String(index + 1).padStart(2, "0")}</span>
-            <span className="min-w-0 flex-1 text-start"><b>{item.label}</b><small>{item.duration ? formatDuration(item.duration) : "مدة المادة"} · {sourceName(item.source)}</small></span>
-            {item.solutionInPaper ? <span className="bz-exam-solution-pill">الحل في آخر الملف</span> : item.solutionUrl ? <span className="bz-exam-solution-pill">مع الحل</span> : <span className="bz-vbr-no-solution">بدون حل</span>}
-          </button>
-        )) : <p className="bz-exam-empty">لا يوجد موضوع متاح لهذه المادة حاليًا.</p>}
-      </div>
-    );
-  }
-
-  function renderStagedSetup() {
-    return (
-      <section id="bz-exam-setup" className="bz-exam-tool bz-vbr-shell" aria-labelledby="simulator-setup-title">
-        <div className="bz-vbr-setup-hero">
-          <div className="bz-vbr-hero-mark" aria-hidden="true"><strong>BZ</strong><span>01</span></div>
-          <div className="bz-vbr-setup-copy"><span className="bz-vbr-eyebrow">Virtual Bac Room · محاكاة فردية</span><h2 id="simulator-setup-title">ادخل القاعة وأثبت مستواك</h2><p>اختر مسارك وموضوعك، ثمّ حلّ كما في البكالوريا بوقت حقيقي وورقة واضحة أمامك.</p></div>
-          <div className="bz-vbr-status-pill"><span className="bz-vbr-status-dot" /> لم يبدأ الامتحان</div>
+      <section className="ex" aria-label="نهاية الامتحان">
+        <div className="ex-end-in" style={{ maxWidth: solution ? "none" : undefined }}>
+          <div className="ex-card ex-done">
+            <span className="ex-ico" data-t={end.how === "sent" ? undefined : "warn"}><FontAwesomeIcon icon={end.how === "sent" ? faCheck : end.how === "time" ? faHourglassHalf : faArrowRightFromBracket} /></span>
+            <h2>{end.how === "sent" ? "أنهيت الامتحان" : end.how === "time" ? "انتهى الوقت" : "غادرت الامتحان"}</h2>
+            <p>{end.how === "left" ? "لا يظهر التصحيح لمن غادر قبل أن ينهي. أعد المحاولة متى كنت مستعدّاً." : "صحّح ورقتك الآن وأنت تتذكّر كيف فكّرت، وسجّل نوع كلّ خطأ."}</p>
+          </div>
+          <div className="ex-card">
+            <div className="ex-facts">
+              <div><small>المادّة</small><b>{run.subject}</b></div>
+              <div><small>الموضوع</small><b>{e.label}</b></div>
+              <div><small>عملت</small><b>{durationText(end.used)}</b></div>
+              <div><small>المدّة الرسمية</small><b>{durationText((run.endsAt - run.startedAt) / 60_000)}</b></div>
+            </div>
+            {end.how !== "left" && run.opts.ac && <p className={note.tone === "ok" ? "ex-hint" : "ex-warn"} style={{ marginTop: 12 }}>{note.text}</p>}
+          </div>
+          {end.how !== "left" && (e.solutionUrl ? (
+            <>
+              <button type="button" className="ex-btn ex-tint" aria-expanded={solution} onClick={() => setSolution((v) => !v)}><FontAwesomeIcon icon={faLightbulb} />{solution ? "إخفاء التصحيح" : "إظهار التصحيح"}</button>
+              {solution && inPaper && <p className="ex-warn">{e.solutionInPaper ? "التصحيح في آخر الملفّ: انزل إلى الصفحات الأخيرة." : "إن كان مع هذا الموضوع تصحيح فهو في صفحاته الأخيرة."}</p>}
+              {solution && <div className="ex-solution"><PaperView url={e.solutionUrl} label={`تصحيح: ${e.label}`} /></div>}
+            </>
+          ) : <p className="ex-none">لا يوجد تصحيح مرفق بهذا الموضوع. اعرض ورقتك على أستاذك.</p>)}
+          <div className="ex-acts">
+            <button type="button" className="ex-btn ex-primary" onClick={again}><FontAwesomeIcon icon={faRotate} />امتحان آخر</button>
+            <Link href="/calculate" className="ex-btn" style={{ background: "var(--e-card)" }}>احسب معدّلك</Link>
+          </div>
         </div>
-        {renderProgress()}
-
-        {setupStep === 1 && <div className="bz-vbr-panel bz-vbr-step-panel">
-          <div className="bz-vbr-panel-heading"><span>01</span><div><small>قبل أن تبدأ</small><h3>اختر شعبتك</h3><p>نجهّز لك المواد والمواضيع الموجودة فعلياً لمسارك.</p></div></div>
-          <div className="bz-vbr-specialties">
-            {SPECIALTY_KEYS.map((key) => {
-              const item = specialty(key);
-              if (!item) return null;
-              return <button key={key} type="button" className="bz-vbr-specialty-card" onClick={() => resetSelection(key)} style={{ "--card-accent": item.color } as React.CSSProperties}>
-                <span className="bz-vbr-card-icon" style={{ background: `${item.color}18`, color: item.color }}>{subjectMark(item.label)}</span>
-                <span className="min-w-0"><b>{item.label}</b><small>{item.subjects.length} مواد · اختيار المسار</small></span><span className="bz-vbr-card-arrow">←</span>
-              </button>;
-            })}
-          </div>
-          <div className="bz-vbr-method-note"><span>i</span><p>هذه المحاكاة مجانية ولا تحتاج إلى حساب. جهّز ورقة وقلم قبل دخول القاعة.</p></div>
-        </div>}
-
-        {setupStep === 2 && <div className="bz-vbr-panel bz-vbr-step-panel">
-          <div className="bz-vbr-context"><span>الشعبة المختارة</span><b>{spec?.label}</b><button type="button" className="bz-exam-link-button" onClick={() => moveSetupStep(1)}>تغيير الشعبة</button></div>
-          <div className="bz-vbr-panel-heading"><span>02</span><div><small>مسارك واضح، بقيت المادة</small><h3>اختر المادة</h3><p>كل مادة مرتبطة بمدتها الرسمية والمواضيع المتاحة لها.</p></div></div>
-          <div className="bz-vbr-subject-grid">
-            {subjects.map((item, index) => <button key={`${item.name}-${index}`} type="button" className="bz-vbr-subject-card" onClick={() => chooseSubject(index)}>
-              <span className="bz-vbr-card-icon">{subjectMark(item.name)}</span><span className="min-w-0"><b>{item.name}</b><small>{formatDuration(item.duration)}{item.schedule ? ` · ${item.schedule}` : ""}</small></span><span className="bz-vbr-card-arrow">←</span>
-            </button>)}
-          </div>
-        </div>}
-
-        {setupStep === 3 && <div className="bz-vbr-panel bz-vbr-step-panel">
-          <div className="bz-vbr-context"><span>{spec?.label}</span><b>{subject?.name}</b><button type="button" className="bz-exam-link-button" onClick={() => moveSetupStep(2)}>تغيير المادة</button></div>
-          <div className="bz-vbr-panel-heading"><span>03</span><div><small>موضوع حقيقي، قرارك الأخير</small><h3>اختر طريقة الامتحان</h3><p>من مكتبة BacZone، باختيار عشوائي، أو برابط Google Drive / ملف الموضوع.</p></div></div>
-          <div className="bz-vbr-mode-tabs" role="tablist" aria-label="طريقة اختيار الموضوع">
-            <button type="button" className={choiceMode === "list" ? "is-active" : ""} onClick={() => { setChoiceMode("list"); setCustomExam(null); }} role="tab" aria-selected={choiceMode === "list"}><b>01</b> من مكتبة BacZone</button>
-            <button type="button" className={choiceMode === "random" ? "is-active" : ""} onClick={chooseRandom} role="tab" aria-selected={choiceMode === "random"}><b>02</b> موضوع عشوائي</button>
-            <button type="button" className={choiceMode === "custom" && !customExam ? "is-active" : ""} onClick={() => { setChoiceMode("custom"); setCustomExam(null); setCustomError(""); }} role="tab" aria-selected={choiceMode === "custom" && !customExam}><b>03</b> رابط Google Drive</button>
-          </div>
-          <div className="bz-vbr-topic-stage">{renderTopicChoice()}</div>
-          <div className="bz-vbr-selection-summary"><span className="bz-vbr-selection-mark">✓</span><div><small>موضوعك الحالي</small><b>{selectedExam?.label ?? "اختر موضوعًا"}</b><p>{formatDuration(examMinutes)} · {selectedExam?.solutionUrl ? "الحل متوفر بعد النهاية" : "الحل اختياري"}</p></div>{choiceMode === "random" ? <span className="bz-vbr-auto-status">{randomizing ? "جارٍ الانتقال إلى القاعة..." : "تم اختيار الموضوع"}</span> : <button type="button" className="bz-exam-primary" onClick={openLobby} disabled={!selectedExam}>جاهز؟ مراجعة التعليمات</button>}</div>
-        </div>}
       </section>
     );
   }
 
-  if (phase === "setup") return renderStagedSetup();
-
-  if (phase === "lobby") {
-    return <section className="bz-exam-lobby bz-vbr-lobby" aria-labelledby="exam-lobby-title">
-      <div className="bz-vbr-lobby-top"><div className="bz-vbr-hero-mark"><strong>BZ</strong><span>02</span></div><span className="bz-vbr-status-pill"><span className="bz-vbr-status-dot" /> لم يبدأ الامتحان</span></div>
-      <p className="bz-vbr-eyebrow">الخطوة الأخيرة قبل دخول القاعة</p><h2 id="exam-lobby-title">جاهز؟ {subject?.name} — {selectedExam?.label}</h2><p className="bz-exam-lobby-subtitle">{spec?.label} · {formatDuration(examMinutes)} · {sourceName(selectedExam?.source)}</p>
-      <div className="bz-vbr-lobby-ticket"><div><span>المادة</span><b>{subject?.name}</b></div><div><span>الشعبة</span><b>{spec?.label}</b></div><div><span>الموضوع</span><b>{selectedExam?.label}</b></div><div><span>المدة</span><b>{formatDuration(examMinutes)}</b></div></div>
-      <div className="bz-exam-instructions"><div className="bz-vbr-instruction-heading"><span>!</span><div><h3>تذكير قبل البداية</h3><p>جهّز مكانك كقاعة حقيقية. عند الدخول يبدأ المؤقت ولا يتوقف.</p></div></div><div className="bz-exam-options"><label><input type="checkbox" checked={pledge.phone} onChange={(event) => setPledge((value) => ({ ...value, phone: event.target.checked }))} /><span>أبعد هاتفي وأحلّ كما في القاعة الحقيقية.</span></label><label><input type="checkbox" checked={pledge.focus} onChange={(event) => setPledge((value) => ({ ...value, focus: event.target.checked }))} /><span>لن أفتح نافذة أخرى أو أبحث عن إجابة أثناء الوقت.</span></label></div><div className="bz-exam-switches"><label><input type="checkbox" checked={guardOptions.fs} onChange={(event) => setGuardOptions((value) => ({ ...value, fs: event.target.checked }))} /> ملء الشاشة</label><label><input type="checkbox" checked={guardOptions.ac} onChange={(event) => setGuardOptions((value) => ({ ...value, ac: event.target.checked }))} /> تنبيه مغادرة القاعة</label><label><input type="checkbox" checked={guardOptions.sfx} onChange={(event) => setGuardOptions((value) => ({ ...value, sfx: event.target.checked }))} /> الجرس والتنبيهات</label></div></div>
-      <div className="bz-exam-lobby-actions"><button type="button" className="bz-exam-secondary" onClick={() => setPhase("setup")}>تغيير الموضوع</button><button type="button" className="bz-exam-primary" onClick={startExam} disabled={!pledge.phone || !pledge.focus}>دخول قاعة الامتحان</button></div>
-    </section>;
-  }
-
-  const urgent = left > 0 && left <= MINUTES_WARNING;
-  const report = integrityReport(guard.violations, guardOptions.ac);
-
-  if (phase === "done") {
-    const timedOut = !leftExam && left <= 0;
-    const resultReport = leftExam
-      ? { tone: "bad" as const, text: "غادرت قاعة الامتحان قبل التسليم؛ لم نعرض الحل ولم نعد الجلسة الحالية." }
-      : report;
-    const canShowSolution = !leftExam;
-    return <section className="bz-exam-result bz-vbr-result" aria-labelledby="exam-result-title">
-      <div className={`bz-vbr-result-mark ${timedOut || leftExam ? "is-timeout" : ""}`}>{timedOut || leftExam ? "!" : "✓"}</div><span className={`bz-vbr-result-state ${timedOut || leftExam ? "is-timeout" : ""}`}>{leftExam ? "غادرت الجلسة" : timedOut ? "انتهى الوقت" : "تم التسليم"}</span><p className="bz-vbr-eyebrow">انتهت جلسة المحاكاة</p><h2 id="exam-result-title">{leftExam ? "غادرت الامتحان" : timedOut ? "انتهى وقت الامتحان" : "تم تسليم الامتحان"}</h2><p className="bz-exam-result-copy">{leftExam ? "تم إنهاء الحالة الحالية كما طلبت. يمكنك بدء محاكاة جديدة متى شئت." : timedOut ? "أغلقنا الجلسة في وقتها. خذ نفسًا، ثم راجع الموضوع بهدوء." : "أنهيت الموضوع قبل نهاية الوقت. الآن تبدأ أهم مرحلة: تحليل أخطائك."}</p>
-      <div className={`bz-exam-integrity ${resultReport.tone}`}><b>{resultReport.tone === "ok" ? "حالة الجلسة" : "تنبيه الجلسة"}</b><span>{resultReport.text}</span></div>
-      {canShowSolution && showSolution && selectedExam?.solutionInPaper && <div className="bz-exam-solution-unavailable" role="status">الحلّ النموذجي في آخر ملفّ الموضوع: انزل إلى الصفحات الأخيرة.</div>}
-      {canShowSolution && showSolution && selectedExam?.solutionUrl && <div className="bz-exam-paper bz-exam-solution-paper"><iframe src={selectedExam.solutionUrl} title="ورقة الحل النموذجي" loading="lazy" /></div>}
-      {canShowSolution && showSolution && !selectedExam?.solutionUrl && <div className="bz-exam-solution-unavailable" role="status">لم يتم إرفاق حل لهذا الموضوع.</div>}
-      <div className="bz-exam-result-actions">{canShowSolution && <button type="button" className="bz-exam-primary" onClick={() => setShowSolution((value) => !value)}>{showSolution ? "إخفاء الحل" : "إظهار الحل"}</button>}<button type="button" className="bz-exam-secondary" onClick={reset}>{leftExam ? "بدء محاكاة جديدة" : "اختيار موضوع آخر"}</button><Link href="/tools" className="bz-exam-link">كل أدوات المراجعة</Link></div>
-    </section>;
-  }
-
-  const zoomIn = () => setPaperZoom((value) => Math.min(1.35, Number((value + 0.1).toFixed(2))));
-  const zoomOut = () => setPaperZoom((value) => Math.max(0.75, Number((value - 0.1).toFixed(2))));
-  const fitPaper = () => setPaperZoom(1);
-
-  /* ════════════════════════════════════════════════════════
-     🐛 هنا كان يسقط ملء الشاشة على الـiPhone من نفسه
-
-     كانت `className` تُحسب ديناميكياً: `${urgent ? "is-urgent" : ""}`.
-     فحين يبلغ العدّاد آخر خمس دقائق تنقلب `urgent` وتتغيّر السلسلة،
-     فتكتب React السمة كاملةً من جديد — **وتمحو معها `bz-fullscreen`
-     المضاف يدوياً إلى الـDOM**. أي أنّ الامتحان كان يخرج من ملء
-     الشاشة عند الدقيقة الخامسة قبل النهاية بالضبط.
-
-     ولا أثر لذلك على Android لأنّ ملء الشاشة هناك واجهة متصفّح لا
-     كلاس، فلا شيء لتمحوه React.
-
-     العلاج في موضعين معاً: `class` هنا صارت ثابتة والحالة انتقلت
-     إلى `data-urgent` (وReact تُحدّث السمات المستقلّة بلا مساس
-     بغيرها)، وفي `lib/fullscreen.ts` حارسٌ يُعيد الكلاس إن محاه أحد
-     — لأنّ هذا النمط سيتكرّر في ملفّ آخر يوماً ما.
-     ════════════════════════════════════════════════════════ */
-  return <section ref={stageRef} data-urgent={urgent ? "true" : undefined} className="bz-exam-running bz-vbr-running" aria-labelledby="running-exam-title">
-    <header className="bz-vbr-running-header">
-      <div className="bz-vbr-running-brand"><span className="bz-vbr-running-mark">BZ</span><div><b>BacZone</b><small>غرفة الامتحان الافتراضية</small></div></div>
-      <div className="bz-vbr-running-context"><small>{spec?.label} · {subject?.name}</small><h2 id="running-exam-title">{selectedExam?.label}</h2></div>
-      <div className={`bz-exam-running-status ${urgent ? "is-urgent-status" : ""}`} role="status"><span className="bz-exam-live-dot" /> {urgent ? "تبقى أقل من 5 دقائق" : "الامتحان جارٍ"}</div>
-      <div className="bz-exam-clock" aria-live="polite"><small>الوقت المتبقي</small><strong>{formatClock(left)}</strong></div>
-      <nav className="bz-vbr-top-action-bar" aria-label="إجراءات الامتحان">
-        <button type="button" className="bz-exam-action bz-exam-action-leave" onClick={() => setConfirmLeave(true)}><FontAwesomeIcon icon={faArrowRightFromBracket} /> مغادرة</button>
-        <button type="button" className="bz-exam-action bz-exam-action-zoom-out" onClick={zoomOut} aria-label="تصغير العرض"><FontAwesomeIcon icon={faMinus} /> تصغير</button>
-        <button type="button" className="bz-exam-action bz-exam-action-zoom-in" onClick={zoomIn} aria-label="تكبير العرض"><FontAwesomeIcon icon={faPlus} /> تكبير</button>
-        <button type="button" className="bz-exam-action bz-exam-action-fullscreen" onClick={() => void toggleStageFullscreen()}><FontAwesomeIcon icon={fullScreen ? faCompress : faExpand} /> {fullScreen ? "خروج من الشاشة" : "ملء الشاشة"}</button>
-        {selectedExam?.examUrl && <a className="bz-exam-action bz-exam-action-external" href={selectedExam.examUrl} target="_blank" rel="noreferrer" onClick={() => guard.grace()}><FontAwesomeIcon icon={faUpRightFromSquare} /> فتح الموضوع</a>}
-        <button type="button" className="bz-exam-action bz-exam-action-submit" onClick={() => setConfirmFinish(true)}>تسليم الامتحان</button>
-      </nav>
-    </header>
-    <div className="bz-vbr-running-grid">
-      <div className="bz-exam-paper">
-        <div className="bz-vbr-paper-toolbar"><span>ورقة الموضوع</span><small>التحكم في العرض من الشريط العلوي</small></div>
-        <div className="bz-vbr-paper-viewport"><div className="bz-vbr-paper-canvas" style={{ transform: `scale(${paperZoom})`, width: `${100 / paperZoom}%` }}><iframe src={selectedExam?.examUrl} title="ورقة الامتحان" loading="eager" allow="autoplay" /></div></div>
+  const stream = specialty(spec)?.label ?? "";
+  return (
+    <section ref={card} className="ex ex-card" id="bz-exam-setup" aria-label="إعداد المحاكاة" style={{ scrollMarginTop: 84 }}>
+      {old && step === 0 && (
+        <div className="ex-warn ex-now" style={{ marginBottom: 14, flexWrap: "wrap" }}>
+          <div style={{ minWidth: 200 }}><b>امتحانك في {old.subject} ما زال جارياً</b><span>{old.exam.label}، والوقت مستمرّ.</span></div>
+          <button type="button" className="ex-btn ex-primary" onClick={() => resume(old)}>أعود إلى القاعة</button>
+          <button type="button" className="ex-btn" onClick={() => { keep(null); setOld(null); }}>أنهيه</button>
+        </div>
+      )}
+      <Steps at={step} names={["المادّة", "الموضوع", "الاستعداد"]} onGo={go} />
+      <div style={{ marginTop: 14 }}>
+        {step === 0 && <PickSubject spec={spec} onSpec={setSpec} onSubject={(s) => { setSubject(s); setExam(null); go(1); }} />}
+        {step === 1 && subject && (
+          <>
+            <Now subject={subject} stream={stream} onChange={() => go(0)} />
+            <PickTopic subject={subject} pool={pool} now={blind ? null : exam} onExam={(e, random) => { setExam(e); setBlind(!!random); go(2); }} />
+          </>
+        )}
+        {step === 2 && subject && exam && (
+          <>
+            <div className="ex-ready">
+              <Ticket subject={subject.name} stream={stream} minutes={exam.duration || subject.duration}
+                topic={blind ? "موضوع مختار لك" : exam.label} note={blind ? "تعرفه حين تفتح الورقة" : solutionNote(exam)}>
+                <div className="ex-ticket-acts">
+                  {blind && <button type="button" className="ex-btn" onClick={() => setExam(randomFrom(pool, exam))}>موضوع غيره</button>}
+                  <button type="button" className="ex-btn" onClick={() => go(1)}>أختار بنفسي</button>
+                </div>
+              </Ticket>
+              <div className="ex-opts">
+                <h3>قبل أن يبدأ الوقت</h3>
+                <Check on={desk} onChange={setDesk}>ورقي وقلمي أمامي، وكرّاسي مغلق</Check>
+                <Check on={calm} onChange={setCalm}>لن أبحث عن الحلّ حتى ينتهي الوقت</Check>
+                <h3>القاعة</h3>
+                <Switch icon={faExpand} label="ملء الشاشة" hint="يختفي كلّ شيء إلّا الموضوع والساعة" on={opts.fs} onChange={(fs) => setOpts({ ...opts, fs })} />
+                <Switch icon={faEye} label="حساب الغياب" hint="تعرف في النهاية كم ابتعدت عن الورقة" on={opts.ac} onChange={(ac) => setOpts({ ...opts, ac })} />
+                <Switch icon={faVolumeHigh} label="الجرس" hint="في البداية والنهاية، وتكّة آخر خمس دقائق" on={opts.sfx} onChange={(sfx) => setOpts({ ...opts, sfx })} />
+              </div>
+            </div>
+            <div className="ex-go-bar">
+              {!(desk && calm) && <p className="ex-hint">أكّد النقطتين أعلاه لتدخل القاعة</p>}
+              <button type="button" className="ex-btn ex-primary" disabled={!desk || !calm} onClick={start}><FontAwesomeIcon icon={faPlay} />أدخل القاعة ويبدأ الوقت</button>
+            </div>
+          </>
+        )}
       </div>
-      <aside className="bz-exam-control-panel"><div className="bz-vbr-side-heading"><span>حالة الامتحان</span><b>الامتحان جارٍ</b></div><div className="bz-exam-timer-bar"><span style={{ width: `${Math.max(0, Math.min(100, (left / (examMinutes * 60)) * 100))}%` }} /></div><div className="bz-exam-side-row"><span>الشعبة</span><b>{spec?.label}</b></div><div className="bz-exam-side-row"><span>المادة</span><b>{subject?.name}</b></div><div className="bz-exam-side-row"><span>الموضوع</span><b>{selectedExam?.label}</b></div><div className="bz-exam-guard-chip"><span>✓</span>{guardOptions.ac ? `${guard.violations ? `مغادرة مسجّلة: ${guard.violations}` : "المراقبة مفعّلة"}` : "التنبيه معطّل"}</div>
-      </aside>
+    </section>
+  );
+}
+
+function Now({ subject, stream, onChange }: { subject: SimSubject; stream: string; onChange: () => void }) {
+  return (
+    <div className="ex-now" style={{ marginBottom: 14 }}>
+      <div><b>{subject.name}</b><small>{stream}، {durationText(subject.duration)}</small></div>
+      <button type="button" className="ex-btn" onClick={onChange}>غيّر المادّة</button>
     </div>
-    {confirmFinish && <div className="bz-exam-confirm" role="dialog" aria-modal="true" aria-labelledby="finish-title"><div><span className="bz-vbr-dialog-kicker">آخر تأكيد</span><h3 id="finish-title">هل أنت متأكد من تسليم الامتحان؟</h3><p>بعد التسليم ستنتقل إلى حالة النتيجة، ويمكنك إظهار الحل إذا كان مرفقاً بالموضوع.</p><div><button type="button" className="bz-exam-secondary" onClick={() => setConfirmFinish(false)}>متابعة الامتحان</button><button type="button" className="bz-exam-danger" onClick={() => finishExam(false)}>تسليم الامتحان</button></div></div></div>}
-    {confirmLeave && <div className="bz-exam-confirm bz-exam-leave-dialog" role="dialog" aria-modal="true" aria-labelledby="leave-title"><div><span className="bz-vbr-dialog-kicker">خروج من القاعة</span><h3 id="leave-title">هل تريد مغادرة الامتحان؟</h3><p>مغادرة الامتحان تنهي الحالة الحالية، ولن تعود إلى هذا المؤقت أو الموضوع من هذه الجلسة.</p><div><button type="button" className="bz-exam-secondary" onClick={() => setConfirmLeave(false)}>متابعة الامتحان</button><button type="button" className="bz-exam-danger" onClick={leaveExam}>مغادرة الامتحان</button></div></div></div>}
-    {guard.alarmOpen && <div className="bz-exam-alarm" role="alertdialog" aria-modal="true"><div><span>!</span><h3>مرحباً بعودتك</h3><p>غبت عن الورقة {guard.lastReason}. أكمل، الوقت مستمرّ.</p><button type="button" className="bz-exam-primary" onClick={guard.resume}>العودة إلى الامتحان</button></div></div>}
-  </section>;
+  );
 }

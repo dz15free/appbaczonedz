@@ -53,7 +53,7 @@ export function SyncedPdfViewer({ roomId, fileId, src, isOwner }: {
     loadPdfJs().then(async (lib) => {
       if (!lib || cancelled) { if (!cancelled) setError(true); return; }
       try {
-        const doc = await lib.getDocument(src).promise;
+        const doc = await lib.getDocument({ url: src, isEvalSupported: false }).promise;
         if (cancelled) return;
         pdfRef.current = doc;
         setNumPages(doc.numPages);
@@ -128,7 +128,7 @@ export function SyncedPdfViewer({ roomId, fileId, src, isOwner }: {
           </div>
         ) : (
           <div className="flex justify-center">
-            <canvas ref={canvasRef} className="max-w-full rounded-lg bg-white shadow-xl" />
+            <canvas dir="ltr" ref={canvasRef} className="max-w-full rounded-lg bg-white shadow-xl" />
           </div>
         )}
       </div>

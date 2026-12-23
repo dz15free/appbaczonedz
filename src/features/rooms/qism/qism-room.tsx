@@ -27,7 +27,7 @@ import { CreateChallengeSheet, StudentChallengeLayer, TeacherChallengePanel, use
 import { ExamStage } from "@/features/rooms/exam-sim/exam-stage";
 import { ExamSetupSheet } from "@/features/rooms/exam-sim/exam-setup-sheet";
 import { ExamGradingSheet } from "@/features/rooms/exam-sim/exam-papers";
-import { isExamPaused, pauseExam, resumeExam } from "@/features/rooms/exam-sim/exam-session";
+import { isExamPaused, listenPapers, pauseExam, resumeExam } from "@/features/rooms/exam-sim/exam-session";
 import { RateTeacherSheet } from "@/features/community/teacher-rating-ui";
 import { AskPanel, QuestionCard, QuestionsPanel, questionShapes, useMyQuestions } from "@/features/rooms/qism/questions";
 import {
@@ -135,6 +135,9 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const [chPanel, setChPanel] = useState(false);
   const [exSetup, setExSetup] = useState(false);
   const [exGrade, setExGrade] = useState(false);
+  const [exLeft, setExLeft] = useState(0);
+  /* أوراق آخر محاكاة تبقى بعد العودة إلى القسم: طريقها من الأدوات */
+  useEffect(() => { if (isOwner && !exam && panel === "tools") return listenPapers(roomId, (l) => setExLeft(l.length)); }, [isOwner, exam, panel, roomId]);
   const [rate, setRate] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const tips = useTips(kind, live && q.ready && !exam && !q.state.halqa);
@@ -496,6 +499,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
             { g: "target", t: "تمرين مباشر", d: "كلّ تلميذ يحلّه عنده ويرسله", on: !!challenge, run: onWall(() => (challenge ? setChPanel(true) : setChNew(true))) },
             { g: "clock", t: "مؤقّت", d: "وقت ظاهر للجميع", run: act(() => setTimer(true)) },
             { g: "cap", t: exam ? "أوراق الامتحان" : "امتحان تجريبي", d: exam ? "المتابعة والتصحيح" : "موضوع كامل في ظروف البكالوريا", on: !!exam, run: act(() => (exam ? setExGrade(true) : setExSetup(true))) },
+            !exam && exLeft > 0 && { g: "check" as GlyphName, t: `أوراق آخر محاكاة (${exLeft})`, d: "التصحيح وإرسال العلامات", run: act(() => setExGrade(true)) },
             exam && exam.status === "running" && { g: (isExamPaused(exam) ? "play" : "pause") as GlyphName, t: isExamPaused(exam) ? "استئناف الامتحان" : "إيقاف الوقت مؤقّتاً", d: "لتشرح نقطة للجميع", run: act(() => void (isExamPaused(exam) ? resumeExam(roomId) : pauseExam(roomId, false))) },
             { g: "q", t: "أسئلة بلا أسماء", d: "ما أرسله التلاميذ", badge: unanswered, run: () => open("questions") },
             { g: "ring", t: "الجلسة", d: "حلقة نقاش بالدور أو مفتوحة", on: !!halqa, run: () => (halqa ? endHalqa() : open("halqa")) },
@@ -667,7 +671,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
                 onCloseSecond={isOwner ? x.closeSecond : undefined} onExpand={isOwner ? x.expandPane : undefined} examPaused={isExamPaused(exam)}
                 onVideoEnded={w.next} onVideoPicking={setPicking}
                 board={{ stack, picking, canDraw, apiRef: board, kitOpen: (kitOpen && wide && !panel) || panel === "kit", quick: canDraw ? quick : undefined, onEditMath: canDraw ? editMath : undefined, onToggleKit: canDraw ? toggleKit : undefined, onRewind }}
-                examLayer={exam ? <ExamStage roomId={roomId} roomName={room.name} session={exam} isOwner={isOwner} uid={user.uid} userName={user.displayName || "تلميذ"} onLeaveRoom={() => router.push("/rooms")} /> : undefined}
+                examLayer={exam ? <ExamStage roomId={roomId} roomName={room.name} session={exam} isOwner={isOwner} uid={user.uid} userName={user.displayName || "تلميذ"} present={Math.max(0, others - 1)} onLeaveRoom={() => router.push("/rooms")} /> : undefined}
               />
               {isOwner && stuck.length > 0 && !exam && (
                 <button type="button" className="q-stuck" role="status" onClick={() => setCleared(Object.fromEntries(stuck.map((m) => [m.uid, m.stuck!])))} title="اضغط بعد إعادة الشرح">

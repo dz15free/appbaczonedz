@@ -2,12 +2,14 @@
    حوليات البكالوريا في المحاكاة — ربط أسماء المحاكي بأسماء الأرشيف
 
    المحاكي يسمّي «العلوم الفيزيائية» و«تاريخ وجغرافيا»… والأرشيف
-   يسمّيها «الفيزياء» و«التاريخ والجغرافيا». الجدول هنا يوحّدها؛
-   والبيانات نفسها تُحمَّل كسولاً من `bac-archive-data`.
+   يسمّيها «الفيزياء» و«التاريخ والجغرافيا». الجدول هنا يوحّدها.
+
+   🐛 كان للمحاكاة نسخة ثانية من الجدول توقّفت عند 2025، فلم تظهر
+   مواضيع 2026 وهي في صفحة الحوليات. المصدر الآن واحد: جدول الحوليات.
 ════════════════════════════════════════════════════════════ */
 
-import { solutionInPaper } from "@/features/annales/annales";
-import type { SimExam } from "@/features/rooms/exam-sim/exam-data";
+import { loadCatalog, sessionLabel, solutionInPaper } from "@/features/annales/annales";
+import { toPreviewUrl, type SimExam } from "@/features/rooms/exam-sim/exam-data";
 
 const STREAM: Record<string, string> = {
   math: "رياضيات",
@@ -31,30 +33,23 @@ const SUBJECT: Record<string, string> = {
   "التسيير المحاسبي والمالي": "المحاسبة",
 };
 
-export function sessionLabel(key: string): string {
-  const year = key.slice(0, 4);
-  if (key.endsWith("-exp")) return `بكالوريا ${year} · الدورة الاستثنائية`;
-  if (key.endsWith("-part")) return `بكالوريا ${year} · الدورة الجزئية`;
-  return `بكالوريا ${year}`;
-}
-
-const drive = (id: string) => `https://drive.google.com/file/d/${id}/preview`;
-
 /** مواضيع البكالوريا الرسمية لهذه المادّة في هذه الشعبة — الأحدث أوّلاً. */
 export async function archiveExams(specKey: string, subjectName: string): Promise<SimExam[]> {
-  const stream = STREAM[specKey];
-  if (!stream) return [];
-  const { BAC_ARCHIVE } = await import("@/features/rooms/exam-sim/bac-archive-data");
-  const rows = BAC_ARCHIVE[`${stream}|${SUBJECT[subjectName] ?? subjectName}`] ?? [];
-  return rows.map(([session, id, sol]) => ({
-    label: sessionLabel(session),
-    source: "bac",
-    examUrl: drive(id),
-    /* 🐛 كانت `null` حين لا ملفّ حلّ منفصل، فظهرت 1156 ورقة «بدون حل»
-       وحلّها في آخر ملفّ الموضوع نفسه (كما يعرضها التطبيق: «الموضوع
-       والحلّ»). هذا حتى 2024؛ ومن 2025 غياب ملفّ الحلّ = لا حلّ. */
-    solutionUrl: sol ? drive(sol) : solutionInPaper(session) ? drive(id) : null,
-    solutionInPaper: solutionInPaper(session, sol),
-    duration: null,
-  }));
+  const stream = STREAM[specKey], subject = SUBJECT[subjectName] ?? subjectName;
+  const { papers } = await loadCatalog();
+  return papers
+    .filter((p) => p.stream === stream && p.subject === subject)
+    .sort((a, b) => Number(b.session.slice(0, 4)) - Number(a.session.slice(0, 4)))
+    .map((p) => {
+      const examUrl = toPreviewUrl(p.links[0]);
+      return {
+        label: `بكالوريا ${sessionLabel(p.session)}`,
+        source: "bac",
+        examUrl,
+        /* حتى 2024 الحلّ في آخر ملفّ الموضوع؛ ومن 2025 غياب ملفّ الحلّ = لا حلّ */
+        solutionUrl: p.solution ? toPreviewUrl(p.solution) : solutionInPaper(p.session) ? examUrl : null,
+        solutionInPaper: p.solutionInPaper,
+        duration: null,
+      };
+    });
 }
