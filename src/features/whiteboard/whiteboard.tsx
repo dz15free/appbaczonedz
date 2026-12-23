@@ -2548,7 +2548,10 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
           className={
             showHint
               ? "bz-fshint absolute start-2 top-2 z-30 flex max-w-[calc(100%-1rem)] items-center gap-1 rounded-2xl border border-white/10 bg-slate-900/85 py-1 pe-1 ps-2 text-white shadow-lg backdrop-blur-sm"
-              : "absolute start-2 top-2 z-30"
+              : night
+                /* العربية تبدأ من أعلى اليمين، فالزرّ في الأسفل كي لا يغطّي أوّل الجملة */
+                ? `bz-nb-fs${isFs ? " bz-nb-fs-on" : ""}`
+                : "absolute start-2 top-2 z-30"
           }
         >
           <button
@@ -2833,6 +2836,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
               e.stopPropagation();
             }}
             onBlur={() => {
+              if (!document.hasFocus()) return; // انتقل إلى نافذة أخرى وسيعود
               const v = editor.value.trim();
               if (v) commitTyped(v, editor);
               setEditor(null);
@@ -2872,6 +2876,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
               e.stopPropagation();
             }}
             onBlur={() => {
+              if (!document.hasFocus()) return; // انتقل إلى نافذة أخرى وسيعود
               const v = editor.value.trim();
               if (v) commitTyped(v, editor);
               setEditor(null);
