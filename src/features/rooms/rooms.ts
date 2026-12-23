@@ -719,11 +719,12 @@ export interface AnonQuestion {
 
 export async function sendAnonQuestion(roomId: string, text: string) {
   const clean = text.trim();
-  if (!clean) return;
-  await push(ref(rtdb, `roomLive/${roomId}/anonQuestions`), {
+  if (!clean) return null;
+  const r = await push(ref(rtdb, `roomLive/${roomId}/anonQuestions`), {
     text: clean.slice(0, 500),
     at: Date.now(),
   });
+  return r.key;
 }
 
 export function listenAnonQuestions(roomId: string, cb: (qs: AnonQuestion[]) => void) {

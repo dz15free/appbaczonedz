@@ -176,7 +176,9 @@ html[data-app] .q-door-back { top: 8px; }
 .q-stage { container: qstage / inline-size; }
 
 /* ما يطفو فوق السبورة */
-.q-stuck { position: absolute; top: 12px; inset-inline-start: 12px; z-index: 20; min-height: 44px; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 22px 4px 22px 22px; background: var(--amb); color: var(--amb-ink); font-weight: 700; font-size: 14px; padding: 0 14px; }
+.q-stuck { position: absolute; top: 12px; inset-inline-start: 12px; z-index: 20; min-height: 44px; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 22px 4px 22px 22px; background: var(--amb); color: var(--amb-ink); font-weight: 700; font-size: 14px; padding: 6px 14px; max-width: calc(100% - 24px); text-align: start; line-height: 1.5; }
+.q-stuck span { min-width: 0; overflow-wrap: anywhere; }
+@container qstage (min-width: 800px) { .q-stuck { max-width: calc(100% - 400px); } }
 .q-ask { position: absolute; inset: auto 12px 14px; margin-inline: auto; width: min(400px, calc(100% - 24px)); z-index: 24; background: #fff; border-radius: 20px; padding: 14px 16px; text-align: center; box-shadow: 0 24px 50px -18px rgba(0, 0, 0, .6); display: flex; flex-direction: column; gap: 10px; }
 .q-ask strong { font: 700 17px/1.4 var(--head); color: var(--ink); }
 /* أثناء الفيديو على الهاتف: السؤال فوق الدردشة لا فوق الصورة */
@@ -186,6 +188,29 @@ html[data-app] .q-door-back { top: 8px; }
 .q-ask .q-btn[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; background: var(--blue); color: #fff; }
 .q-ask .q-amber[aria-pressed="true"] { background: var(--amb); color: var(--amb-ink); }
 .q-ask span { font-size: 13.5px; color: var(--mut); }
+/* سؤال تلميذ عند الأستاذ: بنصّه، وفي الجهة المقابلة لبداية الكتابة العربية */
+.q-qcard { position: absolute; top: 12px; inset-inline-end: 12px; z-index: 22; width: min(360px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; background: #fff; color: var(--ink); border-radius: 20px; padding: 12px 14px 14px; box-shadow: 0 24px 50px -18px rgba(0, 0, 0, .6); display: flex; flex-direction: column; gap: 10px; animation: q-pop .28s ease-out; }
+.q-qcard header { display: flex; align-items: center; gap: 7px; color: var(--blue-d); }
+.q-qcard header strong { font: 700 15px var(--head); }
+.q-qcard header span { flex: 1; font-size: 13px; color: var(--mut); }
+.q-qcard p { font-size: 17px; font-weight: 600; line-height: 1.7; overflow-wrap: anywhere; white-space: pre-wrap; max-height: 8.5em; overflow: auto; }
+.q-qcard > div { display: flex; gap: 8px; }
+.q-qcard > div .q-btn { flex: 1 1 auto; min-height: 44px; padding: 0 10px; font-size: 14.5px; }
+.q-qmore { min-height: 36px; border: 0; background: none; color: var(--blue-d); font-weight: 600; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+.q-qchip { position: absolute; top: 12px; inset-inline-end: 12px; z-index: 20; min-height: 44px; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 22px; background: #fff; color: var(--blue-d); font-weight: 700; font-size: 14px; padding: 0 14px; }
+.q-room[data-small] .q-stuck ~ .q-qcard { top: 64px; max-height: calc(100% - 76px); }
+.q-room[data-small][data-watch] .q-wall :is(.q-qcard) { position: fixed; inset: auto 12px 88px; width: auto; }
+.q-qlist { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+.q-qlist article { background: #F4F6FD; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.q-qlist article p { font-size: 16px; font-weight: 600; line-height: 1.7; overflow-wrap: anywhere; white-space: pre-wrap; }
+.q-qlist article[data-done] p { color: var(--mut); font-weight: 500; }
+.q-qlist article span { font-size: 13.5px; color: var(--mut); }
+.q-qlist article[data-done] span { color: var(--blue-d); font-weight: 600; }
+.q-qlist article > div { display: flex; align-items: center; gap: 8px; }
+.q-qlist article .q-btn { min-height: 44px; padding: 0 12px; font-size: 14.5px; }
+.q-qlist article .q-x { margin-inline-start: auto; }
+.q-qmine { padding: 8px 0 0; }
+.q-qnone { padding: 24px 20px; text-align: center; color: var(--mut); line-height: 1.8; }
 .q-pollcard { position: absolute; top: 12px; inset-inline: 12px; margin-inline: auto; width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; z-index: 23; background: #fff; border-radius: 20px; box-shadow: 0 24px 50px -18px rgba(0, 0, 0, .6); }
 .q-pollcard > header { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--tint); color: var(--blue-d); font-weight: 700; }
 
@@ -449,6 +474,14 @@ html[data-app] .q-door-back { top: 8px; }
 .q-room[data-night] .q-foot { justify-content: center; }
 .q-room[data-night] .q-micbox { color: #fff; }
 .q-room[data-night] .q-micbox div span { color: #C3CAF2; }
+/* ورقة الأدوات تعلو البطاقات */
+.q-room[data-night]:has(> .q-body > .q-scrim) .q-hq-over { z-index: 29; }
+/* أثناء الجلسة: اللوحة والبطاقات فوقها، والحلقة تفسح للّوحة على الحاسوب */
+.q-room[data-night][data-panel] .q-panel { position: relative; z-index: 32; }
+.q-room[data-night][data-panel] .q-hq-over { inset-inline-end: 396px; }
+.q-room[data-night][data-panel] .q-halqa { padding-inline-end: 384px; }
+.q-hq-over { position: absolute; inset: 72px 0 96px; z-index: 32; pointer-events: none; }
+.q-hq-over > * { pointer-events: auto; }
 .q-hq-light { position: absolute; left: 50%; top: 45%; width: min(120vh, 96vw); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 206, 120, .3), rgba(255, 206, 120, .08) 62%, transparent); pointer-events: none; }
 .q-hq-ring { position: relative; flex: 1 1 320px; min-height: 320px; width: min(860px, 100%); }
 .q-hq-table { position: absolute; left: 25%; right: 25%; top: 25%; bottom: 25%; border-radius: 50%; background: radial-gradient(closest-side, #FFF3D6, #F6DDAE 78%, #E6C48A); box-shadow: 0 16px 0 -4px #9C7442, 0 50px 50px -20px rgba(0, 0, 0, .55); color: #3B2400; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 6% 9%; gap: 4px; }
@@ -580,6 +613,40 @@ html[data-app] .q-door-back { top: 8px; }
 .q-room[data-flat] .bz-tray-row { min-height: 44px; padding-block: 0; }
 .q-room[data-flat] .q-halqa { padding: 20px 20px 60px; }
 @media (max-height: 760px) and (min-width: 1000px) { .q-head { padding-block: 8px; } .q-foot { padding-block: 6px 8px; } .q-pulse .q-btn { min-height: 38px; } .q-desk > button { padding-top: 10px; } .q-mic { width: 56px; height: 56px; } }
+
+/* ── حالة الأستاذ ── */
+.q-title p { display: flex; align-items: center; gap: 10px; }
+.q-title p > span { overflow: hidden; text-overflow: ellipsis; }
+.q-pres { min-width: 0; display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 14px; color: var(--ink); white-space: nowrap; border: 0; background: none; padding: 0; }
+.q-pres::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--blue); }
+.q-pres[data-s="loud"]::before { box-shadow: 0 0 0 3px #C9D2FF; }
+.q-pres:is([data-s="busy"], [data-s="brb"])::before { background: #E08A00; }
+.q-pres[data-s="out"]::before { background: none; box-shadow: inset 0 0 0 2px var(--mut); }
+button.q-pres { position: relative; min-height: 28px; padding: 0 8px; border-radius: 9px; background: #fff; }
+button.q-pres::after { content: ""; position: absolute; inset: -8px 0; }
+.q-room:is([data-night], [data-watch]) .q-title b.q-pres { color: #fff; }
+.q-room:is([data-night], [data-watch]) .q-title b.q-pres:not([data-s="busy"], [data-s="brb"])::before { background: #A9B5FF; }
+.q-away { flex: none; display: flex; align-items: center; gap: 10px; margin: 0 var(--gx) 8px; padding: 6px 14px; min-height: 44px; border-radius: 14px; background: #FFE9BD; color: var(--amb-ink); font-size: 15px; position: relative; z-index: 31; }
+.q-away > span { flex: 1; min-width: 0; }
+.q-away button { flex: none; min-height: 36px; border: 0; border-radius: 11px; background: var(--ink); color: #fff; font-weight: 700; font-size: 14px; padding: 0 14px; }
+.q-room[data-flat] .q-away { position: absolute; top: 8px; inset-inline-start: 12px; margin: 0; min-height: 38px; }
+@media (max-width: 1500px) and (min-width: 1000px) { .q-room[data-kind="host"] .q-head-btns .q-lb { display: none; } .q-room[data-kind="host"] .q-head-btns .q-btn { padding: 0 12px; font-size: 14.5px; } }
+
+/* ── شاشتان معاً ── */
+.q-room .bz-stage[data-split="1"] { padding: 0; background: var(--frame); }
+.q-room .bz-stage[data-split="1"] .bz-pane { border: 0; border-radius: 10px; box-shadow: none; }
+.q-room .bz-panehead { height: 40px; padding: 0 12px; padding-inline-end: 4px; border: 0; background: #fff; border-radius: 0; }
+.q-room .bz-panehead > span:first-of-type { font: 700 14.5px var(--head); color: var(--ink); }
+.q-room .bz-panehead svg { width: 17px; height: 17px; }
+.q-room .bz-panehead button { width: 40px; height: 38px; color: var(--mut); }
+.q-room[data-two="wide"] :is(.q-stuck, .q-qcard, .q-qchip) { top: 52px; }
+.q-room .bz-stage[data-split="1"] .bz-divider-grip { background: #7F89B8; }
+.q-room .bz-stage:is([data-mode="stack"], [data-mode="single"][data-pair]) .bz-panehead { display: none; }
+.q-room .bz-stage-switch { background: var(--frame); padding: 6px 0 0; }
+.q-room .bz-stage-switch button { font: 700 14px var(--head); }
+.q-room .bz-stage-switch button[aria-selected="false"] { background: #fff; color: var(--ink); }
+.q-room[data-small][data-two][data-kind="guest"] .q-frame { aspect-ratio: auto; height: min(calc(100vw + 14px), calc(var(--q-vh, 100dvh) * .54)); box-sizing: border-box; }
+.q-room[data-small][data-two="tabs"][data-kind="guest"] .q-frame { height: calc(56.25vw + 58px); }
 
 /* ── غرفة المشاهدة: ضوء الفيديو ينعكس على القسم كلّه ── */
 .q-room[data-watch] { background: #0F1433; color: #fff; }

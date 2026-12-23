@@ -63,6 +63,7 @@ const P = {
   del: '<path d="M9 5h11v14H9l-6-7zM12 9.500l5 5M17 9.500l-5 5"/>',
   down: '<path d="M6 9l6 6 6-6"/>',
   swap: '<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
+  split: '<path d="M3 5h18v14H3zM12 5v14"/>',
   save: '<path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/>',
 } as const;
 
