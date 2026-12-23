@@ -9,7 +9,7 @@ import type { RaisedHand } from "@/features/rooms/rooms";
 /* الطاولات: القسم كما يراه الأستاذ من مكانه. رافعو الأيدي أوّلاً. */
 
 export function Desks({
-  members, hands, mics, speaking, ownerId, myUid, mods, onGrant, onRevoke, onLower, onMod, onKick, onAll, max,
+  members, hands, mics, speaking, ownerId, myUid, mods, onGrant, onRevoke, onLower, onMod, onKick, onAll, max, peers,
 }: {
   members: PresenceMember[];
   hands: RaisedHand[];
@@ -25,6 +25,7 @@ export function Desks({
   onKick?: (uid: string) => void;
   onAll: () => void;
   max: number;
+  peers?: boolean;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   useEffect(() => {
@@ -44,7 +45,7 @@ export function Desks({
   const rest = list.length - shown.length;
 
   if (list.length === 0) {
-    return <div className="q-desks q-desks-empty" data-tour="desks"><span>القسم فارغ الآن. أرسل الرابط لتلاميذك وسيظهرون هنا.</span></div>;
+    return <div className="q-desks q-desks-empty" data-tour="desks"><span>القسم فارغ الآن. {peers ? "أرسل الرابط إلى زملائك" : "أرسل الرابط إلى تلاميذك"} وسيظهرون هنا.</span></div>;
   }
   return (
     <div className="q-desks" data-tour="desks" role="group" aria-label={`الحاضرون: ${list.length}`}>
