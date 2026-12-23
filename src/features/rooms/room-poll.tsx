@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faXmark, faCheck } from "@fortawesome/free-solid-svg-icons";
@@ -42,10 +42,9 @@ export function RoomPollPanel({ roomId, poll, isOwner, myUid }: Props) {
           {isOwner && (
             <button
               onClick={() => closePoll(roomId)}
-              className="grid h-7 w-7 place-items-center rounded-md text-text-muted hover:bg-danger/10 hover:text-danger"
-              aria-label="إغلاق الاستفتاء"
+              className="min-h-[40px] shrink-0 rounded-xl border border-danger/40 px-3 text-sm font-bold text-danger hover:bg-danger/10"
             >
-              <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />
+              إنهاء الاستطلاع
             </button>
           )}
         </div>
@@ -97,10 +96,10 @@ export function RoomPollPanel({ roomId, poll, isOwner, myUid }: Props) {
         {/* ملاحظة أسفل */}
         <p className="mt-3 text-center text-xs text-text-muted">
           {poll.open
-            ? hasVoted
-              ? `صوّتَ ${totalVotes} شخص — في انتظار المزيد`
+            ? hasVoted || isOwner
+              ? `عدد الأصوات حتى الآن: ${totalVotes}`
               : "اضغط على خيارك للتصويت"
-            : `انتهى الاستفتاء — ${totalVotes} تصويت`}
+            : `انتهى الاستطلاع. عدد الأصوات: ${totalVotes}`}
         </p>
       </div>
     </div>
@@ -139,7 +138,7 @@ export function CreatePollModal({
     <div className="pointer-events-auto fixed inset-0 z-[10065] flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
       <div className="w-full max-w-md rounded-2xl bg-surface p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="font-bold">إنشاء استفتاء سريع</h3>
+          <h3 className="font-bold">إنشاء استطلاع سريع</h3>
           <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-md text-text-muted hover:text-danger">
             <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />
           </button>
@@ -192,7 +191,7 @@ export function CreatePollModal({
           disabled={loading || !question.trim() || options.filter((o) => o.trim()).length < 2}
           className="w-full rounded-md bg-gradient-primary py-2.5 text-sm font-bold text-white disabled:opacity-50"
         >
-          {loading ? "جارٍ الإنشاء..." : "إطلاق الاستفتاء"}
+          {loading ? "جارٍ الإنشاء..." : "إطلاق الاستطلاع"}
         </button>
       </div>
     </div>,

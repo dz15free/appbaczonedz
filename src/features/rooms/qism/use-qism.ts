@@ -86,43 +86,73 @@ function deviceKey(roomId: string): string {
   } catch { return make(); }
 }
 
-export interface Pulse { ok: number; no: number; mine: PulseValue | null; send: (v: PulseValue) => void; clear: () => void }
+/** جوابي في هذا اللسان: يبقى بعد إعادة التحميل، فلا يُسأل من أجاب مرّتين. */
+function savedAnswer(roomId: string): { r: number; v: PulseValue } | null {
+  try { return JSON.parse(sessionStorage.getItem(`bz-pulse-mine-${roomId}`) || "null"); } catch { return null; }
+}
+
+export interface Pulse { ok: number; no: number; mine: PulseValue | null; done: boolean; send: (v: PulseValue) => void; clear: () => void }
 
 export function usePulse(roomId: string, round: number, enabled: boolean): Pulse {
-  const [rows, setRows] = useState<Record<string, PulseRow>>({});
+  const [rows, setRows] = useState<Record<string, PulseRow> | null>(null);
+  /* السؤال الذي أجبته: بطاقته تختفي بعد لحظة تكفي لتصحيح ضغطة خاطئة */
+  const [answered, setAnswered] = useState<{ r: number; v: PulseValue } | null>(null);
+  const [hidden, setHidden] = useState(0);
+  const resent = useRef({ r: 0, n: 0 });
   const key = useRef("");
-  const armed = useRef(false);
 
   useEffect(() => {
     if (!enabled) return;
     key.current = deviceKey(roomId);
+    const old = savedAnswer(roomId);
+    if (old) { setAnswered(old); setHidden(old.r); }
     const unsub = onValue(ref(rtdb, `roomLive/${roomId}/pulse`), (s) => {
       setRows((s.val() as Record<string, PulseRow>) ?? {});
     }, () => {});
     return () => { if (typeof unsub === "function") unsub(); };
   }, [roomId, enabled]);
 
-  const send = useCallback((v: PulseValue) => {
-    if (!key.current) return;
+  const write = useCallback((v: PulseValue) => {
     const answer = `roomLive/${roomId}/pulse/${key.current}`;
-    if (!armed.current) {
-      armed.current = true;
-      void onDisconnect(ref(rtdb, answer)).remove().catch(() => {});
-    }
+    /* تُنفَّذ مرّة ثمّ تُمحى عند كلّ انقطاع، فتُجدَّد مع كلّ كتابة */
+    void onDisconnect(ref(rtdb, answer)).remove().catch(() => {});
     void set(ref(rtdb, answer), { v, at: Date.now(), r: round }).catch(() => {});
   }, [roomId, round]);
+
+  const send = useCallback((v: PulseValue) => {
+    if (!key.current) return;
+    const a = { r: round, v };
+    setAnswered(a);
+    try { sessionStorage.setItem(`bz-pulse-mine-${roomId}`, JSON.stringify(a)); } catch { /* التخزين ممنوع */ }
+    write(v);
+  }, [roomId, round, write]);
+
+  const said = round > 0 && answered?.r === round ? answered.v : null;
+  useEffect(() => {
+    if (!said) return;
+    const t = window.setTimeout(() => setHidden(round), 2200);
+    return () => window.clearTimeout(t);
+  }, [said, round]);
+
+  /* انقطعت الشبكة فمُسح جوابي والبطاقة مخفيّة: يُرسل من جديد وحده (بحدّ أقصى) */
+  useEffect(() => {
+    if (!said || !rows || rows[key.current]?.r === round) return;
+    const t = window.setTimeout(() => {
+      if (resent.current.r !== round) resent.current = { r: round, n: 0 };
+      if (resent.current.n++ < 5) write(said);
+    }, 1500);
+    return () => window.clearTimeout(t);
+  }, [rows, said, round, write]);
 
   const clear = useCallback(() => { void remove(ref(rtdb, `roomLive/${roomId}/pulse`)).catch(() => {}); }, [roomId]);
   return useMemo(() => {
     const c = { ok: 0, no: 0 };
-    let mine: PulseValue | null = null;
-    for (const [k, x] of Object.entries(rows)) {
+    for (const x of Object.values(rows ?? {})) {
       if (!(x.v in c) || !(round > 0 && x.r === round)) continue;
       c[x.v] += 1;
-      if (k === key.current) mine = x.v;
     }
-    return { ...c, mine, send, clear };
-  }, [rows, round, send, clear]);
+    return { ...c, mine: said, done: round > 0 && hidden === round, send, clear };
+  }, [rows, round, said, hidden, send, clear]);
 }
 
 /* ── نصائح الجلسة ── */
