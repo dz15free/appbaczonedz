@@ -111,3 +111,17 @@
 .bz-sum-chips a:hover { border-color: var(--sum-color); color: var(--sum-color); }
 .bz-sum-note { display: flex; gap: 8px; margin-top: 14px; padding: 0 4px; color: var(--bz-ink-3); font-size: 12.5px; line-height: 1.9; }
 .bz-sum-note svg { flex: none; margin-top: 5px; }
+
+/* نصّ الملخّص داخل الصفحة */
+.bz-sum-text { margin-top: 14px; }
+.bz-sum-text h2 { margin-top: 1.4em; }
+.bz-sum-text table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 14px; display: block; overflow-x: auto; }
+.bz-sum-text th, .bz-sum-text td { border: 1px solid var(--bz-line); padding: 6px 8px; vertical-align: top; }
+.bz-sum-text th { background: color-mix(in srgb, var(--sum-color) 12%, transparent); }
+.bz-sum-text .bz-box { border: 1px solid var(--bz-line); border-inline-start: 4px solid var(--sum-color); border-radius: 14px; padding: 10px 14px; margin: 12px 0; background: var(--bz-surface); }
+.bz-sum-text .bz-box--warn { border-inline-start-color: #B35C00; }
+.bz-sum-text .bz-box--tip { border-inline-start-color: #1A7F37; }
+.bz-sum-text .bz-box__title { font-weight: 800; margin-bottom: 4px; }
+.bz-sum-text .bz-math { text-align: center; overflow-x: auto; }
+.bz-sum-text figure { text-align: center; margin: 12px 0; }
+.bz-sum-text figure img { max-width: 100%; height: auto; }

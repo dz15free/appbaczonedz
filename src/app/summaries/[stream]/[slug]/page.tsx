@@ -10,6 +10,10 @@ import { PublicBackButton } from "@/components/ui/public-back-button";
 import { PublicSidebarLayout } from "@/features/sidebar/sidebar-server";
 import { absUrl } from "@/features/guide/site-url";
 import { OG_DEFAULT } from "@/lib/seo";
+import { sanitizeArticle } from "@/features/blog/sanitize";
+import { renderArticleMath } from "@/features/blog/math";
+import SUMMARY_TEXT from "@/features/summaries/summaries-content.json";
+import "katex/dist/katex.min.css";
 import {
   SUMMARIES, lessonsOf, lessonsWord, pagesWord, streamByName, streamBySlug, subjectsOfStream, summaryBySlug,
   summaryDescription, summaryFile, summaryLang, summaryPath, summarySeoTitle, unitName,
@@ -59,6 +63,10 @@ export default async function SummaryPage({ params }: Props) {
   const prev = group.units[at - 1];
   const next = group.units[at + 1];
   const description = summaryDescription(s);
+  /* نصّ الملخّص نفسه في الصفحة، لا داخل PDF وحده: هو ما يقرؤه الزائر على الهاتف
+     وما يراه Google ومراجع AdSense. يُولَّد من مصدر الـPDF نفسه (المكتبة). */
+  const raw = (SUMMARY_TEXT as Record<string, string>)[s.slug];
+  const bodyHtml = raw ? renderArticleMath(sanitizeArticle(raw)) : "";
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -122,6 +130,10 @@ export default async function SummaryPage({ params }: Props) {
                 <p>{lang === "ar" ? description : `ملخّص ${s.subject} لبكالوريا 2027 — الوحدة ${s.unitNo}، في ${pagesWord(s.pages)} PDF مجّانية. دروسه:`}</p>
                 <ol className="bz-sum-lessons">{lessons.map((l, i) => <li key={l.id}><span>{String(i + 1).padStart(2, "0")}</span><div><b lang={lang} dir="auto">{l.title}</b>{l.unit && l.unit !== s.unit ? <small lang={lang} dir="auto">{l.unit}</small> : null}</div><LessonToggle id={l.id} title={l.title} /></li>)}</ol>
               </section>
+              {bodyHtml ? <section className="bz-sum-card bz-sum-text" aria-labelledby="bz-sum-text-h" lang={lang} dir={lang === "ar" ? "rtl" : "ltr"}>
+                <h2 id="bz-sum-text-h">{lang === "ar" ? "نصّ الملخّص" : ({ fr: "Le résumé", en: "The summary", es: "El resumen", de: "Die Zusammenfassung", it: "Il riassunto" } as Record<string, string>)[lang]}</h2>
+                <div className="bz-article" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
+              </section> : null}
               <section className="bz-sum-viewer" aria-label="معاينة الملخّص">
                 <object data={file} type="application/pdf" aria-label={`ملخص ${unitName(s)}`}>
                   <p>لا يعرض متصفّحك الملفّ هنا. <a href={file} target="_blank" rel="noopener">افتح الملخّص PDF</a>.</p>
