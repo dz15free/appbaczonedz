@@ -39,9 +39,10 @@ interface StoredAttachment {
   type: "image" | "pdf" | "docx" | "file";
   fileName: string;
   mimeType: string;
-  source: "rtdb-base64" | "drive";
+  source: "inline" | "rtdb-base64" | "drive";
   driveId?: string;
 }
+type Part = { text?: string; inline_data?: { mime_type: string; data: string } };
 
 interface RequestAttachment extends StoredAttachment {
   dataUrl?: string;
@@ -74,7 +75,18 @@ async function loadAttachmentPart(
   attachment: StoredAttachment | RequestAttachment,
   idToken: string,
   driveAccessToken: string,
-): Promise<{ inline_data: { mime_type: string; data: string } } | null> {
+  files: Record<string, unknown>,
+): Promise<Part | null> {
+  const sent = files[attachment.id];
+  const name = String(attachment.fileName ?? "ملفّ").slice(0, 120);
+  if (typeof sent === "string" && sent && !sent.startsWith("data:")) return { text: `[نصّ الملفّ «${name}»]\n${sent.slice(0, 60_000)}` };
+  if (typeof sent === "string" && sent) {
+    const m = /^data:([^;,]+);base64,/.exec(sent.slice(0, 200));
+    if (!m || !validMime(m[1]) || sent.length > 12_000_000) return null;
+    return { inline_data: { mime_type: m[1], data: sent.slice(m[0].length) } };
+  }
+  /* لم يُحفظ الملفّ: يكفي النموذج أن يعرف أنّه كان هنا، ولا يخترع ما فيه */
+  if (attachment.source === "inline") return { text: `[مرفق سابق «${name}» لم يعد متاحاً. إن احتجتِ إليه فاطلبي من السائل أن يرفقه من جديد]` };
   if (!validMime(attachment.mimeType)) return null;
   let encoded = "";
   let mimeType = attachment.mimeType;
@@ -117,6 +129,7 @@ export async function POST(req: NextRequest) {
     library?: { title: string; subject: string; chapter?: string; uploaderName?: string }[];
     attachments?: RequestAttachment[];
     driveAccessToken?: string;
+    files?: Record<string, unknown>;
   };
   try {
     body = await req.json();
@@ -150,6 +163,7 @@ export async function POST(req: NextRequest) {
   const requestAttachments = Array.isArray(body.attachments) ? body.attachments.slice(0, 4) : [];
   const currentStored = storedMessages.find((item) => item.id === body.currentMessageId);
   const currentAttachments = requestAttachments.length ? requestAttachments : (currentStored?.attachments ?? []);
+  const files = body.files && typeof body.files === "object" ? body.files : {};
   const driveAccessToken = typeof body.driveAccessToken === "string" ? body.driveAccessToken : "";
 
   const library = Array.isArray(body.library) ? body.library.slice(0, 80) : [];
@@ -177,21 +191,21 @@ export async function POST(req: NextRequest) {
     libraryText.trim(),
   ].filter(Boolean).join("\n\n");
 
-  const contents: { role: "user" | "model"; parts: { text?: string; inline_data?: { mime_type: string; data: string } }[] }[] = [];
+  const contents: { role: "user" | "model"; parts: Part[] }[] = [];
   for (const message of history) {
-    const parts: { text?: string; inline_data?: { mime_type: string; data: string } }[] = [];
+    const parts: Part[] = [];
     if (message.text?.trim()) parts.push({ text: message.text });
     for (const attachment of message.attachments ?? []) {
-      const part = await loadAttachmentPart(uid, conversationId, attachment, body.idToken!, driveAccessToken);
+      const part = await loadAttachmentPart(uid, conversationId, attachment, body.idToken!, driveAccessToken, files);
       if (part) parts.push(part);
     }
     if (parts.length) contents.push({ role: message.role === "assistant" ? "model" : "user", parts });
   }
 
-  const currentParts: { text?: string; inline_data?: { mime_type: string; data: string } }[] = [];
+  const currentParts: Part[] = [];
   if (text) currentParts.push({ text });
   for (const attachment of currentAttachments) {
-    const part = await loadAttachmentPart(uid, conversationId, attachment, body.idToken!, driveAccessToken);
+    const part = await loadAttachmentPart(uid, conversationId, attachment, body.idToken!, driveAccessToken, files);
     if (part) currentParts.push(part);
   }
   if (currentParts.length) contents.push({ role: "user", parts: currentParts });

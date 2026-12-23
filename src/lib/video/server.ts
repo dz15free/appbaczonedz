@@ -1,5 +1,5 @@
 import "server-only";
-import { AwsClient } from "aws4fetch";
+import { AwsClient, AwsV4Signer } from "aws4fetch";
 import { verifyFirebaseIdToken } from "@/lib/firebase/server-auth";
 import { dbGet, dbSet, dbUpdate } from "@/lib/firebase/server-db";
 
@@ -16,7 +16,7 @@ import { dbGet, dbSet, dbUpdate } from "@/lib/firebase/server-db";
    عُقد قاعدة البيانات (يكتبها الخادم وحده بسرّ القاعدة؛ القواعد تمنع
    العملاء افتراضياً لأنّه لا قاعدة لها):
      videoObjects/$vid          سجلّ كلّ ملفّ: صاحبه، دورته، درسه، حجمه، حالته
-     videoQuota/settings        teacherLimitBytes · platformLimitBytes
+     videoQuota/settings        teacherLimitBytes · capBytes
      videoQuota/teachers/$uid   usedBytes · limitBytes (استثناء لأستاذ بعينه)
      videoQuota/totalBytes      مجموع المنصّة (محجوز + مكتمل)
    ════════════════════════════════════════════════════════════ */
@@ -25,7 +25,12 @@ export const VIDEO_BUCKET = "baczone-course-videos";
 export const PART_SIZE = 10 * 1024 * 1024;            // 10 MiB — كلّ القطع متساوية إلّا الأخيرة (شرط R2)
 export const MAX_VIDEO_BYTES = 2 * 1024 ** 3;          // 2 GB للملفّ الواحد
 export const DEFAULT_TEACHER_LIMIT = 2 * 1024 ** 3;    // 2 GB لكلّ أستاذ
-export const DEFAULT_PLATFORM_LIMIT = 10 * 1024 ** 3;  // 10 GB = الشريحة المجانية
+/* المجّاني 10 GB للحساب **كلّه**: معنا فيه صفحات الموقع ومخزن آخر، فللملفّات
+   المرفوعة نصفه. عند السقف يتوقّف الرفع برسالة، ولا تأتي فاتورة. */
+export const DEFAULT_PLATFORM_LIMIT = 5 * 1024 ** 3;
+/** لا يأخذها الفيديو: تبقى لأوراق التلاميذ وملفّات الغرف */
+export const SMALL_FILES_RESERVE = 1024 ** 3;
+export const STUDENT_LIMIT = 100 * 1024 ** 2;          // 100 MB لغير الأساتذة
 export const UPLOAD_URL_TTL = 24 * 3600;               // روابط رفع القطع: يوم
 export const PLAY_URL_TTL = 3 * 3600;                  // روابط المشاهدة: 3 ساعات
 export const STALE_UPLOAD_MS = 24 * 3600 * 1000;       // رفعٌ لم يكتمل خلال يوم يُعدّ متروكاً
@@ -60,6 +65,7 @@ function r2() {
   }
   return {
     client: new AwsClient({ accessKeyId, secretAccessKey, service: "s3", region: "auto" }),
+    keys: { accessKeyId, secretAccessKey },
     base: `https://${accountId}.r2.cloudflarestorage.com/${VIDEO_BUCKET}`,
   };
 }
@@ -141,8 +147,16 @@ export function playUrl(key: string) {
   return presign("GET", key, PLAY_URL_TTL);
 }
 
-/** رفع ملفّ صغير دفعة واحدة. الرابط لهذا المفتاح وحده وينتهي بعد ساعة */
-export const presignPut = (key: string) => presign("PUT", key, 3600);
+/** رفع ملفّ صغير دفعة واحدة. الرابط لهذا المفتاح وحده، وينتهي بعد ساعة، والحجم
+    داخل التوقيع: ملفّ أكبر ممّا صُرّح به يرفضه التخزين نفسه قبل أن يصل */
+export async function presignPut(key: string, size: number) {
+  const { keys, base } = r2();
+  const signed = await new AwsV4Signer({
+    ...keys, method: "PUT", url: `${base}/${encKey(key)}?X-Amz-Expires=3600`, headers: { "content-length": String(size) },
+    service: "s3", region: "auto", signQuery: true, allHeaders: true,
+  }).sign();
+  return signed.url.toString();
+}
 
 /** قراءة ملفّ بنوع نحدّده نحن لا الرافع، للعرض أو للتنزيل باسمه */
 export function fileUrl(key: string, type: string, downloadName?: string) {
@@ -220,7 +234,7 @@ async function dbAdd(path: string, delta: number): Promise<number> {
 
 export async function quotaOf(uid: string) {
   const [settings, mine, total] = await Promise.all([
-    dbGet<{ teacherLimitBytes?: number; platformLimitBytes?: number }>("videoQuota/settings"),
+    dbGet<{ teacherLimitBytes?: number; capBytes?: number }>("videoQuota/settings"),
     dbGet<{ usedBytes?: number; limitBytes?: number }>(`videoQuota/teachers/${uid}`),
     dbGet<number>("videoQuota/totalBytes"),
   ]);
@@ -228,7 +242,7 @@ export async function quotaOf(uid: string) {
     usedBytes: mine?.usedBytes ?? 0,
     limitBytes: mine?.limitBytes ?? settings?.teacherLimitBytes ?? DEFAULT_TEACHER_LIMIT,
     platformUsedBytes: total ?? 0,
-    platformLimitBytes: settings?.platformLimitBytes ?? DEFAULT_PLATFORM_LIMIT,
+    platformLimitBytes: settings?.capBytes ?? DEFAULT_PLATFORM_LIMIT,
   };
 }
 

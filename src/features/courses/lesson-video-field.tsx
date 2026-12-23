@@ -6,19 +6,18 @@ import {
   faCloudArrowUp, faXmark, faCircleCheck, faTriangleExclamation, faTrash, faHardDrive,
 } from "@fortawesome/free-solid-svg-icons";
 import type { LessonContent, LessonVideo } from "./types";
-import { providerOf } from "./types";
+import { driveIdFrom, providerOf } from "./types";
 import {
   uploadVideoToR2, getQuota, checkDriveFile, fmtBytes, fmtEta, VIDEO_ACCEPT, MAX_VIDEO_BYTES,
   type Quota, type UploadProgress,
 } from "./video-client";
-import { initDrive, connectDrive, uploadToDrive, isDriveConfigured } from "@/lib/gdrive";
 import { HostedVideo } from "./hosted-video";
 
 /* ════════════════════════════════════════════════════════════
    فيديو الدرس — ثلاث طرق، والأستاذ يختار
 
      ارفع إلى BacZone   أفضل حماية: روابط مشاهدة مؤقّتة. ضمن حصّته.
-     ارفع إلى Drive     من حساب Google الخاص به (15 GB مجّاناً) — لا يستهلك حصّته.
+     من Drive           يرفعه بنفسه إلى حسابه (15 GB مجّاناً) ويلصق رابطه — لا يستهلك حصّته.
      الصق رابطاً        YouTube / Drive / MP4 كما كان.
    ════════════════════════════════════════════════════════════ */
 
@@ -49,8 +48,8 @@ export function LessonVideoField({
       <div role="tablist" className="grid grid-cols-3 gap-1 rounded-xl bg-background p-1">
         {([
           ["r2", "ارفع إلى BacZone"],
-          ["drive", "ارفع إلى Drive"],
-          ["link", "الصق رابطاً"],
+          ["drive", "من Google Drive"],
+          ["link", "من YouTube"],
         ] as [Tab, string][]).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
             className={`min-h-[40px] rounded-lg px-2 text-[11.5px] font-extrabold transition ${
@@ -65,13 +64,13 @@ export function LessonVideoField({
           onDone={(v) => { onContent({ video: v, url: undefined }); onUploaded?.(v); }} />
       )}
       {tab === "drive" && (
-        <DriveUploader courseId={courseId} ensureCourseId={ensureCourseId}
+        <DriveLink courseId={courseId} ensureCourseId={ensureCourseId}
           onDone={(v) => { onContent({ video: v, url: undefined }); onUploaded?.(v); }} />
       )}
       {tab === "link" && (
         <label className="block">
           <input value={content.url ?? ""} onChange={(e) => onContent({ url: e.target.value })}
-            dir="ltr" placeholder="https://… (YouTube / Google Drive / MP4)"
+            dir="ltr" aria-label="رابط الفيديو" placeholder="https://youtu.be/…"
             className="w-full rounded-xl border border-border bg-background px-3 py-2.5 font-mono text-xs text-text-primary outline-none focus:border-primary" />
           {content.url && (
             <span className="mt-1 block text-[10.5px] font-bold text-text-muted">
@@ -81,10 +80,15 @@ export function LessonVideoField({
               </span>
             </span>
           )}
+          {!content.url && (
+            <span className="mt-1.5 block rounded-xl bg-background px-3 py-2 text-[11.5px] leading-relaxed text-text-muted">
+              الأفضل للدروس الطويلة: ارفع الفيديو إلى YouTube واختر «غير مدرج»، ثمّ ألصق رابطه هنا. بلا حدّ للمساحة، وجودته تتكيّف مع اتّصال التلميذ.
+            </span>
+          )}
           {providerOf(content.url) === "drive" && (
             <span className="mt-1.5 block rounded-lg bg-primary/8 px-2.5 py-1.5 text-[10.5px] font-bold leading-relaxed text-primary">
               روابط Drive تُعرض بمشغّل Google (لا تحكّم فيه بالسرعة ولا بمتابعة المشاهدة).
-              لتجربة أفضل ارفع الفيديو من «ارفع إلى BacZone» أو «ارفع إلى Drive».
+              لتجربة أفضل ألصق الرابط في «من Google Drive».
             </span>
           )}
         </label>
@@ -142,9 +146,9 @@ function R2Uploader({ courseId, lessonId, onDone, ensureCourseId }: {
     if (!file || progress) return;
     setError("");
     if (!/^video\/(mp4|webm)$/.test(file.type)) return setError("الصيغ المقبولة: MP4 أو WebM فقط.");
-    if (file.size > MAX_VIDEO_BYTES) return setError("الحدّ الأقصى للملفّ الواحد 2 GB. اضغطه بجودة 720p أو استعمل Drive.");
+    if (file.size > MAX_VIDEO_BYTES) return setError("الحدّ الأقصى للملفّ الواحد 2 GB. اضغطه بجودة 720p، أو ارفعه إلى YouTube وألصق رابطه.");
     if (quota && quota.usedBytes + file.size > quota.limitBytes) {
-      return setError(`لا تكفي مساحتك (المتبقّي ${fmtBytes(Math.max(0, quota.limitBytes - quota.usedBytes))}). ارفع هذا الفيديو إلى Google Drive من الخيار الثاني.`);
+      return setError(`لا تكفي مساحتك (المتبقّي ${fmtBytes(Math.max(0, quota.limitBytes - quota.usedBytes))}). ضع هذا الفيديو في YouTube أو Drive وألصق رابطه.`);
     }
     ctrl.current = new AbortController();
     setProgress({ loaded: 0, total: file.size, speed: 0, eta: null, state: "starting" });
@@ -233,70 +237,45 @@ function QuotaBar({ q }: { q: Quota }) {
   );
 }
 
-/* ── الرفع إلى Drive الأستاذ ── */
-function DriveUploader({ courseId, onDone, ensureCourseId }: {
+/* ── من Drive الأستاذ ── يرفعه هناك بنفسه ويلصق الرابط. الرفع من هنا كان
+   يحتاج نافذة Google، وهي ممنوعة داخل التطبيق ومحجوبة على كثير من الأجهزة */
+function DriveLink({ courseId, onDone, ensureCourseId }: {
   courseId?: string; onDone: (v: LessonVideo) => void; ensureCourseId?: () => Promise<string | null>;
 }) {
-  const [pct, setPct] = useState<number | null>(null);
+  const [link, setLink] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const input = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { void initDrive().catch(() => {}); }, []);
-
-  if (!isDriveConfigured()) return <ErrorNote text="الربط مع Google Drive غير مُفعّل على المنصّة." />;
-
-  async function choose() {
-    setError("");
-    try {
-      await connectDrive();           // داخل النقرة: وإلّا حجب المتصفّح نافذة Google
-      input.current?.click();
-    } catch (e) {
-      setError((e as Error).message || "تعذّر ربط حساب Google.");
-    }
-  }
-
-  async function upload(file?: File | null) {
-    if (!file) return;
-    if (!file.type.startsWith("video/")) return setError("اختر ملفّ فيديو.");
-    setError("");
-    setPct(0);
+  async function add() {
+    const fileId = driveIdFrom(link.trim());
+    if (!fileId) return setError("هذا ليس رابط ملفّ من Google Drive. انسخه من زرّ «مشاركة» ثمّ «نسخ الرابط».");
+    setError(""); setBusy(true);
     try {
       const id = courseId ?? (await ensureCourseId?.()) ?? null;
       if (!id) throw new Error("تعذّر إنشاء مسوّدة الدورة. تحقّق من الإنترنت ثمّ أعد المحاولة.");
-      const r = await uploadToDrive(file, setPct);
-      const check = await checkDriveFile(id, r.id).catch(() => ({ ok: true } as { ok: boolean; reason?: string }));
-      if (!check.ok) throw new Error(check.reason || "تعذّر التحقّق من الملفّ على Drive.");
-      onDone({ source: "drive", fileId: r.id, name: r.name || file.name, size: file.size, type: file.type });
+      const check = await checkDriveFile(id, fileId);
+      if (!check.ok) throw new Error(check.reason || "لم نستطع فتح الملفّ. تأكّد أنّه متاح لأيّ شخص لديه الرابط.");
+      onDone({ source: "drive", fileId, name: "فيديو من Google Drive", ...(check.size ? { size: check.size } : {}), ...(check.mimeType ? { type: check.mimeType } : {}) });
     } catch (e) {
-      setError((e as Error).message || "تعذّر الرفع إلى Drive.");
-    } finally {
-      setPct(null);
-      if (input.current) input.current.value = "";
-    }
+      setError((e as Error).message || "تعذّر التحقّق من الرابط.");
+    } finally { setBusy(false); }
   }
 
   return (
     <div className="space-y-2">
-      {pct != null ? (
-        <div className="rounded-xl border border-primary/30 bg-primary/5 p-3" aria-live="polite">
-          <div className="text-[12px] font-extrabold text-text-primary">يُرفع إلى Google Drive… {pct}%</div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-border">
-            <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${pct}%` }} />
-          </div>
-        </div>
-      ) : (
-        <button type="button" onClick={() => void choose()}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 py-4 text-[12.5px] font-extrabold text-text-primary hover:border-primary/50">
-          <FontAwesomeIcon icon={faHardDrive} className="h-5 w-5 text-primary" />
-          اختر فيديو وارفعه إلى Google Drive الخاص بك
-        </button>
-      )}
-      <input ref={input} type="file" accept="video/*" hidden onChange={(e) => void upload(e.target.files?.[0])} />
+      <ol className="list-decimal space-y-1 rounded-xl bg-background py-2.5 pe-3 ps-7 text-[12px] leading-relaxed text-text-muted">
+        <li>ارفع الفيديو إلى <a className="font-bold text-primary underline" href="https://drive.google.com" target="_blank" rel="noopener noreferrer">Google Drive</a> في حسابك.</li>
+        <li>اضغط «مشاركة»، واختر «أيّ شخص لديه الرابط»، ثمّ انسخ الرابط.</li>
+        <li>ألصقه هنا واضغط «إضافة».</li>
+      </ol>
+      <div className="flex gap-2">
+        <input value={link} onChange={(e) => { setLink(e.target.value); setError(""); }} dir="ltr" aria-label="رابط الفيديو في Google Drive" placeholder="https://drive.google.com/file/d/…"
+          className="min-h-[44px] w-full min-w-0 flex-1 rounded-xl border border-border bg-background px-3 font-mono text-xs text-text-primary outline-none focus:border-primary" />
+        <button type="button" disabled={busy || !link.trim()} onClick={() => void add()}
+          className="min-h-[44px] shrink-0 rounded-xl bg-primary px-4 text-[13px] font-bold text-white disabled:opacity-50">{busy ? "نتحقّق…" : "إضافة"}</button>
+      </div>
       {error && <ErrorNote text={error} />}
-      <Note>
-        الملفّ يُحفظ في حسابك على Google (15 GB مجّاناً) ولا يستهلك مساحتك على BacZone، ويُشغَّل في مشغّل المنصّة.
-        لا تحذفه من Drive وإلّا توقّف الدرس. حماية الدورات المدفوعة أعلى عند الرفع إلى BacZone.
-      </Note>
+      <Note>لا يستهلك مساحتك على BacZone. لا تحذفه من Drive وإلّا توقّف الدرس.</Note>
     </div>
   );
 }

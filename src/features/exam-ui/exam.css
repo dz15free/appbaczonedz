@@ -195,7 +195,9 @@
 .ex-atts-x { position: absolute; top: 6px; inset-inline-end: 6px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(18, 22, 58, .8); display: grid; place-items: center; }
 .ex .ex-atts-x { color: #fff; }
 .ex-atts-x svg { width: 14px; height: 14px; }
-.ex-photo { width: 100%; min-height: 54px; }
+.ex-photo { position: relative; width: 100%; min-height: 54px; }
+.ex-photo input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 0; cursor: pointer; }
+.ex-photo:focus-within { outline: 3px solid #FFC24B; outline-offset: 2px; }
 .ex-foot { flex: none; background: var(--e-card); border-top: 1px solid var(--e-line); padding: 8px max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); display: flex; gap: 8px; align-items: center; }
 .ex-foot .ex-seg { flex: 1 1 0; min-width: 0; }
 .ex-sheet > .ex-foot { padding: 10px 14px; }

@@ -2,6 +2,9 @@
    برامج: ما يُعرض للتلاميذ لا يحمل كوداً. */
 
 export const MAX_ROOM_FILE = 50 * 1024 * 1024;
+export const MAX_GROUP_FILE = 10 * 1024 * 1024;
+/** ورقة تلميذ أو مرفق تمرين */
+export const MAX_WORK_FILE = 8 * 1024 * 1024;
 
 export type RoomFileView = "pdf" | "image" | "audio" | "video" | "doc";
 
@@ -22,6 +25,8 @@ export const roomFileType = (name: string): { ext: string; mime: string; view: R
   const ext = extOf(name), t = Object.hasOwn(T, ext) ? T[ext] : null;
   return t && { ext, mime: t[0], view: t[1] };
 };
+
+export const isWorkType = (name: string) => /^(pdf|jpe?g|png|webp|gif|docx?|odt)$/.test(extOf(name));
 
 /** بعض اللوحيّات والتطبيقات تسلّم الملفّ باسم بلا امتداد (`document:1234`)،
     ومعه نوعه. نُكمل الاسم من النوع بدل رفضه */

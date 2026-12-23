@@ -7,7 +7,8 @@ import {
   faArrowRightFromBracket, faCamera, faCheck, faFlagCheckered, faHourglassHalf, faLightbulb, faPaperPlane, faPause, faPlay, faPlus, faSpinner, faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { AttachmentView } from "@/features/rooms/attachment-view";
-import { connectDrive, hasDriveToken, initDrive, isDriveConfigured, uploadToDrive } from "@/lib/gdrive";
+import { PAPER_ACCEPT, attachPaper, dropPaper } from "@/features/rooms/attach";
+import { errorText } from "@/components/ui/toast";
 import type { ChallengeAttachment } from "@/features/rooms/challenge";
 import {
   closeExam, endExam, extendExam, isExamPaused, listenGrades, listenMyGrade, listenMyPaper, listenPapers, pauseExam, releaseSolution, resumeExam,
@@ -81,7 +82,7 @@ function Writing({ roomId, session, uid, userName, left, timeUp, paused, stageRe
   const [ask, setAsk] = useState<"send" | "leave" | "empty" | null>(null);
   const [busy, setBusy] = useState(false);
   const [up, setUp] = useState(false);
-  const [drive, setDrive] = useState(false);
+  const [pct, setPct] = useState(0);
   const [err, setErr] = useState("");
   const area = useRef<HTMLTextAreaElement>(null);
   const closed = timeUp && !session.allowLate;
@@ -103,13 +104,6 @@ function Writing({ roomId, session, uid, userName, left, timeUp, paused, stageRe
     if (timeUp && !was.current && session.guard.sfx) bellEnd();
     was.current = timeUp;
   }, [timeUp, session.guard.sfx]);
-
-  useEffect(() => {
-    if (!isDriveConfigured()) return;
-    let live = true;
-    void initDrive().then((ok) => { if (live) setDrive(ok); });
-    return () => { live = false; };
-  }, []);
 
   /* الورقة تطول مع الكتابة فيبقى تمرير واحد */
   const grow = useCallback(() => {
@@ -140,21 +134,19 @@ function Writing({ roomId, session, uid, userName, left, timeUp, paused, stageRe
     void submit(true);
   }, [timeUp, up, busy, some, submit]);
 
-  async function addFile(f?: File | null) {
-    if (!f) return;
-    if (f.size > 8 * 1024 * 1024) return setErr("هذا الملفّ أكبر من 8 ميغابايت. صوّر الورقة من جديد بجودة أقلّ.");
+  /* واحدة بعد أخرى: ما وصل يبقى ولو تعثّرت التالية */
+  async function addFiles(list: File[]) {
+    if (!list.length) return;
     setUp(true); setErr(""); guard.grace(4000);
     try {
-      if (!hasDriveToken()) await connectDrive();
-      const u = await uploadToDrive(f);
-      /* `thumbnail` لا `uc?export=view`: الثاني أوقفته Google للتضمين */
-      setAtts((a) => [...a, { url: `https://drive.google.com/thumbnail?id=${u.id}&sz=w1600`, name: u.name || f.name, kind: f.type.startsWith("image/") ? "image" as const : "doc" as const }].slice(0, 6));
-    } catch { setErr("لم تُرفع الصورة. أعد المحاولة."); }
+      for (const f of list.slice(0, 6 - atts.length)) {
+        setPct(0);
+        const a = await attachPaper(roomId, "work", f, setPct);
+        setAtts((x) => [...x, a].slice(0, 6));
+      }
+      if (list.length > 6 - atts.length) setErr("تُقبل 6 صفحات على الأكثر.");
+    } catch (e) { setErr(errorText(e, "لم تُرفع الصورة. أعد المحاولة.")); }
     finally { setUp(false); }
-  }
-  async function link() {
-    guard.grace(6000);
-    try { await connectDrive(); setDrive(true); setErr(""); } catch { setErr("لم يكتمل الربط بحساب Google. أعد المحاولة."); }
   }
 
   const trySend = () => {
@@ -210,15 +202,17 @@ function Writing({ roomId, session, uid, userName, left, timeUp, paused, stageRe
             </div>
             {atts.length > 0 && (
               <div className="ex-atts">
-                {atts.map((a, i) => <div key={a.url}><AttachmentView att={a} compact />{!closed && <button type="button" className="ex-atts-x" aria-label={`حذف الصفحة ${i + 1}`} onClick={() => setAtts((x) => x.filter((_, j) => j !== i))}><FontAwesomeIcon icon={faXmark} /></button>}</div>)}
+                {atts.map((a, i) => <div key={a.url}><AttachmentView att={a} compact />{!closed && <button type="button" className="ex-atts-x" aria-label={`حذف الصفحة ${i + 1}`} onClick={() => { dropPaper(a); setAtts((x) => x.filter((_, j) => j !== i)); }}><FontAwesomeIcon icon={faXmark} /></button>}</div>)}
               </div>
             )}
-            {!closed && isDriveConfigured() && (hasDriveToken() ? atts.length < 6 && (
+            {!closed && atts.length < 6 && (
               <label className="ex-btn ex-tint ex-photo">
-                <FontAwesomeIcon icon={up ? faSpinner : faCamera} spin={up} />{up ? "تُرفع الصورة…" : !drive ? "لحظة…" : atts.length ? "أضف صفحة أخرى" : "صوّر ورقتي"}
-                <input type="file" hidden accept="image/*,.pdf,.doc,.docx" disabled={up || !drive} onChange={(e) => { void addFile(e.target.files?.[0]); e.currentTarget.value = ""; }} />
+                <FontAwesomeIcon icon={up ? faSpinner : faCamera} spin={up} />{up ? (pct ? `تُرفع الصورة… ${pct}%` : "تُرفع الصورة…") : atts.length ? "أضف صفحة أخرى" : "صوّر ورقتك وأرفقها"}
+                {/* الكاميرا والمعرض يغطّيان الصفحة: ليس هذا خروجاً من القاعة */}
+                <input type="file" multiple aria-label="إضافة صور ورقتي" accept={PAPER_ACCEPT} disabled={up} onClick={() => guard.grace(90_000)}
+                  onChange={(e) => { const f = [...(e.target.files ?? [])]; e.currentTarget.value = ""; void addFiles(f); }} />
               </label>
-            ) : <button type="button" className="ex-btn ex-tint ex-photo" onClick={link}><FontAwesomeIcon icon={faCamera} />اربط حساب Google لتضيف صورة ورقتك</button>)}
+            )}
             {err && <p className="ex-err" role="alert">{err}</p>}
           </div>
           <div className="ex-foot">{send}</div>

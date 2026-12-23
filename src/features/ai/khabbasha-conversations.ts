@@ -19,7 +19,8 @@ export interface KhabbashaAttachment {
   fileName: string;
   mimeType: string;
   size?: number;
-  source: "rtdb-base64" | "drive";
+  /** `inline`: أُرسل مع السؤال ولم يُحفظ. الآخران رسائل أقدم وتطبيق الهاتف */
+  source: "inline" | "rtdb-base64" | "drive";
   driveId?: string;
   previewDataUrl?: string;
 }
@@ -212,22 +213,6 @@ export async function appendKhabbashaMessage(
     [activePath(uid)]: { conversationId, updatedAt: createdAt },
   });
   return saved;
-}
-
-export async function saveKhabbashaAttachment(
-  uid: string,
-  conversationId: string,
-  data: { dataUrl: string; previewDataUrl?: string; fileName: string; mimeType: string; size: number },
-): Promise<string> {
-  const attachmentRef = push(ref(rtdb, attachmentsPath(uid, conversationId)));
-  if (!attachmentRef.key) throw new Error("تعذّر حفظ الصورة.");
-  await set(attachmentRef, { ...data, createdAt: Date.now() });
-  return attachmentRef.key;
-}
-
-export async function getKhabbashaAttachment(uid: string, conversationId: string, attachmentId: string): Promise<string | null> {
-  const snapshot = await get(ref(rtdb, `${attachmentsPath(uid, conversationId)}/${attachmentId}/dataUrl`));
-  return typeof snapshot.val() === "string" ? snapshot.val() : null;
 }
 
 export async function getKhabbashaAttachmentPreview(uid: string, conversationId: string, attachmentId: string): Promise<string | null> {

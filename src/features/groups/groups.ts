@@ -1,4 +1,5 @@
 // مجموعات المواد الدراسية — Firebase RTDB مجاني
+import { removeUploaded } from "@/features/rooms/room-file-client";
 import {
   ref,
   push,
@@ -194,20 +195,10 @@ export interface GroupFile {
   uploaderName: string;
   driveId?: string;
   attachmentId?: string;
+  /** مرفوع من الجهاز: يُفتح برابط مؤقّت من ‎/api/room-files/open */
+  r2?: boolean;
+  size?: number;
   createdAt: number;
-}
-
-export async function addGroupFile(
-  groupId: string,
-  data: { uploaderId: string; uploaderName: string; name: string; driveId?: string }
-) {
-  await push(ref(rtdb, `groupFiles/${groupId}`), {
-    name: data.name,
-    uploaderId: data.uploaderId,
-    uploaderName: data.uploaderName,
-    driveId: data.driveId ?? null,
-    createdAt: Date.now(),
-  });
 }
 
 export function listenGroupFiles(groupId: string, cb: (files: GroupFile[]) => void) {
@@ -219,6 +210,7 @@ export function listenGroupFiles(groupId: string, cb: (files: GroupFile[]) => vo
   });
 }
 
-export async function deleteGroupFile(groupId: string, fileId: string) {
-  await remove(ref(rtdb, `groupFiles/${groupId}/${fileId}`));
+export async function deleteGroupFile(groupId: string, file: GroupFile) {
+  if (file.r2) { await removeUploaded(file.id); return; }
+  await remove(ref(rtdb, `groupFiles/${groupId}/${file.id}`));
 }

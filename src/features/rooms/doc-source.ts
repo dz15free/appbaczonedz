@@ -110,6 +110,17 @@ async function rtlTables(data: ArrayBuffer, body: HTMLElement) {
   } catch { /* يبقى الجدول كما رُسم */ }
 }
 
+/** نصّ ملفّ Word وحده، سطراً لكلّ فقرة (والمعادلات بحروفها) */
+export async function wordText(data: ArrayBuffer): Promise<string> {
+  await within(loadWord(), 40);
+  const Zip = (window as unknown as { JSZip: { loadAsync: (d: ArrayBuffer) => Promise<{ file: (n: string) => { async: (t: "string") => Promise<string> } | null }> } }).JSZip;
+  const xml = await (await Zip.loadAsync(data)).file("word/document.xml")?.async("string");
+  if (!xml) throw new Error("docx");
+  return [...new DOMParser().parseFromString(xml, "text/xml").getElementsByTagName("w:p")]
+    .map((p) => [...p.getElementsByTagName("*")].map((e) => (e.nodeName === "w:t" || e.nodeName === "m:t" ? e.textContent : e.nodeName === "w:tab" ? " " : "")).join("").trim())
+    .filter(Boolean).join("\n");
+}
+
 async function openWord(src: string): Promise<DocSource> {
   const [lib, data] = await Promise.all([within(loadWord(), 40), fetch(src).then((r) => { if (!r.ok) throw new Error("docx"); return r.arrayBuffer(); })]);
   const stage = document.createElement("div");

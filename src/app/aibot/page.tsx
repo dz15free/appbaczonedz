@@ -35,8 +35,8 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { extractTasksFromPlan, addStudyTasksBatch } from "@/features/study/study-tasks";
 import { isFirebaseConfigured, rtdb } from "@/lib/firebase/config";
 import { loginHrefFor } from "@/features/auth/use-require-auth";
-import { prepareFile, prepareImagePair } from "@/lib/upload";
-import { isDriveConfigured, initDrive, connectDrive, hasDriveToken, uploadToDrivePrivate } from "@/lib/gdrive";
+import { prepareQuestionFile, type QuestionFile } from "@/features/ai/question-files";
+import { errorText } from "@/components/ui/toast";
 import Link from "next/link";
 import {
   appendKhabbashaMessage,
@@ -49,7 +49,6 @@ import {
   listenKhabbashaMessages,
   migrateLegacyKhabbashaChat,
   renameKhabbashaConversation,
-  saveKhabbashaAttachment,
   setActiveKhabbashaConversation,
   type KhabbashaAttachment,
   type KhabbashaConversation,
@@ -65,15 +64,6 @@ const SUGGESTIONS = [
   { icon: faGraduationCap, text: "اختبرني في مادة من اختياري" },
   { icon: faClock, text: "كيف أنظّم وقتي قبل الباك؟" },
 ];
-
-type PendingAttachment = {
-  id: string;
-  file: File;
-  type: "image" | "pdf" | "docx";
-  mimeType: string;
-  previewDataUrl?: string;
-  dataUrl?: string;
-};
 
 function formatSize(bytes: number) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} كيلوبايت`;
@@ -143,7 +133,7 @@ function MessageAttachment({ attachment, uid, conversationId }: { attachment: Kh
       ) : (
         <div className="flex items-center gap-3 px-3 py-2.5">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><FontAwesomeIcon icon={attachmentIcon(attachment.type)} className="h-4 w-4" /></span>
-          <span className="min-w-0 flex-1"><b className="block truncate text-xs">{attachment.fileName}</b><span className="block text-[11px] opacity-70">{attachment.mimeType}</span></span>
+          <span className="min-w-0 flex-1"><b className="block truncate text-xs">{attachment.fileName}</b><span className="block text-[11px] opacity-70">{attachment.type === "pdf" ? "PDF" : attachment.type === "docx" ? "Word" : attachment.type === "image" ? "صورة" : "ملفّ"}</span></span>
         </div>
       )}
     </div>
@@ -163,14 +153,14 @@ export default function AibotPage() {
   const [restoring, setRestoring] = useState(true);
   const [ready, setReady] = useState(false);
   const [thinking, setThinking] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [notice, setNotice] = useState("");
   const [mobileConversationsOpen, setMobileConversationsOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<KhabbashaConversation | null>(null);
   const [renameText, setRenameText] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<KhabbashaConversation | null>(null);
-  const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
-  const [driveToken, setDriveToken] = useState("");
+  const [pendingAttachments, setPendingAttachments] = useState<QuestionFile[]>([]);
+  /* الملفّات لا تُحفظ عندنا: تبقى في هذه الصفحة لأسئلة المتابعة، وتذهب معها */
+  const filesRef = useRef(new Map<string, string>());
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -324,27 +314,13 @@ export default function AibotPage() {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    const isImage = file.type.startsWith("image/");
-    const isPdf = file.type === "application/pdf";
-    const isDocx = file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || file.name.toLowerCase().endsWith(".docx") || file.name.toLowerCase().endsWith(".doc");
-    if (!isImage && !isPdf && !isDocx) {
-      setNotice("يمكن إرفاق الصور وPDF وWord فقط.");
-      return;
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      setNotice("الحد الأقصى للمرفق 8 ميغابايت.");
-      return;
-    }
+    if (pendingAttachments.length >= 4) { setNotice("أربعة مرفقات على الأكثر في الرسالة الواحدة."); return; }
     try {
-      if (isImage) {
-        const pair = await prepareImagePair(file);
-        setPendingAttachments((items) => [...items, { id: crypto.randomUUID(), file, type: "image", mimeType: file.type || "image/jpeg", dataUrl: pair.full, previewDataUrl: pair.thumb }]);
-      } else {
-        setPendingAttachments((items) => [...items, { id: crypto.randomUUID(), file, type: isPdf ? "pdf" : "docx", mimeType: file.type || "application/octet-stream" }]);
-      }
+      const ready = await prepareQuestionFile(file);
+      setPendingAttachments((items) => [...items, ready]);
       setNotice("");
-    } catch {
-      setNotice("تعذّرت قراءة المرفق. جرّب ملفًا آخر.");
+    } catch (e) {
+      setNotice(errorText(e, "لم نستطع قراءة المرفق. جرّب ملفّاً آخر."));
     }
   }
 
@@ -352,52 +328,30 @@ export default function AibotPage() {
     setPendingAttachments((items) => items.filter((item) => item.id !== id));
   }
 
-  async function persistPendingAttachments(): Promise<{ attachments: KhabbashaAttachment[]; driveAccessToken: string }> {
-    if (!user || !activeId) return { attachments: [], driveAccessToken: driveToken };
-    const attachments: KhabbashaAttachment[] = [];
-    let activeDriveToken = driveToken;
-    for (const pending of pendingAttachments) {
-      if (pending.type === "image") {
-        const id = await saveKhabbashaAttachment(user.uid, activeId, {
-          dataUrl: pending.dataUrl ?? "",
-          previewDataUrl: pending.previewDataUrl,
-          fileName: pending.file.name,
-          mimeType: pending.mimeType,
-          size: pending.file.size,
-        });
-        attachments.push({ id, type: "image", fileName: pending.file.name, mimeType: pending.mimeType, size: pending.file.size, source: "rtdb-base64" });
-        continue;
-      }
-
-      if (isDriveConfigured()) {
-        if (!hasDriveToken()) await initDrive();
-        const token = activeDriveToken || await connectDrive();
-        activeDriveToken = token;
-        setDriveToken(token);
-        const uploaded = await uploadToDrivePrivate(pending.file);
-        attachments.push({ id: uploaded.id, type: pending.type, fileName: uploaded.name || pending.file.name, mimeType: pending.mimeType, size: pending.file.size, source: "drive", driveId: uploaded.id });
-      } else {
-        const prepared = await prepareFile(pending.file);
-        const id = await saveKhabbashaAttachment(user.uid, activeId, {
-          dataUrl: prepared.dataUrl,
-          fileName: pending.file.name,
-          mimeType: pending.mimeType,
-          size: pending.file.size,
-        });
-        attachments.push({ id, type: pending.type, fileName: pending.file.name, mimeType: pending.mimeType, size: pending.file.size, source: "rtdb-base64" });
-      }
+  /** ملفّات هذا السؤال، ومعها ما أُرفق في الرسائل القليلة قبله ما دام خفيفاً */
+  function filesFor(current: KhabbashaAttachment[]): Record<string, string> {
+    const out: Record<string, string> = {};
+    let room = 4_000_000;
+    for (const a of current) { const v = filesRef.current.get(a.id); if (v) { out[a.id] = v; room -= v.length; } }
+    for (const m of messages.slice(-8).reverse()) for (const a of m.attachments ?? []) {
+      const v = filesRef.current.get(a.id);
+      if (!v || out[a.id] || v.length > room) continue;
+      out[a.id] = v; room -= v.length;
     }
-    return { attachments, driveAccessToken: activeDriveToken };
+    return out;
   }
 
   async function send(text: string) {
     const trimmed = text.trim();
     if (!user || !activeId || restoring || thinking || (!trimmed && pendingAttachments.length === 0)) return;
     setThinking(true);
-    setUploading(pendingAttachments.length > 0);
-    setNotice("");
+        setNotice("");
     try {
-      const { attachments, driveAccessToken } = await persistPendingAttachments();
+      const attachments = pendingAttachments.map((p): KhabbashaAttachment => {
+        filesRef.current.set(p.id, p.content);
+        return { id: p.id, type: p.type, fileName: p.fileName, mimeType: p.mimeType, size: p.size, source: "inline", ...(p.preview ? { previewDataUrl: p.preview } : {}) };
+      });
+      const files = filesFor(attachments);
       const savedUser = await appendKhabbashaMessage(user.uid, activeId, { role: "user", text: trimmed, attachments });
       setMessages((items) => items.some((item) => item.id === savedUser.id) ? items : [...items, savedUser]);
       setInput("");
@@ -412,10 +366,10 @@ export default function AibotPage() {
           conversationId: activeId,
           currentMessageId: savedUser.id,
           text: trimmed,
-          attachments,
+          attachments: attachments.map(({ previewDataUrl: _, ...a }) => a),
+          files,
           track: trackName,
           library: libRef.current,
-          driveAccessToken,
         }),
       });
       /* رمز الدخول عمره ساعة، والهاتف النائم قد يُرسل القديم: نجدّده ونعيد
@@ -431,7 +385,6 @@ export default function AibotPage() {
     } catch {
       setNotice("تعذّر إرسال الرسالة أو المرفق. تأكد من الاتصال وحاول مجددًا.");
     } finally {
-      setUploading(false);
       setThinking(false);
     }
   }
@@ -526,14 +479,14 @@ export default function AibotPage() {
 
           <div className="border-t border-border bg-surface px-3 py-3 sm:px-6">
             {notice && <div className="mx-auto mb-2 flex max-w-2xl items-center justify-between rounded-xl border border-danger/20 bg-danger/5 px-3 py-2 text-xs font-bold text-danger"><span>{notice}</span><button onClick={() => setNotice("")} aria-label="إغلاق"><FontAwesomeIcon icon={faXmark} className="h-3.5 w-3.5" /></button></div>}
-            {pendingAttachments.length > 0 && <div className="mx-auto mb-2 flex max-w-2xl flex-wrap gap-2">{pendingAttachments.map((item) => <div key={item.id} className="relative flex max-w-full items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 p-2">{item.previewDataUrl ? <img src={item.previewDataUrl} alt="معاينة" className="h-12 w-12 rounded-lg object-cover" /> : <span className="grid h-12 w-12 place-items-center rounded-lg bg-primary/10 text-primary"><FontAwesomeIcon icon={attachmentIcon(item.type)} className="h-5 w-5" /></span>}<span className="min-w-0"><b className="block max-w-[170px] truncate text-xs">{item.file.name}</b><span className="block text-[10px] text-text-muted">{formatSize(item.file.size)}</span></span><button onClick={() => removePending(item.id)} className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-background text-text-muted hover:text-danger" aria-label="إزالة المرفق"><FontAwesomeIcon icon={faXmark} className="h-3 w-3" /></button></div>)}</div>}
+            {pendingAttachments.length > 0 && <div className="mx-auto mb-2 flex max-w-2xl flex-wrap gap-2">{pendingAttachments.map((item) => <div key={item.id} className="relative flex max-w-full items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 p-2">{item.preview ? <img src={item.preview} alt="معاينة" className="h-12 w-12 rounded-lg object-cover" /> : <span className="grid h-12 w-12 place-items-center rounded-lg bg-primary/10 text-primary"><FontAwesomeIcon icon={attachmentIcon(item.type)} className="h-5 w-5" /></span>}<span className="min-w-0"><b className="block max-w-[170px] truncate text-xs">{item.fileName}</b><span className="block text-[10px] text-text-muted">{formatSize(item.size)}</span></span><button onClick={() => removePending(item.id)} className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-background text-text-muted hover:text-danger" aria-label="إزالة المرفق"><FontAwesomeIcon icon={faXmark} className="h-3 w-3" /></button></div>)}</div>}
             <div className="mx-auto flex max-w-2xl items-end gap-2">
-              <input ref={fileInputRef} type="file" hidden accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.doc,.docx" onChange={handleFileSelect} />
-              <button onClick={() => fileInputRef.current?.click()} disabled={thinking || uploading} className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-border bg-background text-text-muted transition hover:border-primary hover:text-primary disabled:opacity-50" aria-label="إرفاق صورة أو ملف"><FontAwesomeIcon icon={faPaperclip} className="h-4 w-4" /></button>
+              <input ref={fileInputRef} type="file" hidden accept="image/*,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx" onChange={handleFileSelect} />
+              <button onClick={() => fileInputRef.current?.click()} disabled={thinking} className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-border bg-background text-text-muted transition hover:border-primary hover:text-primary disabled:opacity-50" aria-label="إرفاق صورة أو ملف"><FontAwesomeIcon icon={faPaperclip} className="h-4 w-4" /></button>
               <textarea ref={inputRef} value={input} onChange={(event) => { setInput(event.target.value); autoGrow(); }} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(input); } }} placeholder="اسأل الخباشة..." disabled={thinking || restoring} rows={1} className="min-h-11 flex-1 resize-none rounded-2xl border border-border bg-background px-4 py-2.5 text-sm text-text-primary outline-none focus:border-primary disabled:opacity-50" />
               <button onClick={() => void send(input)} disabled={thinking || restoring || (!input.trim() && pendingAttachments.length === 0)} aria-label="إرسال" className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-primary text-white transition hover:opacity-90 disabled:opacity-50"><FontAwesomeIcon icon={thinking ? faSpinner : faArrowUp} className={`h-4 w-4 ${thinking ? "animate-spin" : ""}`} /></button>
             </div>
-            <p className="mx-auto mt-1.5 max-w-2xl text-center text-[10px] text-text-muted">يمكنك إرفاق صورة أو PDF أو Word. لا تشارك معلومات حساسة.</p>
+            <p className="mx-auto mt-1.5 max-w-2xl text-center text-[11px] text-text-muted">أرفق صورة أو PDF أو Word: تقرؤها الخبّاشة ولا نحفظ الملفّ. لا تشارك معلومات حسّاسة.</p>
           </div>
         </section>
       </div>
