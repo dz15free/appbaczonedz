@@ -13,7 +13,7 @@ import {
   closeExam, endExam, extendExam, isExamPaused, listenGrades, listenMyGrade, listenMyPaper, listenPapers, pauseExam, releaseSolution, resumeExam,
   secondsLeft, submitPaper, type ExamGrade, type ExamPaper, type ExamSession,
 } from "@/features/rooms/exam-sim/exam-session";
-import { bellEnd, bellStart, integrityReport, primeAudio, useExamGuard, wordOfDay } from "@/features/rooms/exam-sim/exam-guard";
+import { bellEnd, bellStart, integrityReport, primeAudio, useExamGuard } from "@/features/rooms/exam-sim/exam-guard";
 import { ExamPapersPanel } from "@/features/rooms/exam-sim/exam-papers";
 import { ExDialog, PaperView, durationText } from "@/features/exam-ui/parts";
 import { Hall } from "@/features/exam-ui/hall";
@@ -78,7 +78,7 @@ function Writing({ roomId, session, uid, userName, left, timeUp, paused, stageRe
   const [text, setText] = useState(first.text);
   const [atts, setAtts] = useState(first.atts);
   const [why, setWhy] = useState(first.why);
-  const [ask, setAsk] = useState<"send" | "leave" | null>(null);
+  const [ask, setAsk] = useState<"send" | "leave" | "empty" | null>(null);
   const [busy, setBusy] = useState(false);
   const [up, setUp] = useState(false);
   const [drive, setDrive] = useState(false);
@@ -161,7 +161,7 @@ function Writing({ roomId, session, uid, userName, left, timeUp, paused, stageRe
     primeAudio();
     if (some && !up) return setAsk("send");
     setTab("sheet");
-    setErr(up ? "انتظر حتى تُرفع الصورة ثمّ سلّم." : "ورقتك فارغة. اكتب حلّك أو أضف صورة ورقتك، ثمّ سلّم.");
+    if (up) setErr("انتظر حتى تُرفع الصورة ثمّ سلّم."); else { setErr(""); setAsk("empty"); }
   };
   const send = <button type="button" className="ex-btn ex-primary" disabled={closed || busy} onClick={trySend}><FontAwesomeIcon icon={busy ? faSpinner : faPaperPlane} spin={busy} />{busy ? "تُسلَّم…" : "سلّم ورقتي"}</button>;
   const files = atts.length === 1 ? "صفحة مصوّرة" : atts.length === 2 ? "صفحتان مصوّرتان" : `${atts.length} صفحات مصوّرة`;
@@ -185,6 +185,12 @@ function Writing({ roomId, session, uid, userName, left, timeUp, paused, stageRe
             <p>فيها {[text.trim() && "إجابة مكتوبة", atts.length && files].filter(Boolean).join(" و")}. لا يمكن التعديل بعد التسليم.</p>
           </ExDialog>
         )}
+        {ask === "empty" && (
+          <ExDialog icon={faPaperPlane} title="ورقتك فارغة، ولم تُسلَّم" onClose={() => setAsk(null)}
+            actions={<button type="button" className="ex-btn ex-primary" onClick={() => setAsk(null)}>أكمل ورقتي</button>}>
+            <p>لم تكتب أيّ شيء ولم ترسل أيّ صورة أو ملفّ. اكتب حلّك، أو أرفق صورة ورقتك أو ملفّها، ثمّ سلّم. واحد منهما يكفي.</p>
+          </ExDialog>
+        )}
         {ask === "leave" && (
           <ExDialog icon={faArrowRightFromBracket} title="هل تغادر القاعة؟" onClose={() => setAsk(null)}
             actions={<><button type="button" className="ex-btn ex-primary" onClick={() => setAsk(null)}>أبقى</button><button type="button" className="ex-btn ex-danger" onClick={() => { setAsk(null); onLeaveRoom?.(); }}>أغادر</button></>}>
@@ -198,9 +204,8 @@ function Writing({ roomId, session, uid, userName, left, timeUp, paused, stageRe
         <div className="ex-sheet" data-off={tab !== "sheet" || undefined}>
           <div className="ex-sheet-in">
             <div className="ex-idline"><span>الاسم: <b>{userName}</b></span><span>الشعبة: <b>{session.specialtyLabel}</b></span></div>
-            {session.guard.ac && <p className="ex-word">إن حللت على ورق فاكتب أعلاه كلمة اليوم: <b>{wordOfDay(session.startedAt)}</b></p>}
             <div className="ex-write">
-              <textarea ref={area} dir={text ? "auto" : "rtl"} rows={6} aria-label="إجابتي" value={text} maxLength={8000} disabled={closed} placeholder="اكتب حلّك هنا، أو صوّر ورقتك" onChange={(e) => { setText(e.target.value); setErr(""); }} />
+              <textarea ref={area} dir={text ? "auto" : "rtl"} rows={6} aria-label="إجابتي" value={text} maxLength={8000} disabled={closed} placeholder="اكتب حلّك هنا، أو أرفق صورة ورقتك دون كتابة" onChange={(e) => { setText(e.target.value); setErr(""); }} />
               {text.length > 7000 && <small>بقي {8000 - text.length} حرف</small>}
             </div>
             {atts.length > 0 && (

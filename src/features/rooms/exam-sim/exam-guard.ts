@@ -272,13 +272,6 @@ export function awayText(sec: number): string {
   return m === 1 ? "دقيقة" : m === 2 ? "دقيقتين" : m <= 10 ? `${m} دقائق` : `${m} دقيقة`;
 }
 
-/** كلمة اليوم: تُكتب بخطّ اليد أعلى الورقة، فتُثبت الصورة أنّها حُلّت الآن.
-    مشتقّة من لحظة البداية، فهي نفسها عند الجميع بلا حقل جديد. */
-const WORDS = ["زيتونة", "منارة", "ياسمين", "قنطرة", "نخلة", "مرجان", "سنبلة", "غزالة", "قصبة", "لؤلؤة", "ريحان", "صنوبر", "نورس", "فانوس", "مرساة", "عرعار", "بوصلة", "قافلة", "رمّانة", "شراع"];
-export function wordOfDay(startedAt: number): string {
-  return WORDS[Math.floor(startedAt / 1000) % WORDS.length];
-}
-
 /** نصّ تقرير الحضور في قاعة الامتحان */
 export function integrityReport(violations: number, acEnabled: boolean): { tone: "ok" | "bad"; text: string } {
   if (!acEnabled) return { tone: "ok", text: "تسجيل المغادرة كان معطّلاً في هذه المحاكاة." };

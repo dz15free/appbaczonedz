@@ -7,11 +7,23 @@ import { useEffect, useRef, useState } from "react";
    pdf.js 3.x بنسخة UMD من CDN: تعمل في WebView القديم أيضاً، ولا تُضاف إلى
    حزمة الموقع. الملفّ من نطاقنا نفسه فلا مشكلة CORS. */
 
-const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build";
+const PKG = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174", PDFJS = `${PKG}/build`;
+
+/** «نمط المنع» في iPhone (Lockdown Mode): يوقف WebAssembly وخطوط الويب */
+export const lockedDown = () => typeof window !== "undefined" && (typeof WebAssembly === "undefined" || typeof FontFace === "undefined");
+
+/** مهلة لا تُحسب إلّا والصفحة ظاهرة: المتصفّح يوقف الرسم في الخلفية */
+function within<T>(p: Promise<T>, sec: number): Promise<T> {
+  return new Promise<T>((ok, no) => {
+    let left = sec;
+    const t = window.setInterval(() => { if (!document.hidden && --left <= 0) { window.clearInterval(t); no(new Error("slow")); } }, 1000);
+    p.then((v) => { window.clearInterval(t); ok(v); }, (e) => { window.clearInterval(t); no(e); });
+  });
+}
 
 type PdfJs = {
   GlobalWorkerOptions: { workerSrc: string };
-  getDocument: (src: { url: string; isEvalSupported: false }) => { promise: Promise<PdfDoc> };
+  getDocument: (src: { url: string; isEvalSupported: false; disableFontFace: boolean; standardFontDataUrl: string; cMapUrl: string; cMapPacked: true }) => { promise: Promise<PdfDoc>; destroy?: () => void };
 };
 type PdfDoc = { numPages: number; getPage: (n: number) => Promise<PdfPage> };
 type PdfPage = {
@@ -38,12 +50,13 @@ function loadPdfJs(): Promise<PdfJs> {
   return loader;
 }
 
-export function PdfPages({ src, fallbackHref, minWidth = 280, onFail }: {
+export function PdfPages({ src, fallbackHref, minWidth = 280, onFail, onOpen }: {
   src: string; fallbackHref: string;
   /** أقلّ عرض تُرسم به الصفحة، لمن يكبّرها بعد الرسم أو يرسمها وهي مخفيّة */
   minWidth?: number;
   /** بديل يعرضه المستدعي بدل رسالة التعذّر */
   onFail?: () => void;
+  onOpen?: () => void;
 }) {
   const fail = useRef(onFail);
   fail.current = onFail;
@@ -55,10 +68,13 @@ export function PdfPages({ src, fallbackHref, minWidth = 280, onFail }: {
     const host = box.current;
     if (!host) return;
     host.replaceChildren();
-    (async () => {
-      const lib = await loadPdfJs();
-      const doc = await lib.getDocument({ url: src, isEvalSupported: false }).promise;
+    /* 🐛 على iPhone في «نمط المنع» لا تُحمَّل خطوط الملفّ أبداً، فكان الرسم ينتظرها
+       بلا نهاية فوق صفحة بيضاء. `plain` يرسم الحروف أشكالاً بلا خطوط. */
+    const show = async (plain: boolean) => {
+      const lib = await within(loadPdfJs(), 25);
+      const doc = await within(lib.getDocument({ url: src, isEvalSupported: false, disableFontFace: plain, standardFontDataUrl: `${PKG}/standard_fonts/`, cMapUrl: `${PKG}/cmaps/`, cMapPacked: true }).promise, 45);
       if (!alive) return;
+      host.replaceChildren();
       setState({ done: 0, total: doc.numPages, failed: false });
       const px = Math.max(minWidth, Math.max(280, host.clientWidth) * Math.min(window.devicePixelRatio || 1, 2));
       for (let n = 1; n <= doc.numPages && alive; n++) {
@@ -77,11 +93,15 @@ export function PdfPages({ src, fallbackHref, minWidth = 280, onFail }: {
         canvas.setAttribute("aria-label", `صفحة ${n}`);
         const ctx = canvas.getContext("2d");
         if (!ctx) throw new Error("canvas");
+        await within(page.render({ canvasContext: ctx, viewport }).promise, plain ? 60 : 12);
+        if (!alive) return;
+        /* لا تظهر صفحة إلّا مرسومة */
         host.appendChild(canvas);
-        await page.render({ canvasContext: ctx, viewport }).promise;
-        if (alive) setState((s) => ({ ...s, done: n }));
+        setState((s) => ({ ...s, done: n }));
       }
-    })().catch(() => { if (alive) { setState((s) => ({ ...s, failed: true })); fail.current?.(); } });
+    };
+    const plain = lockedDown();
+    show(plain).catch((e) => { if (plain || !alive || (e as Error)?.message !== "slow") throw e; return show(true); }).catch(() => { if (alive) { setState((s) => ({ ...s, failed: true })); fail.current?.(); } });
     return () => { alive = false; };
   }, [src, minWidth]);
 
@@ -91,7 +111,7 @@ export function PdfPages({ src, fallbackHref, minWidth = 280, onFail }: {
       {state.failed ? (
         <div className="rounded-2xl border border-border bg-surface px-4 py-8 text-center text-sm text-text-muted">
           تعذّر عرض الملفّ هنا.{" "}
-          <a href={fallbackHref} className="font-bold text-primary underline">افتحه مباشرة</a>
+          <a href={fallbackHref} target="_blank" rel="noopener noreferrer" onClick={onOpen} className="font-bold text-primary underline">افتحه في نافذة أخرى</a>
         </div>
       ) : state.total === 0 || state.done < state.total ? (
         <p className="py-6 text-center text-xs text-text-muted">
