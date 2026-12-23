@@ -36,6 +36,7 @@ import {
 } from "@/features/rooms/rooms";
 import type { BoardApi, KitShape } from "@/features/whiteboard/night";
 import { Glyph, type GlyphName } from "@/features/rooms/qism/glyph";
+import { PollCard } from "@/features/rooms/qism/poll-card";
 import { STEP_NAMES, chosenSteps, useMics, usePulse, useQism, type HalqaWay } from "@/features/rooms/qism/use-qism";
 import { useRoomLogic } from "@/features/rooms/qism/use-room-logic";
 import { useNotebook } from "@/features/rooms/qism/notebook";
@@ -400,7 +401,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
         : <button type="button" className="q-btn" onClick={() => { pulse.clear(); q.patch({ round: Date.now() }); }}>سؤال: فهمتم؟</button>}
     </div>
   );
-  const askNow = !!q.state.round && (!isOwner || peers);
+  const askNow = !!q.state.round && (!isOwner || peers) && !pulse.done;
 
   /* ── اللوحة الجانبيّة ── */
   const second = x.split.b && (exam || x.split.b !== tool) ? (x.split.b as WallId) : null;
@@ -563,13 +564,13 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const chatBadge = x.unread > 0 && <b className="q-badge" key={x.unread}>{x.unread > 99 ? "99+" : x.unread}</b>;
   const chatPeek = x.peek && !exam && !panel && <button type="button" className="q-peek" onClick={() => open("chat")}><strong>{x.peek.name}</strong><span>{x.peek.text}</span></button>;
   const askCard = (
-    <div className="q-ask" role="dialog" aria-label="هل فهمت؟">
+    <div className="q-ask" role="dialog" aria-label="هل فهمت؟" data-sent={pulse.mine ? "" : undefined}>
       <strong>هل فهمت هذه النقطة؟</strong>
       <div>
         <button type="button" className="q-btn q-primary" aria-pressed={pulse.mine === "ok"} onClick={() => pulse.send("ok")}><Glyph name="check" />نعم، فهمت</button>
         <button type="button" className="q-btn q-amber" aria-pressed={pulse.mine === "no"} onClick={() => pulse.send("no")}>لا، أعد الشرح</button>
       </div>
-      <span>{pulse.mine === "ok" || pulse.mine === "no" ? "وصل جوابك. يمكنك تغييره." : "جوابك يصل دون اسمك."}</span>
+      <span role="status">{pulse.mine ? "وصل جوابك" : "جوابك يصل دون اسمك."}</span>
     </div>
   );
 
@@ -587,15 +588,15 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
     return () => window.clearTimeout(t);
   }, [pres]);
 
+  const pollCard = x.poll?.open && panel !== "poll" && <PollCard key={x.poll.createdAt} roomId={roomId} poll={x.poll} isOwner={isOwner} myUid={user.uid} />;
+
   /* ما يخصّ الجميع الآن. أثناء الجلسة يُرسم فوقها لا خلفها على السبورة */
   const floats = (
     <>
       {isOwner && !exam && panel !== "questions" && !(small && x.poll?.open) && (
         <QuestionCard calm={night} roomId={roomId} questions={x.anon} onBoard={putQuestion} onAll={() => open("questions")} />
       )}
-      {x.poll?.open && panel !== "poll" && (
-        <div className="q-pollcard"><header><Glyph name="poll" />استطلاع الآن</header><RoomPollPanel roomId={roomId} poll={x.poll} isOwner={isOwner} myUid={user.uid} /></div>
-      )}
+      {!under && pollCard}
       <RoomTimerDisplay roomId={roomId} isOwner={isOwner} hidden={!!exam} />
     </>
   );
@@ -727,6 +728,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
       {under && (
         <section className="q-under">
           {askNow && askCard}
+          {pollCard}
           <div className="q-under-top">
             <LiveAvatar uid={room.ownerId} name={room.ownerName || "؟"} size="sm" />
             <strong dir="auto">{peers ? "الزملاء" : room.ownerName}</strong><span>{peers ? others > 0 && `${others} في القسم` : <b className="q-pres" data-s={pres}>{presText}</b>}</span>

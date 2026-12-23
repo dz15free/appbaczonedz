@@ -188,6 +188,7 @@ html[data-app] .q-door-back { top: 8px; }
 .q-ask .q-btn[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; background: var(--blue); color: #fff; }
 .q-ask .q-amber[aria-pressed="true"] { background: var(--amb); color: var(--amb-ink); }
 .q-ask span { font-size: 13.5px; color: var(--mut); }
+.q-ask[data-sent] span { color: var(--blue-d); font-weight: 700; }
 /* سؤال تلميذ عند الأستاذ: بنصّه، وفي الجهة المقابلة لبداية الكتابة العربية */
 .q-qcard { position: absolute; top: 12px; inset-inline-end: 12px; z-index: 22; width: min(360px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; background: #fff; color: var(--ink); border-radius: 20px; padding: 12px 14px 14px; box-shadow: 0 24px 50px -18px rgba(0, 0, 0, .6); display: flex; flex-direction: column; gap: 10px; animation: q-pop .28s ease-out; }
 .q-qcard header { display: flex; align-items: center; gap: 7px; color: var(--blue-d); }
@@ -213,6 +214,13 @@ html[data-app] .q-door-back { top: 8px; }
 .q-qnone { padding: 24px 20px; text-align: center; color: var(--mut); line-height: 1.8; }
 .q-pollcard { position: absolute; top: 12px; inset-inline: 12px; margin-inline: auto; width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; z-index: 23; background: #fff; border-radius: 20px; box-shadow: 0 24px 50px -18px rgba(0, 0, 0, .6); }
 .q-pollcard > header { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--tint); color: var(--blue-d); font-weight: 700; }
+.q-pollcard > header .q-btn { margin-inline-start: auto; min-height: 40px; padding: 0 14px; background: #fff; }
+.q-pollchip { position: absolute; top: 12px; inset-inline-end: 12px; z-index: 22; min-height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; background: #fff; color: var(--blue-d); font-family: inherit; font-size: 14px; font-weight: 700; box-shadow: 0 12px 28px -12px rgba(0, 0, 0, .6); cursor: pointer; animation: q-pop .28s ease-out; }
+@media (orientation: landscape) and (max-height: 500px) { .q-pollchip { inset-inline-end: 72px; } }
+/* على الهاتف: تحت السبورة لا فوقها، فتظهر كلّ الخيارات ويبقى الشرح ظاهراً */
+.q-room .q-under .q-pollcard { position: static; flex: none; width: auto; margin: 0; max-height: 52dvh; border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--line); }
+.q-room .q-under .q-pollchip { position: static; flex: none; justify-content: center; border-radius: 0; box-shadow: none; background: var(--tint); }
+.q-room[data-small] .q-wall .q-pollcard { position: fixed; inset: auto 12px 88px; max-height: 56dvh; }
 
 /* ── الحقيبة ── */
 .q-kit { flex: 0 0 252px; background: #fff; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: auto; }
