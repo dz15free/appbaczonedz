@@ -92,6 +92,10 @@ function paint(ctx: Ctx, b: Block, x: number, y: number, w: number, px: number, 
   }
 }
 
+/** أسطر ورقة الكرّاس: يرسم كلّ سطر وحده، لينتقل ما بقي إلى الصفحة التالية */
+export const paperLines = (t: string, px: number, max: number) => typed(t, px, max).lines;
+export const paperLine = (ctx: Ctx, l: Line, x: number, y: number, w: number, px: number, color: string) => paint(ctx, { lines: [l], w: l.w, h: l.h }, x, y, w, px, color, "start");
+
 /** يرسم نصّاً متعدّد الأسطر من زاويته اليسرى العليا (بوحدات المرجع) */
 export function drawLines(ctx: Ctx, s: RichShape, color: string) {
   const b = stored(s.text ?? "", s.size * 8);

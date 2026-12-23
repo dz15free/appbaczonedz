@@ -2,7 +2,7 @@
 
 import { isAppMode } from "@/lib/app-mode";
 
-/* حفظ صورة في الجهاز، ونسخ نصّ — على الموقع وداخل التطبيق */
+/* حفظ صورة أو PDF في الجهاز، ونسخ نصّ — على الموقع وداخل التطبيق */
 
 type AppWindow = Window & { BzSave?: { postMessage: (m: string) => void } };
 
@@ -20,7 +20,7 @@ function toFile(dataUrl: string, name: string): File {
  * iPhone وiPad: ورقة المشاركة، ففيها «حفظ الصورة» إلى الصور؛ والتنزيل
  * العاديّ يخفيها في «الملفّات». وغيرهما: تنزيل مباشر.
  */
-export async function saveImage(dataUrl: string, name: string): Promise<SaveResult> {
+export async function saveFile(dataUrl: string, name: string): Promise<SaveResult> {
   if (isAppMode()) {
     const ch = (window as AppWindow).BzSave;
     if (!ch) return "old-app";
