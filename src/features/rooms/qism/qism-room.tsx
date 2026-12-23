@@ -9,6 +9,7 @@ import { enterFullscreen, exitFullscreen, useFullscreenState, canHideBrowserChro
 import { LiveAvatar } from "@/components/ui/live-avatar";
 import { bzConfirm, bzPrompt } from "@/components/ui/confirm";
 import { toast } from "@/components/ui/toast";
+import dynamic from "next/dynamic";
 import { subjectName } from "@/lib/constants";
 import { ChatPanel } from "@/features/chat/chat-panel";
 import { RoomVoiceBar } from "@/features/voice/room-voice-bar";
@@ -40,6 +41,7 @@ import { PollCard } from "@/features/rooms/qism/poll-card";
 import { STEP_NAMES, chosenSteps, useMics, usePulse, useQism, type HalqaWay } from "@/features/rooms/qism/use-qism";
 import { useRoomLogic } from "@/features/rooms/qism/use-room-logic";
 import { useNotebook } from "@/features/rooms/qism/notebook";
+import type { SheetInfo } from "@/features/rooms/qism/sheet";
 import { BoardPage, savePage } from "@/features/rooms/qism/board-page";
 import { boardText, handImage } from "@/features/rooms/qism/board-text";
 import { Tips, useTips } from "@/features/rooms/qism/tips";
@@ -408,6 +410,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const others = x.members.length;
   const unanswered = x.anon.filter((a) => !a.answered).length;
   const subject = room.subject ? subjectName(room.subject) : "";
+  const sheetInfo: SheetInfo = { room: room.name, subject: subject || undefined, student: isOwner ? undefined : user.displayName || undefined };
   const night = !!halqa && !exam;
   /* غرفة المشاهدة: الفيديو وحده على الجدار ⇒ الدردشة وبطاقات الدعوة بجانبه */
   const watch = tool === "video" && !x.split.b && !exam && !night && !sc.active;
@@ -471,7 +474,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
       case "questions": return <QuestionsPanel roomId={roomId} questions={x.anon} onBoard={putQuestion} />;
       case "files": return <RoomFiles roomId={roomId} isOwner={isOwner} />;
       case "notes": return <RoomNotes roomId={roomId} isOwner={isOwner} canEdit={isPrivileged} roomName={room.name} />;
-      case "book": return <Notebook book={book} onCopy={copyBoard} canCopy={onBoard} />;
+      case "book": return <Notebook book={book} info={sheetInfo} onCopy={copyBoard} canCopy={onBoard} />;
       case "equation": return <EquationBuilder key={edit?.id ?? "new"} subject={subj} initial={edit?.tex} onClose={() => open(null)} onPut={putMath} onCurve={(t) => { open("curve"); setFn(t); }} />;
       case "curve": return <CurvePanel key={fn ?? "f"} subject={subj} initial={fn} onInsert={insert} />;
       case "kit": return <KitPanel key={kitStart ?? "kit"} subject={subj} start={kitStart} onInsert={insert} onEquation={() => open("equation")} onCurve={() => open("curve")} onCard={putCard} onClose={() => open(null)} />;
@@ -516,6 +519,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
             ? <p>{others > 1 ? `ما زال في القسم ${others - 1} غيرك. إن خرجت بقي القسم مفتوحاً لهم، وتعود إليه متى شئت.` : "السبورة والملفّات محفوظة. تعود إليها متى شئت."}</p>
             : <p>كرّاسك محفوظ في هذا الجهاز{book.pages.length ? `، وفيه ${book.pages.length} من صور السبورة` : ""}. تعود إلى القسم متى شئت.</p>}
           {!isOwner && onBoard && <button type="button" className="q-btn q-soft" onClick={copyBoard}><Glyph name="book" />انسخ السبورة قبل الخروج</button>}
+          {!isOwner && (book.pages.length > 0 || !!book.text.trim()) && <button type="button" className="q-btn" onClick={() => open("book")}><Glyph name="save" />احفظ ورقة كرّاسي</button>}
           {!isOwner && room.ownerRole === "teacher" && <button type="button" className="q-btn" onClick={act(() => setRate(true))}><Glyph name="star" />قيّم الأستاذ</button>}
           {!isOwner && room.isPaid && <button type="button" className="q-btn" onClick={act(() => setRateRoom(true))}><Glyph name="star" />قيّم الغرفة</button>}
           <button type="button" className="q-btn q-danger" onClick={leave}><Glyph name="out" />{isOwner ? "خروج" : "الخروج من القسم"}</button>
@@ -527,7 +531,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           { t: "على الجدار", items: [
             { g: "pen", t: "السبورة", d: "اكتب واشرح", on: tool === "whiteboard", run: wall("whiteboard") },
             { g: "play", t: "فيديو", d: "يوتيوب أو Drive، يُعرض عند الجميع معاً", on: tool === "video", run: wall("video") },
-            { g: "file", t: "الملفّات", d: "اعرض PDF أو صورة", on: tool === "files", run: wall("files") },
+            { g: "file", t: "الملفّات", d: "PDF أو صورة من جهازك، تُعرض للجميع", on: tool === "files", run: wall("files") },
             { g: "note", t: "مطويّة الدرس", d: "نصّ يكتبه الأستاذ ويقرؤه الجميع", on: tool === "notes", run: wall("notes") },
             sc.canShare && { g: "screen" as GlyphName, t: sc.sharing ? "أوقف مشاركة الشاشة" : "مشاركة الشاشة", d: "عرض شرائح أو برنامج من حاسوبك", on: sc.sharing, run: onWall(() => (sc.sharing ? sc.stop?.() : (sc.startWith ? sc.startWith("main") : sc.start?.()))) },
             { g: "split", t: "شاشة ثانية", d: second ? `الآن: ${WALL[tool]} و${WALL[second]}` : `افتح شيئاً آخر مع ${WALL[tool]}`, on: !!second, run: () => open("second") },
@@ -754,7 +758,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
               <LiveAvatar uid={room.ownerId} name={room.ownerName || "؟"} size="lg" />
               <div><strong>{ownerName}</strong><span><b className="q-pres" data-s={pres}>{presText}</b></span></div>
             </div>
-            <div className="q-book" data-tour="copy"><h2><Glyph name="book" />كرّاسي</h2><Notebook book={book} onCopy={copyBoard} canCopy={onBoard} /></div>
+            <div className="q-book" data-tour="copy"><h2><Glyph name="book" />كرّاسي</h2><Notebook book={book} info={sheetInfo} onCopy={copyBoard} canCopy={onBoard} /></div>
           </aside>
         )}
 
@@ -868,7 +872,13 @@ function PinnedText({ text }: { text: string }) {
 }
 
 /* ── الكرّاس ── */
-function Notebook({ book, onCopy, canCopy }: { book: ReturnType<typeof useNotebook>; onCopy: () => void; canCopy: boolean }) {
+/** ورقة الكرّاس تُحمَّل عند طلبها: لا تُثقل دخول الحصّة */
+const SheetDialog = dynamic(() => import("@/features/rooms/qism/sheet-dialog").then((m) => m.SheetDialog), { ssr: false });
+
+function Notebook({ book, info, onCopy, canCopy }: { book: ReturnType<typeof useNotebook>; info: SheetInfo; onCopy: () => void; canCopy: boolean }) {
+  const [sheet, setSheet] = useState(false);
+  const closeSheet = useCallback(() => setSheet(false), []);
+  const any = book.pages.length > 0 || !!book.text.trim();
   const [big, setBig] = useState<string | null>(null);
   const closeBig = useCallback(() => setBig(null), []);
   const page = book.pages.find((p) => p.id === big);
@@ -892,8 +902,11 @@ function Notebook({ book, onCopy, canCopy }: { book: ReturnType<typeof useNotebo
         </div>
       )}
       <button type="button" className="q-btn q-soft" onClick={onCopy} disabled={!canCopy}><Glyph name="plus" />انسخ السبورة إلى الكرّاس</button>
+      <button type="button" className="q-btn" onClick={() => setSheet(true)} disabled={!any}><Glyph name="save" />احفظ ورقة الكرّاس</button>
+      {!any && <p className="q-nb-hint">ما تكتبه وما تنسخه من السبورة يصير ورقة كرّاس تحفظها PDF أو صورة، وتطبعها.</p>}
+      {sheet && <SheetDialog info={info} notes={book.text} pages={book.pages} onClose={closeSheet} />}
       {book.failed && <p role="alert">تعذّر الحفظ في هذا الجهاز. انقل ملاحظاتك قبل الخروج.</p>}
-      {page && <BoardPage page={page} onClose={closeBig} onChange={(p) => book.setPage(page.id, p)} />}
+      {page && <BoardPage page={page} onClose={closeBig} onChange={(p) => book.setPage(page.id, p)} onNotes={(t) => { book.setText([book.text.trimEnd(), t].filter(Boolean).join("\n")); setBig(null); toast.success("أُضيف إلى ملاحظاتك"); }} />}
     </div>
   );
 }

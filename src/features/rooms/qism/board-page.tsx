@@ -3,19 +3,19 @@
 import { useEffect, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { authHeader } from "@/lib/firebase/auth-header";
-import { copyText, saveImage } from "@/lib/save-image";
+import { copyText, saveFile } from "@/lib/save-image";
 import { Glyph } from "@/features/rooms/qism/glyph";
 import type { NotebookPage } from "@/features/rooms/qism/notebook";
 
 const two = (n: number) => String(n).padStart(2, "0");
 /** اسم الملفّ بالتاريخ والساعة: يُعثر عليه في الهاتف، ولا يغطّي حفظٌ على سابقه */
-function fileName(at: number): string {
+export function fileName(at: number, ext = "jpg"): string {
   const d = new Date(at);
-  return `BacZone-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.jpg`;
+  return `BacZone-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}.${ext}`;
 }
 
 export async function savePage(p: NotebookPage): Promise<void> {
-  const r = await saveImage(p.img, fileName(p.at));
+  const r = await saveFile(p.img, fileName(p.at));
   /* داخل التطبيق يقول التطبيق نفسه أين حُفظت */
   if (r === "saved") toast.success("حُفظت الصورة في التنزيلات");
   else if (r === "old-app") toast.info("حدّث التطبيق من Google Play لحفظ الصور في هاتفك.");
@@ -23,7 +23,7 @@ export async function savePage(p: NotebookPage): Promise<void> {
 }
 
 /* ── صفحة من الكرّاس: الصورة، ونصّها الذي يُنسخ ── */
-export function BoardPage({ page, onClose, onChange }: { page: NotebookPage; onClose: () => void; onChange: (p: Pick<NotebookPage, "text" | "hand" | "auto">) => void }) {
+export function BoardPage({ page, onClose, onChange, onNotes }: { page: NotebookPage; onClose: () => void; onNotes: (t: string) => void; onChange: (p: Pick<NotebookPage, "text" | "hand" | "auto">) => void }) {
   const [busy, setBusy] = useState(false);
   const old = page.text === undefined;
   /* صفحة نُسخت قبل هذه الميزة: لا نصّ محفوظ معها، فتُقرأ صورتها كلّها */
@@ -64,6 +64,7 @@ export function BoardPage({ page, onClose, onChange }: { page: NotebookPage; onC
         </div>
         <div className="q-nb-acts">
           {page.text && <button type="button" className="q-btn q-primary" onClick={() => void copy()}><Glyph name="note" />نسخ النصّ</button>}
+          {page.text && <button type="button" className="q-btn" onClick={() => onNotes(page.text!)}><Glyph name="book" />إضافة إلى ملاحظاتي</button>}
           {source && <button type="button" className={`q-btn${page.text ? "" : " q-primary"}`} disabled={busy} onClick={() => void readHand()}><Glyph name="pen" />{busy ? "نقرأ الخطّ…" : "قراءة خطّ اليد"}</button>}
           <button type="button" className="q-btn q-soft" onClick={() => void savePage(page)}><Glyph name="save" />حفظ الصورة</button>
           <button type="button" className="q-btn" onClick={onClose}><Glyph name="x" />إغلاق</button>

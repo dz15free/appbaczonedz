@@ -19,6 +19,8 @@ import {
 } from "@/features/whiteboard/marks";
 import { saveFlashcard } from "@/features/study/save-flashcard";
 import { toast as notify } from "@/components/ui/toast";
+import { BoardHistory, agoText, partial } from "@/features/whiteboard/board-history";
+import { RewindBar, type RewindView } from "@/features/whiteboard/rewind-bar";
 import { ref, get, onValue, set, remove, update } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
 import { Icon, type IconName } from "@/components/ui/icon";
@@ -184,12 +186,13 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
   const nightRef = useRef(night);
   nightRef.current = night;
   setTextRef(night);
-  /* لحظة وصول كلّ شكل، وما مُحي حديثاً: بهما يرى التلميذ السبورة كما
-     كانت قبل دقيقة، في جهازه وحده، بلا طلب من الخادم. */
-  const arrivedAt = useRef<Map<string, number>>(new Map());
-  const gone = useRef<{ s: Shape; at: number; till: number }[]>([]);
+  /* شريط ما كُتب ومُحي: به يعيد التلميذ ما فاته، في جهازه وحده */
+  const history = useRef(new BoardHistory<Shape>());
   const firstLoad = useRef(true);
-  const replay = useRef<{ base: number; t0: number } | null>(null);
+  const replay = useRef<{ pos: number; playing: boolean; speed: number; last: number; cached: number; fresh: boolean } | null>(null);
+  const replayCache = useRef<HTMLCanvasElement | null>(null);
+  const stopRewindRef = useRef<() => void>(() => {});
+  const showRewindRef = useRef<() => void>(() => {});
   const drawnIds = useRef<Set<string>>(new Set());
 
   /* بصمة العنصر — لكشف **التعديل** لا الإضافة والحذف وحدهما.
@@ -552,13 +555,19 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
     const selInk = nightRef.current ? "#8E9BFF" : "#3044E0";
     const rp = replay.current;
     if (rp) {
-      /* الشريط يجري بضعف السرعة حتى يلحق بالمباشر */
-      const at = rp.base + (Date.now() - rp.t0) * 2;
-      const then = [
-        ...gone.current.filter((g) => g.till > at && g.at <= at).map((g) => g.s),
-        ...shapes.current.filter((x) => (arrivedAt.current.get(x.id) ?? 0) <= at),
-      ];
-      for (const s of then) drawShape(s, ctx);
+      /* ما اكتمل يُرسم مرّة في لوح جانبيّ، وفوقه وحده ما يُكتب الآن: يبقى
+         سلساً على هاتف ضعيف وسبورة ممتلئة */
+      const { i, f } = history.current.stepAt(rp.pos);
+      const { before, now } = history.current.frame(i);
+      const c = (replayCache.current ??= document.createElement("canvas"));
+      if (rp.cached !== i || c.width !== canvas.width || c.height !== canvas.height) {
+        c.width = canvas.width; c.height = canvas.height;
+        const cx = c.getContext("2d");
+        if (cx) for (const s of before) drawShape(s, cx);
+        rp.cached = i;
+      }
+      ctx.drawImage(c, 0, 0);
+      for (const s of now) { const p = partial(s, f); if (p) drawShape(p, ctx); }
       return;
     }
     for (const s of shapes.current) if (s.id !== hidden.current) drawShape(s, ctx);
@@ -1462,7 +1471,8 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
     shapes.current = [];
     drawnIds.current = new Set();
     firstLoad.current = true;
-    gone.current = [];
+    stopRewindRef.current();
+    history.current.reset();
     redoStack.current = [];
     setSelectedId(null);
     selectedRef.current = null;
@@ -1473,13 +1483,11 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
       const val = (snap.val() as Record<string, Omit<Shape, "id">>) ?? {};
       const ids = Object.keys(val);
       const present = new Set(ids);
-      const now = Date.now();
-      for (const x of shapes.current) {
-        if (!present.has(x.id)) gone.current.push({ s: x, at: arrivedAt.current.get(x.id) ?? 0, till: now });
-      }
-      gone.current = gone.current.filter((g) => now - g.till < 90_000);
-      for (const id of ids) if (!arrivedAt.current.has(id)) arrivedAt.current.set(id, firstLoad.current ? 0 : now);
+      history.current.sync(ids.map((id) => ({ id, ...val[id] }) as Shape), firstLoad.current, shapeSig);
       firstLoad.current = false;
+      /* يشاهد الإعادة: ما كُتب الآن يطول به الشريط ولا يظهر فوق ما يراه */
+      const rp = replay.current;
+      if (rp) { history.current.build(); rp.cached = -2; rp.fresh = true; showRewindRef.current(); }
       // حذف أو **تعديل**؟ أعد البناء كاملاً
       const removed = shapes.current.some((s) => !present.has(s.id));
       const changed = !removed && ids.some((id) => {
@@ -1502,7 +1510,7 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
           drawnIds.current.add(id);
           sigs.current.set(id, shapeSig(s));
           shapes.current.push(s);
-          if (ctx) drawShape(s, ctx);
+          if (ctx && !replay.current) drawShape(s, ctx);
         }
       }
     });
@@ -1594,6 +1602,8 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
 
   function onPointerDown(e: React.PointerEvent) {
     if (!user) return;
+    /* من يكتب يكتب على السبورة الحاليّة، لا على صورة من الماضي */
+    if (replay.current) { stopRewind(); return; }
     e.preventDefault();
     if (e.pointerType === "pen") penAt.current = Date.now();
     if (e.pointerType === "touch") {
@@ -2934,30 +2944,69 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
     if (hit && (hit.kind === "text" || hit.kind === "note")) editText(hit);
   }
 
-  const [rewinding, setRewinding] = useState(false);
+  const [rewinding, setRewinding] = useState<RewindView | null>(null);
   const rewindTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const showRewind = () => {
+    const r = replay.current, h = history.current;
+    if (!r) return;
+    const step = h.steps[Math.max(0, h.stepAt(r.pos).i)];
+    setRewinding({ pos: r.pos, total: h.total, playing: r.playing, speed: r.speed, ago: step ? agoText(Date.now() - step.t) : "", fresh: r.fresh });
+  };
   function stopRewind() {
     if (rewindTimer.current) clearInterval(rewindTimer.current);
     rewindTimer.current = null;
+    if (!replay.current) return;
     replay.current = null;
-    setRewinding(false);
+    setRewinding(null);
     onRewind?.(false);
     fullRedraw();
   }
+  stopRewindRef.current = stopRewind;
+  showRewindRef.current = showRewind;
   function startRewind() {
+    const h = history.current;
+    h.build();
+    if (!h.steps.length) { notify.info("لم يُكتب شيء على هذا اللوح بعد"); return; }
     if (rewindTimer.current) clearInterval(rewindTimer.current);
-    replay.current = { base: Date.now() - 60_000, t0: Date.now() };
-    setRewinding(true);
+    replay.current = { pos: h.startPos(), playing: true, speed: 1, last: Date.now(), cached: -2, fresh: false };
     onRewind?.(true);
+    showRewind();
     fullRedraw();
     rewindTimer.current = setInterval(() => {
       const r = replay.current;
-      if (!r || r.base + (Date.now() - r.t0) * 2 >= Date.now()) { stopRewind(); return; }
+      if (!r) return;
+      const now = Date.now(), dt = Math.min(250, now - r.last);
+      r.last = now;
+      if (!r.playing) return;
+      r.pos += dt * r.speed;
+      if (r.pos >= h.total + 500) { stopRewind(); return; }
+      r.pos = Math.min(r.pos, h.total + 500);
       fullRedraw();
-    }, 200);
+      showRewind();
+    }, 40);
   }
+  const seekRewind = (pos: number) => {
+    const r = replay.current;
+    if (!r) return;
+    r.pos = pos; r.playing = false;
+    fullRedraw(); showRewind();
+  };
+  const toggleRewind = () => {
+    const r = replay.current;
+    if (!r) return;
+    r.playing = !r.playing; r.last = Date.now();
+    if (r.playing && r.pos >= history.current.total) r.pos = 0;
+    showRewind();
+  };
+  const speedRewind = () => { const r = replay.current; if (r) { r.speed = r.speed === 1 ? 2 : r.speed === 2 ? 4 : 1; showRewind(); } };
   useEffect(() => () => { if (rewindTimer.current) clearInterval(rewindTimer.current); }, []);
 
+  const shapesInView = (): Shape[] => {
+    const r = replay.current;
+    if (!r) return shapes.current;
+    const { i, f } = history.current.stepAt(r.pos), { before, now } = history.current.frame(i);
+    return [...before, ...(f >= 1 ? now : now.flatMap((s) => partial(s, f) ?? []))];
+  };
   function snapshot(): string | null {
     const c = mainRef.current;
     if (!c || c.width < 2) return null;
@@ -2985,7 +3034,8 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
         fullRedraw();
       },
       snapshot,
-      shapes: () => shapes.current.map((s) => ({ kind: s.kind as KitShape["kind"], points: s.points, text: s.text })),
+      /* أثناء الإعادة يُنسخ ما تراه العين، نصّاً وصورة، لا ما بلغه المباشر */
+      shapes: () => shapesInView().map((s) => ({ kind: s.kind as KitShape["kind"], points: s.points, text: s.text })),
       rewind: startRewind,
       live: stopRewind,
       page: activePage,
@@ -3189,10 +3239,7 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
           </button>
         )}
         {night && rewinding && (
-          <div className="bz-nb-rewind" role="status">
-            <span>أنت ترى السبورة كما كانت قبل دقيقة، والصوت مباشر</span>
-            <button type="button" onClick={stopRewind}>العودة إلى المباشر</button>
-          </div>
+          <RewindBar v={rewinding} onToggle={toggleRewind} onSeek={seekRewind} onSpeed={speedRewind} onLive={stopRewind} />
         )}
         {!night && (view.k > 1.02 || view.tx !== 0 || view.ty !== 0) && (
           <button
