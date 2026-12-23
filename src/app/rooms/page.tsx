@@ -17,8 +17,8 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { useAuth } from "@/features/auth/auth-provider";
 import { listLiveRooms, findRoomByName, type LiveRoom } from "@/features/rooms/rooms";
-import { CreateRoomDialog, ROOM_SUBJECTS } from "@/features/rooms/create-room-dialog";
-import { ScheduleSessionDialog } from "@/features/rooms/schedule-session-dialog";
+import { ROOM_SUBJECTS } from "@/features/rooms/create-room-dialog";
+import { NewRoomDialog } from "@/features/rooms/qism/new-room-dialog";
 import { UpcomingSessions } from "@/features/rooms/upcoming-sessions";
 import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/field";
@@ -234,8 +234,8 @@ export default function RoomsPage() {
         )}
       </section>
 
-      {showCreate && <CreateRoomDialog onClose={() => setShowCreate(false)} />}
-      {showSchedule && <ScheduleSessionDialog onClose={() => setShowSchedule(false)} />}
+      {showCreate && <NewRoomDialog onClose={() => setShowCreate(false)} />}
+      {showSchedule && <NewRoomDialog later onClose={() => setShowSchedule(false)} />}
     </AppShell>
   );
 }

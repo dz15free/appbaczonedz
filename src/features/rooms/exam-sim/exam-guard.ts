@@ -6,13 +6,15 @@ import type { ExamGuardOpts } from "@/features/rooms/exam-sim/exam-session";
 /* ════════════════════════════════════════════════════════════
    حارس قاعة الامتحان — منقول من `simGuard` في المحاكي
 
-   **المنطق كما هو، حرفاً بحرف**، ولم يُضعَف شيء منه:
+   **حراسة هادئة** (بطلب صاحب المنصّة: تمنع الغشّ ولا تزعج أحداً):
 
-     • `visibilitychange` → «تبديل تبويب»
-     • `blur` مع استثناء الإطار → النقر داخل عارض الموضوع ليس غشّاً
-     • `fullscreenchange` → «خروج من ملء الشاشة»
+     • يُقاس الغياب بمدّته لا بحدوثه: أقلّ من 5 ثوانٍ لا يُسجَّل
+       (إشعار نزل، مكالمة رُفضت، لمسة خاطئة).
+     • ما طال يُسجَّل بثوانيه، ويقرؤه الأستاذ مع سبب التلميذ إن كتبه.
+     • لا صفّارة ولا اهتزاز ولا شاشة حمراء: شريط صغير عند الرجوع.
+     • الخروج من ملء الشاشة وحده ليس مغادرة — وعلى iPhone لا وجود له.
+     • النقر داخل إطار الموضوع ليس مغادرة.
      • حجب Ctrl+C/P/U/S وقائمة السياق
-     • مهلة سماح 1200ms تمنع العدّ المزدوج للحدث الواحد
      • مهلة سماح صريحة عند فتح الموضوع في تبويب جديد
      • تنبيه الدقائق الخمس الأخيرة + التكّة + جرس البداية والنهاية
 
@@ -24,7 +26,8 @@ import type { ExamGuardOpts } from "@/features/rooms/exam-sim/exam-session";
    تنقّل بقيّة المنصّة.
 ════════════════════════════════════════════════════════════ */
 
-const DEBOUNCE_MS = 1200;
+/** غياب أقصر من هذا لا يُحسب: إشعار أو لمسة، لا بحث عن حلّ */
+export const AWAY_MIN_MS = 5000;
 
 /* ── الصوت: نغمات مولَّدة، بلا أي ملفّ أو مكتبة ── */
 let audioCtx: AudioContext | null = null;
@@ -65,7 +68,6 @@ function strike(delay: number, base: number) {
 export function bellStart() { strike(0, 660); strike(0.42, 660); }
 export function bellEnd() { strike(0, 520); strike(0.40, 520); strike(0.80, 520); }
 function tick(hi: boolean) { tone(hi ? 1500 : 1150, 0.05, "square", 0.055); }
-function alarm() { tone(880, 0.16, "sawtooth", 0.16, 0); tone(660, 0.16, "sawtooth", 0.16, 0.18); }
 function warn5() { tone(990, 0.20, "triangle", 0.18, 0); tone(1320, 0.28, "triangle", 0.18, 0.22); }
 
 /** تفعيل الصوت يجب أن يقع داخل نقرة المستخدم — تقيّده كل المتصفّحات */
@@ -131,50 +133,51 @@ export function useExamGuard({
   const [lastReason, setLastReason] = useState("");
   const [alarmOpen, setAlarmOpen] = useState(false);
 
-  const lastHit = useRef(0);
+  const [awaySeconds, setAwaySeconds] = useState(0);
+  const awayAt = useRef(0);
+  const graceUntil = useRef(0);
   const warned5 = useRef(false);
   const armed = useRef(false);
 
   armed.current = active;
 
-  const violation = useCallback((reason: string) => {
-    if (!armed.current || !opts.ac) return;
-    const now = Date.now();
-    if (now - lastHit.current < DEBOUNCE_MS) return;   // منع العدّ المزدوج
-    lastHit.current = now;
-    setViolations((v) => v + 1);
-    setLastReason(reason);
-    setAlarmOpen(true);
-    if (opts.sfx) alarm();
-    if (typeof navigator !== "undefined" && navigator.vibrate) {
-      try { navigator.vibrate([120, 70, 120]); } catch { /* غير مدعوم */ }
-    }
-  }, [opts.ac, opts.sfx]);
+  const left = useCallback(() => {
+    if (!armed.current || !opts.ac || awayAt.current) return;
+    if (Date.now() < graceUntil.current) return;
+    awayAt.current = Date.now();
+  }, [opts.ac]);
 
-  /** النقر على «فتح الموضوع في تبويب» ليس غشّاً — مهلة سماح صريحة */
-  const grace = useCallback((ms = 2500) => { lastHit.current = Date.now() + ms; }, []);
+  const back = useCallback(() => {
+    const from = awayAt.current;
+    awayAt.current = 0;
+    if (!from || !armed.current) return;
+    const ms = Date.now() - from;
+    if (ms < AWAY_MIN_MS) return;
+    const sec = Math.round(ms / 1000);
+    setViolations((v) => v + 1);
+    setAwaySeconds((v) => v + sec);
+    setLastReason(awayText(sec));
+    setAlarmOpen(true);
+  }, []);
+
+  /** فتح الموضوع في تبويب أو منتقي الملفّات ليس مغادرة — مهلة سماح صريحة */
+  const grace = useCallback((ms = 2500) => { graceUntil.current = Date.now() + ms; awayAt.current = 0; }, []);
 
   /* ── المستمعات ── */
   useEffect(() => {
     if (!active) return;
 
-    const onHide = () => { if (document.hidden) violation("تبديل تبويب"); };
+    const onVis = () => { if (document.hidden) left(); else back(); };
 
     const onBlur = () => {
       // فقدان التركيز بسبب النقر داخل إطار الموضوع ليس مغادرة
       window.setTimeout(() => {
         const ae = document.activeElement;
-        if (ae && ae.tagName === "IFRAME") return;
-        if (document.hidden) return;   // visibilitychange تكفّلت بها
-        violation("مغادرة النافذة");
+        if ((ae && ae.tagName === "IFRAME") || document.hasFocus()) return;
+        left();
       }, 220);
     };
-
-    const onFsChange = () => {
-      if (!opts.fs) return;
-      // البديل بالتنسيق لا يُطلق هذا الحدث أصلاً، فالفحص يخصّ الحقيقي
-      if (!fsIs()) violation("خروج من ملء الشاشة");
-    };
+    const onFocus = () => { if (!document.hidden) back(); };
 
     const onKey = (e: KeyboardEvent) => {
       const k = (e.key || "").toLowerCase();
@@ -183,22 +186,23 @@ export function useExamGuard({
 
     const onMenu = (e: Event) => e.preventDefault();
 
-    document.addEventListener("visibilitychange", onHide);
+    document.addEventListener("visibilitychange", onVis);
     window.addEventListener("blur", onBlur);
-    document.addEventListener("fullscreenchange", onFsChange);
-    document.addEventListener("webkitfullscreenchange", onFsChange);
+    window.addEventListener("focus", onFocus);
+    /* الرجوع بنقرة داخل الإطار لا يُطلق focus على النافذة */
+    document.addEventListener("pointerdown", onFocus);
     document.addEventListener("keydown", onKey);
     document.addEventListener("contextmenu", onMenu);
 
     return () => {
-      document.removeEventListener("visibilitychange", onHide);
+      document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("blur", onBlur);
-      document.removeEventListener("fullscreenchange", onFsChange);
-      document.removeEventListener("webkitfullscreenchange", onFsChange);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("pointerdown", onFocus);
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("contextmenu", onMenu);
     };
-  }, [active, opts.fs, violation]);
+  }, [active, left, back]);
 
   /* ── تنبيه الدقائق الخمس + التكّة ── */
   useEffect(() => {
@@ -250,7 +254,7 @@ export function useExamGuard({
   }, [active, opts.fs]);
 
   useEffect(() => {
-    if (!active) { warned5.current = false; setAlarmOpen(false); }
+    if (!active) { warned5.current = false; awayAt.current = 0; setAlarmOpen(false); }
   }, [active]);
 
   const resume = useCallback(() => {
@@ -258,22 +262,31 @@ export function useExamGuard({
     if (opts.fs && !fsIs()) void fsEnter(stageRef?.current ?? null);
   }, [opts.fs, stageRef]);
 
-  return { violations, lastReason, alarmOpen, resume, grace, violation };
+  return { violations, awaySeconds, lastReason, alarmOpen, resume, grace };
 }
 
-/** نصّ تقرير النزاهة — نفس صياغة المحاكي ومعناه */
+/** «42 ثانية»، «3 دقائق» — للشريط وللأستاذ */
+export function awayText(sec: number): string {
+  if (sec < 60) return sec <= 10 ? `${sec} ثوانٍ` : `${sec} ثانية`;
+  const m = Math.round(sec / 60);
+  return m === 1 ? "دقيقة" : m === 2 ? "دقيقتين" : m <= 10 ? `${m} دقائق` : `${m} دقيقة`;
+}
+
+/** كلمة اليوم: تُكتب بخطّ اليد أعلى الورقة، فتُثبت الصورة أنّها حُلّت الآن.
+    مشتقّة من لحظة البداية، فهي نفسها عند الجميع بلا حقل جديد. */
+const WORDS = ["زيتونة", "منارة", "ياسمين", "قنطرة", "نخلة", "مرجان", "سنبلة", "غزالة", "قصبة", "لؤلؤة", "ريحان", "صنوبر", "نورس", "فانوس", "مرساة", "عرعار", "بوصلة", "قافلة", "رمّانة", "شراع"];
+export function wordOfDay(startedAt: number): string {
+  return WORDS[Math.floor(startedAt / 1000) % WORDS.length];
+}
+
+/** نصّ تقرير الحضور في قاعة الامتحان */
 export function integrityReport(violations: number, acEnabled: boolean): { tone: "ok" | "bad"; text: string } {
-  if (!acEnabled) {
-    return { tone: "ok", text: "المراقبة كانت معطّلة في هذه المحاكاة، فلا يوجد تقرير نزاهة." };
-  }
+  if (!acEnabled) return { tone: "ok", text: "تسجيل المغادرة كان معطّلاً في هذه المحاكاة." };
   if (violations === 0) {
-    return {
-      tone: "ok",
-      text: "نزاهة كاملة: لم تغادر شاشة الامتحان ولا مرّة واحدة. هذا بالضبط ما يُطلب منك يوم البكالوريا.",
-    };
+    return { tone: "ok", text: "بقيت مع ورقتك من البداية إلى النهاية. هذا ما يُطلب منك يوم البكالوريا." };
   }
   return {
     tone: "bad",
-    text: `سُجّلت ${violations} محاولة خروج من شاشة الامتحان. في القاعة الحقيقية تكفي واحدة لسحب ورقتك.`,
+    text: `غادرت صفحة الامتحان ${violations === 1 ? "مرّة واحدة" : violations === 2 ? "مرّتين" : `${violations} مرّات`}. يوم البكالوريا تبقى في مكانك حتى تسلّم ورقتك.`,
   };
 }

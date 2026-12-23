@@ -1,0 +1,106 @@
+"use client";
+
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { getFullscreenHost } from "@/lib/fullscreen";
+import { createPortal } from "react-dom";
+
+/* تلميحات أوّل مرّة: تشير إلى العنصر نفسه في مكانه، أيّاً كان الجهاز.
+   ما ليس ظاهراً على هذه الشاشة يُتخطّى. */
+
+export interface Tip { at: string; title: string; text: string }
+
+export const TIPS: Record<"host" | "guest" | "peers", Tip[]> = {
+  host: [
+    { at: "tray", title: "أدوات الكتابة", text: "اختر لون الطباشير واكتب بيدك أو بالفأرة. الممحاة والمسطرة والمدوّر بجانبها." },
+    { at: "kit", title: "حقيبة المادّة", text: "جدول تغيّرات، منحنى، دارة، خطّ زمني... تضغط على الرسم فيظهر جاهزاً في السبورة." },
+    { at: "desks", title: "تلاميذك أمامك", text: "اليد الصفراء تعني أنّ التلميذ يريد الكلام. اضغط عليه لتعطيه الكلمة." },
+    { at: "pulse", title: "هل فهموا؟", text: "الأزرق للذين فهموا، والأصفر للذين توقّفوا. تعرف متى تعيد الشرح دون أن تسأل." },
+    { at: "tools", title: "أدوات الحصّة", text: "فيديو، ملفّات، شاشتك، استطلاع، مؤقّت، وامتحان تجريبي." },
+    { at: "halqa", title: "الجلسة في الأخير", text: "تجلسون في حلقة وتتكلّمون بالدور: أسئلة، نقاش، أو نصائح." },
+  ],
+  guest: [
+    { at: "hand", title: "تريد الكلام؟", text: "ارفع يدك. حين يعطيك الأستاذ الكلمة يصبح الميكروفون متاحاً لك." },
+    { at: "stuck", title: "ما فهمتش نقطة؟", text: "هذا الزرّ يخبر الأستاذ أنّ تلميذاً توقّف هنا، دون أن يظهر اسمك." },
+    { at: "rewind", title: "فاتك شيء؟", text: "ترى السبورة كما كانت قبل دقيقة، عندك أنت فقط، والصوت يبقى مباشراً." },
+    { at: "copy", title: "كرّاسك", text: "ضغطة واحدة تنسخ السبورة إلى كرّاسك، وتجدها فيه بعد الحصّة أيضاً." },
+  ],
+  peers: [
+    { at: "tray", title: "السبورة للجميع", text: "كلّ واحد منكم يستطيع الكتابة. اختر لوناً لك حتى تعرفوا من كتب." },
+    { at: "mic", title: "الصوت مفتوح للجميع", text: "تكلّموا متى شئتم، وأغلق ميكروفونك حين يكون حولك ضجيج." },
+    { at: "pulse", title: "هل فهمنا كلّنا؟", text: "سؤال سريع قبل الانتقال إلى النقطة التالية." },
+    { at: "halqa", title: "الشرح بالدور", text: "تجلسون في حلقة، وكلّ واحد يشرح ما فهمه في وقته." },
+  ],
+};
+
+const seenKey = (k: string) => `bz-qism-tips-${k}`;
+
+export function useTips(kind: keyof typeof TIPS, ready: boolean) {
+  const [i, setI] = useState(-1);
+  useEffect(() => {
+    if (!ready) return;
+    let seen = true;
+    try { seen = localStorage.getItem(seenKey(kind)) === "1"; } catch { /* بلا تخزين: لا تلميحات تتكرّر كلّ مرّة */ }
+    if (seen) return;
+    const t = window.setTimeout(() => setI(0), 1400);
+    return () => window.clearTimeout(t);
+  }, [kind, ready]);
+  const stop = useCallback(() => {
+    setI(-1);
+    try { localStorage.setItem(seenKey(kind), "1"); } catch { /* لا بأس */ }
+  }, [kind]);
+  return { i, setI, stop, start: () => setI(0) };
+}
+
+const visible = (at: string): DOMRect | null => {
+  for (const el of document.querySelectorAll<HTMLElement>(`[data-tour="${at}"]`)) {
+    const r = el.getBoundingClientRect();
+    if (r.width > 8 && r.height > 8 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth) return r;
+  }
+  return null;
+};
+
+export function Tips({ kind, i, onGo, onStop }: { kind: keyof typeof TIPS; i: number; onGo: (i: number) => void; onStop: () => void }) {
+  const list = TIPS[kind];
+  const tip = list[i];
+  const [box, setBox] = useState<DOMRect | null>(null);
+
+  useLayoutEffect(() => {
+    if (!tip) return;
+    const place = () => {
+      const r = visible(tip.at);
+      if (r) { setBox(r); return; }
+      const next = list.findIndex((t, k) => k > i && visible(t.at));
+      if (next < 0) onStop(); else onGo(next);
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [tip, i, list, onGo, onStop]);
+
+  if (!tip || !box) return null;
+  const W = Math.min(310, innerWidth - 24);
+  const cx = box.left + box.width / 2;
+  const left = Math.min(innerWidth - W - 12, Math.max(12, cx - W / 2));
+  const below = box.top < 230;
+  const last = !list.some((t, k) => k > i && visible(t.at));
+  return createPortal(
+    <>
+      <div className="q-tip-ring" style={{ left: box.left - 5, top: box.top - 5, width: box.width + 10, height: box.height + 10 }} aria-hidden="true" />
+      <div
+        className="q-tip"
+        role="dialog"
+        aria-label={tip.title}
+        style={{ width: W, left, ...(below ? { top: box.bottom + 16 } : { bottom: innerHeight - box.top + 16 }) }}
+      >
+        <i aria-hidden="true" style={{ left: Math.min(W - 34, Math.max(14, cx - left - 10)), ...(below ? { top: -8 } : { bottom: -8 }) }} />
+        <strong>{tip.title}</strong>
+        <p>{tip.text}</p>
+        <div>
+          <button type="button" className="q-tip-skip" onClick={onStop}>تخطّي</button>
+          <button type="button" className="q-tip-ok" onClick={() => (last ? onStop() : onGo(i + 1))}>{last ? "ابدأ" : "التالي"}</button>
+        </div>
+      </div>
+    </>,
+    getFullscreenHost() ?? document.body,
+  );
+}

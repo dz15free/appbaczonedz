@@ -19,7 +19,7 @@ import {
   secondsLeft as calcSecondsLeft, formatClock, formatSimDuration, isExamPaused,
 } from "@/features/rooms/exam-sim/exam-session";
 import {
-  useExamGuard, integrityReport, bellStart, bellEnd, primeAudio,
+  useExamGuard, integrityReport, wordOfDay, bellStart, bellEnd, primeAudio,
 } from "@/features/rooms/exam-sim/exam-guard";
 import { toggleFullscreen, useFullscreenState, isIosBrowser } from "@/lib/fullscreen";
 import { ExamPapersPanel } from "@/features/rooms/exam-sim/exam-papers";
@@ -240,7 +240,8 @@ function StudentExamView({
   const paused = isExamPaused(session);
   const guardActive = !submitted && !timeUp && !paused;
 
-  const { violations, lastReason, alarmOpen, resume, grace } = useExamGuard({
+  const [why, setWhy] = useState("");
+  const { violations, awaySeconds, lastReason, alarmOpen, resume, grace } = useExamGuard({
     active: guardActive,
     opts: session.guard,
     secondsLeft: left,
@@ -309,7 +310,7 @@ function StudentExamView({
     setErr("");
     try {
       const e = await submitPaper(roomId, session, {
-        uid, name: userName, text, attachments: atts, violations, auto,
+        uid, name: userName, text, attachments: atts, violations, awaySeconds, why, auto,
       });
       if (e) setErr(e);
       else setConfirm(false);
@@ -362,11 +363,9 @@ function StudentExamView({
         </div>
 
         {session.guard.ac && (
-          <p className={`mt-2 flex items-center gap-1.5 rounded-lg px-2 py-1 text-[10.5px] font-bold ${
-            violations === 0 ? "bg-emerald-500/10 text-emerald-600" : "bg-danger/10 text-danger"
-          }`}>
-            <FontAwesomeIcon icon={violations === 0 ? faCircleCheck : faTriangleExclamation} className="h-2.5 w-2.5" />
-            {violations === 0 ? "المراقبة مفعّلة — لا مخالفات" : `محاولات خروج: ${violations}`}
+          <p className="mt-2 flex items-center gap-1.5 text-[12px] font-semibold text-text-muted">
+            <FontAwesomeIcon icon={faShieldHalved} className="h-3 w-3" />
+            {violations === 0 ? "ابقَ في هذه الصفحة حتى تسلّم ورقتك" : `مغادرة مسجّلة: ${violations}`}
           </p>
         )}
       </header>
@@ -401,6 +400,11 @@ function StudentExamView({
           tab === "answer" ? "block" : "hidden"
         } lg:block`}>
           <div className="space-y-3 p-3">
+            {session.guard.ac && !submitted && (
+              <p className="rounded-xl bg-primary/10 px-3 py-2.5 text-[13px] leading-relaxed text-text-primary">
+                اكتب بخطّ يدك أعلى الورقة كلمة اليوم: <b className="text-[15px] text-primary">{wordOfDay(session.startedAt)}</b>
+              </p>
+            )}
             <div>
               <label htmlFor="bz-exam-answer" className="mb-1 block text-[12px] font-extrabold text-text-primary">
                 ورقة إجابتك
@@ -528,9 +532,9 @@ function StudentExamView({
             <h3 className="mt-3 font-display text-lg font-extrabold text-text-primary">مغادرة الغرفة الآن؟</h3>
             <p className="mt-1.5 text-[12px] leading-relaxed text-text-muted">
               {submitted
-                ? "ورقتك مُسلَّمة بالفعل — يمكنك المغادرة بأمان."
+                ? "سلّمت ورقتك، ويمكنك المغادرة."
                 : session.allowLate
-                  ? "لم تُسلّم ورقتك بعد. يمكنك العودة والتسليم ما دامت المحاكاة مفتوحة."
+                  ? "لم تسلّم ورقتك بعد. يمكنك العودة وتسليمها ما دام الامتحان مفتوحاً."
                   : "لم تُسلّم ورقتك بعد، وقد لا تتمكّن من التسليم بعد انتهاء الوقت."}
             </p>
             <div className="mt-4 flex gap-2">
@@ -555,22 +559,17 @@ function StudentExamView({
         </div>
       )}
 
-      {/* ── إنذار المراقبة ── */}
+      {/* ── عند الرجوع: شريط، لا شاشة تحجب الورقة والوقت يجري ── */}
       {alarmOpen && (
-        <div className="absolute inset-0 z-[70] grid place-items-center bg-danger/85 p-5" role="alertdialog" aria-modal="true">
-          <div className="w-full max-w-sm rounded-3xl bg-surface p-5 text-center">
-            <FontAwesomeIcon icon={faTriangleExclamation} className="h-9 w-9 text-danger" />
-            <h3 className="mt-3 font-display text-lg font-extrabold text-danger">غادرتَ شاشة الامتحان</h3>
-            <p className="mt-1.5 text-[12.5px] font-bold text-text-primary">
-              المخالفة رقم {violations}{lastReason ? ` — ${lastReason}` : ""}
-            </p>
-            <p className="mt-1.5 text-[11.5px] leading-relaxed text-text-muted">
-              في القاعة الحقيقية تكفي واحدة لسحب ورقتك. المخالفات تُسجَّل مع ورقتك ويراها أستاذك.
-            </p>
-            <button onClick={resume}
-              className="mt-4 min-h-[46px] w-full rounded-2xl bg-gradient-primary text-[13.5px] font-extrabold text-white">
-              العودة إلى الامتحان
-            </button>
+        <div className="absolute inset-x-3 bottom-20 z-[70] mx-auto max-w-md rounded-2xl bg-[#FFC24B] p-3.5 text-[#3B2400] shadow-2xl" role="status">
+          <p className="text-[14px] font-bold leading-relaxed">غبت عن الورقة {lastReason}. أكمل، الوقت مستمرّ.</p>
+          <div className="mt-2 flex items-center gap-2">
+            <input
+              value={why} onChange={(e) => setWhy(e.target.value.slice(0, 120))}
+              placeholder="السبب، إن أردت" aria-label="سبب المغادرة"
+              className="h-11 min-w-0 flex-1 rounded-xl border-0 bg-white/80 px-3 text-[16px] text-[#3B2400] outline-none placeholder:text-[#7A5A20]"
+            />
+            <button onClick={resume} className="h-11 shrink-0 rounded-xl bg-[#12163A] px-4 text-[14px] font-bold text-white">أكمل</button>
           </div>
         </div>
       )}

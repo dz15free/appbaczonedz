@@ -13,6 +13,7 @@ import { useMediaQuery } from "@/lib/use-media";
 import { RATIO_MIN, RATIO_MAX } from "@/features/rooms/use-stage-split";
 import type { RoomTool } from "@/features/rooms/use-active-tool";
 import type { OwnerStatus } from "@/features/rooms/rooms";
+import type { BoardApi } from "@/features/whiteboard/night";
 
 /* ════════════════════════════════════════════════════════════
    مسرح الغرفة — سطحان بلا إعادة تركيب
@@ -88,6 +89,16 @@ export interface RoomStageProps {
   examLayer?: React.ReactNode;
   /** الامتحان موقوف مؤقّتاً — يظهر في شارة اللوحة */
   examPaused?: boolean;
+  /** سبورة القسم الليلية. غيابها = الغرفة القديمة كما كانت */
+  board?: {
+    canDraw: boolean;
+    apiRef: React.MutableRefObject<BoardApi | null>;
+    kitOpen: boolean;
+    onToggleKit?: () => void;
+    onRewind?: (on: boolean) => void;
+  };
+  onVideoEnded?: () => void;
+  onVideoPicking?: (open: boolean) => void;
 }
 
 type Mode = "row" | "col" | "single";
@@ -171,7 +182,7 @@ export function RoomStage({
   roomId, roomName, subject, isOwner, isPrivileged,
   tool, second: secondTool, ratio, memberCount, ownerStatus,
   onPickTool, onRatio, onSwap, onCloseSecond, onExpand,
-  examLayer, examPaused,
+  examLayer, examPaused, board, onVideoEnded, onVideoPicking,
 }: RoomStageProps) {
   /* الشاشة المشتركة شاشةً ثانية: حالتها في عقدة المشارِك (لا في `stage`)،
      فحين تُوضع بجانب الأداة تأخذ المنطقة «ب»، وتتنحّى الشاشة الثانية
@@ -360,12 +371,18 @@ export function RoomStage({
       )}
       {has("video") && (
         <Pane area={areaOf("video")} visible={visibleOf("video")} head={headFor("video")}>
-          <VideoSync roomId={roomId} isOwner={isOwner} />
+          <VideoSync roomId={roomId} isOwner={isOwner} onEnded={onVideoEnded} onPicking={onVideoPicking} />
         </Pane>
       )}
       {has("whiteboard") && (
         <Pane area={areaOf("whiteboard")} visible={visibleOf("whiteboard")} head={headFor("whiteboard")}>
-          <Whiteboard roomId={roomId} canDraw={isOwner} roomName={roomName} subject={subject} />
+          <Whiteboard
+            roomId={roomId}
+            canDraw={board ? board.canDraw : isOwner}
+            roomName={roomName}
+            subject={subject}
+            {...(board ? { look: "night" as const, apiRef: board.apiRef, kitOpen: board.kitOpen, onToggleKit: board.onToggleKit, onRewind: board.onRewind } : {})}
+          />
         </Pane>
       )}
       {has("files") && (

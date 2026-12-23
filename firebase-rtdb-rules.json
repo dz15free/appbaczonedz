@@ -421,8 +421,50 @@
         "videoState": {
           ".write": "auth != null && root.child('rooms').child($roomId).child('ownerId').val() === auth.uid"
         },
+        // غرفة الزملاء (`qism/peers`): لا أستاذ فيها، فالكلّ يكتب على السبورة.
+        // المفتاح نفسه يكتبه صاحب الغرفة وحده (انظر `qism`).
         "whiteboard": {
-          ".write": "auth != null && (root.child('rooms').child($roomId).child('ownerId').val() === auth.uid || root.child('roomLive').child($roomId).child('mods').child(auth.uid).exists())"
+          ".write": "auth != null && (root.child('rooms').child($roomId).child('ownerId').val() === auth.uid || root.child('roomLive').child($roomId).child('mods').child(auth.uid).exists() || (root.child('roomLive').child($roomId).child('qism').child('peers').val() === true && root.child('rooms').child($roomId).child('ownerId').exists() && !root.child('bannedUsers').child($roomId).child(auth.uid).exists() && (root.child('rooms').child($roomId).child('isPaid').val() !== true || root.child('rooms').child($roomId).child('ownerId').val() === auth.uid || root.child('userAccess').child(auth.uid).child('room').child($roomId).exists())))"
+        },
+        // ══ القسم: مسار الحصّة، والمثبّت على السبورة، والجلسة ══
+        "qism": {
+          ".write": "auth != null && root.child('rooms').child($roomId).child('ownerId').val() === auth.uid",
+          "topic": { ".validate": "newData.isString() && newData.val().length <= 160" },
+          "pinned": { ".validate": "newData.isString() && newData.val().length <= 1500" }
+        },
+        // «فهمت / ما فهمتش هنا»: مجهولة فعلاً، فالمفتاح عشوائيّ من جهاز
+        // التلميذ ولا يُكتب معه أيّ معرّف. قيمة من ثلاث لا غير.
+        "pulse": {
+          ".write": "auth != null && root.child('rooms').child($roomId).child('ownerId').val() === auth.uid && !newData.exists()",
+          "$key": {
+            ".write": "auth != null && root.child('rooms').child($roomId).child('ownerId').exists() && !root.child('bannedUsers').child($roomId).child(auth.uid).exists() && (root.child('rooms').child($roomId).child('isPaid').val() !== true || root.child('rooms').child($roomId).child('ownerId').val() === auth.uid || root.child('userAccess').child(auth.uid).child('room').child($roomId).exists()) && $key.matches(/^[a-z0-9]{16,24}$/)",
+            ".validate": "newData.hasChildren(['v','at']) && newData.child('v').isString() && newData.child('v').val().matches(/^(ok|no|stuck)$/) && newData.child('at').isNumber()",
+            "$other": { ".validate": "$other === 'v' || $other === 'at' || ($other === 'r' && newData.isNumber())" }
+          }
+        },
+        // نصائح الجلسة: يضيفها أيّ حاضر، ويحذفها صاحبها أو صاحب الغرفة
+        "advice": {
+          "$aid": {
+            ".write": "(auth != null && root.child('rooms').child($roomId).child('ownerId').exists() && !root.child('bannedUsers').child($roomId).child(auth.uid).exists() && (root.child('rooms').child($roomId).child('isPaid').val() !== true || root.child('rooms').child($roomId).child('ownerId').val() === auth.uid || root.child('userAccess').child(auth.uid).child('room').child($roomId).exists()) && !data.exists() && newData.child('uid').val() === auth.uid) || (auth != null && !newData.exists() && (data.child('uid').val() === auth.uid || root.child('rooms').child($roomId).child('ownerId').val() === auth.uid))",
+            ".validate": "newData.hasChildren(['t','uid','at']) && newData.child('t').isString() && newData.child('t').val().length <= 140"
+          }
+        },
+        // غرفة المشاهدة: كلّ حاضر يقترح فيديو أو يعجبه ما يُعرض، والتشغيل
+        // نفسه (`videoState`) يبقى لصاحب الغرفة وحده.
+        "watch": {
+          ".write": "auth != null && !newData.exists() && root.child('rooms').child($roomId).child('ownerId').val() === auth.uid",
+          "queue": {
+            "$qid": {
+              ".write": "(auth != null && root.child('rooms').child($roomId).child('ownerId').exists() && !root.child('bannedUsers').child($roomId).child(auth.uid).exists() && (root.child('rooms').child($roomId).child('isPaid').val() !== true || root.child('rooms').child($roomId).child('ownerId').val() === auth.uid || root.child('userAccess').child(auth.uid).child('room').child($roomId).exists()) && !data.exists() && newData.child('uid').val() === auth.uid) || (auth != null && !newData.exists() && (data.child('uid').val() === auth.uid || root.child('rooms').child($roomId).child('ownerId').val() === auth.uid))",
+              ".validate": "newData.hasChildren(['url','uid','at']) && newData.child('url').isString() && newData.child('url').val().length <= 500 && newData.child('url').val().beginsWith('https://') && (!newData.child('title').exists() || (newData.child('title').isString() && newData.child('title').val().length <= 160)) && (!newData.child('name').exists() || (newData.child('name').isString() && newData.child('name').val().length <= 80))"
+            }
+          },
+          "likes": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (root.child('rooms').child($roomId).child('ownerId').exists() && !root.child('bannedUsers').child($roomId).child(auth.uid).exists() && (root.child('rooms').child($roomId).child('isPaid').val() !== true || root.child('rooms').child($roomId).child('ownerId').val() === auth.uid || root.child('userAccess').child(auth.uid).child('room').child($roomId).exists())))",
+              ".validate": "newData.isString() && newData.val().length <= 500"
+            }
+          }
         },
         // ══ الصوت: الإذن ملك المالك، والمفتاح ملك صاحب الجهاز ══
         // `.write` يسمح للاثنين بالكتابة في العقدة — ولذلك وحده لا يكفي:

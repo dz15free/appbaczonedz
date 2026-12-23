@@ -1,7 +1,10 @@
 "use client";
 
 import { authHeader } from "@/lib/firebase/auth-header";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { ChalkTray } from "@/features/whiteboard/chalk-tray";
+import { NIGHT, CHALK_FONT, toChalk, BOARD_REF_W, type BoardApi, type KitShape } from "@/features/whiteboard/night";
 import { pickShape, boundsOf, describeShape, closedPathName, type Bounds } from "@/features/whiteboard/shape-geometry";
 import { drawMath, looksLikeMath } from "@/features/whiteboard/math-render";
 import { ShapeActionsSheet } from "@/features/whiteboard/shape-actions";
@@ -11,6 +14,7 @@ import {
   type ShapeMark, type MarkTag,
 } from "@/features/whiteboard/marks";
 import { saveFlashcard } from "@/features/study/save-flashcard";
+import { toast as notify } from "@/components/ui/toast";
 import { ref, onValue, set, remove, update } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
 import { Icon, type IconName } from "@/components/ui/icon";
@@ -120,8 +124,16 @@ const TOOLS: { id: ToolId; icon: typeof faPen; label: string }[] = [
   { id: "eraser", icon: faEraser, label: "ممحاة" },
 ];
 
-export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleExtras }: {
+export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleExtras, look = "paper", apiRef, kitOpen, onToggleKit, onRewind }: {
   roomId: string; canDraw?: boolean; roomName?: string; subject?: string | null;
+  /** «night»: سبورة القسم الليلية بالطباشير. البيانات نفسها، والعرض وحده يتغيّر. */
+  look?: "paper" | "night";
+  /** أوامر تطلبها الغرفة من السبورة: إدراج رسم جاهز، صورة، رجوع دقيقة */
+  apiRef?: MutableRefObject<BoardApi | null>;
+  kitOpen?: boolean;
+  onToggleKit?: () => void;
+  /** يُخبر الغرفة أنّ التلميذ يشاهد ما قبل دقيقة */
+  onRewind?: (on: boolean) => void;
   /* منطقة إضافية تُحقن في كونسول اللوح من صفحة الغرفة.
      الكونسول واحد في التصميم: اللوح يملكه، والغرفة تُسلّمه منطقتها،
      فلا يُبنى كونسولان فوق بعضهما. اختيارية — القيمة الغائبة لا تُصيّر شيئاً. */
@@ -136,6 +148,15 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
   const previewRef = useRef<HTMLCanvasElement>(null);
 
   const shapes = useRef<Shape[]>([]);
+  const night = look === "night";
+  const nightRef = useRef(night);
+  nightRef.current = night;
+  /* لحظة وصول كلّ شكل، وما مُحي حديثاً: بهما يرى التلميذ السبورة كما
+     كانت قبل دقيقة، في جهازه وحده، بلا طلب من الخادم. */
+  const arrivedAt = useRef<Map<string, number>>(new Map());
+  const gone = useRef<{ s: Shape; at: number; till: number }[]>([]);
+  const firstLoad = useRef(true);
+  const replay = useRef<{ base: number; t0: number } | null>(null);
   const drawnIds = useRef<Set<string>>(new Set());
 
   /* بصمة العنصر — لكشف **التعديل** لا الإضافة والحذف وحدهما.
@@ -236,7 +257,9 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
 
   // مسار الأشكال للصفحة النشطة
   const strokesPath = `roomLive/${roomId}/whiteboard/pages/${activePage}/strokes`;
-  const dpr = () => window.devicePixelRatio || 1;
+  /* حين يُكبَّر اللوح في الهاتف نرفع دقّة الرسم معه، وإلّا ظهر الخطّ باهتاً */
+  const resRef = useRef(1);
+  const dpr = () => (window.devicePixelRatio || 1) * resRef.current;
 
   // يزيل أي قيمة undefined قبل الكتابة (Firebase يرفض undefined)
   const clean = (o: Record<string, unknown>) => {
@@ -250,12 +273,17 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
     const w = ctx.canvas.width;
     const h = ctx.canvas.height;
     const P = (p: Point) => ({ x: p.x * w, y: p.y * h });
+    /* السبورة الليلية: المقاسات نسبةٌ من عرض اللوح لا بكسلات ثابتة، فيرى
+       الهاتف ما رسمه الأستاذ بالتناسب نفسه. الورقية تبقى كما كانت. */
+    const chalk = nightRef.current;
+    const U = chalk ? w / BOARD_REF_W : dpr();
+    const ink0 = chalk && s.kind !== "note" ? toChalk(s.color) : s.color;
     ctx.save();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.strokeStyle = s.color;
-    ctx.fillStyle = s.color;
-    ctx.lineWidth = s.size * dpr();
+    ctx.strokeStyle = ink0;
+    ctx.fillStyle = ink0;
+    ctx.lineWidth = chalk ? Math.max(1.1 * dpr(), s.size * U) : s.size * U;
     if (s.kind === "eraser") ctx.globalCompositeOperation = "destination-out";
     else if (s.kind === "highlighter") ctx.globalAlpha = 0.35;
 
@@ -282,7 +310,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
         ctx.stroke();
         if (s.kind === "arrow") {
           const ang = Math.atan2(b.y - a.y, b.x - a.x);
-          const head = 10 * dpr() + s.size * dpr();
+          const head = 10 * U + s.size * U;
           ctx.beginPath();
           ctx.moveTo(b.x, b.y);
           ctx.lineTo(b.x - head * Math.cos(ang - Math.PI / 6), b.y - head * Math.sin(ang - Math.PI / 6));
@@ -319,10 +347,10 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
         ctx.stroke();
         // نقطة المركز: أثر الإبرة، تُساعد على البناء الهندسي التالي
         ctx.save();
-        ctx.fillStyle = s.color;
+        ctx.fillStyle = ink0;
         ctx.globalAlpha = 0.55;
         ctx.beginPath();
-        ctx.arc(C.x, C.y, Math.max(1.5, s.size * 0.6) * dpr(), 0, Math.PI * 2);
+        ctx.arc(C.x, C.y, Math.max(1.5, s.size * 0.6) * U, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
@@ -339,7 +367,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
         ctx.moveTo(V.x, V.y); ctx.lineTo(B.x, B.y);
         ctx.stroke();
         // قوس القياس عند ثلث الشعاع — لا يزاحم الرأس ولا يبتلع الشكل
-        const ar = Math.max(14 * dpr(), r * 0.32);
+        const ar = Math.max(14 * U, r * 0.32);
         ctx.save();
         ctx.globalAlpha = 0.75;
         ctx.beginPath();
@@ -350,13 +378,13 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
         if (deg > 360) deg = 360;
         if (deg > 180) deg = 360 - deg;
         const mid = (a0 + a1) / 2;
-        const lr = ar + 13 * dpr();
+        const lr = ar + 13 * U;
         ctx.globalAlpha = 1;
-        ctx.font = `600 ${12 * dpr()}px system-ui, sans-serif`;
+        ctx.font = `600 ${12 * U}px system-ui, sans-serif`;
         ctx.direction = "ltr";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = s.color;
+        ctx.fillStyle = ink0;
         ctx.fillText(`${Math.round(deg)}°`, V.x + lr * Math.cos(mid), V.y + lr * Math.sin(mid));
         ctx.restore();
       }
@@ -365,10 +393,10 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
          النصّ يلتفّ داخل عرض الصندوق، ويصغر تلقائياً إن ضاق الصندوق
          عن استيعاب أسطره: هذا معنى «النصّ يكبر معه» — يتبع الصندوق. */
       const a = P(pts[0]);
-      const b = pts[1] ? P(pts[1]) : { x: a.x - 190 * dpr(), y: a.y + 84 * dpr() };
+      const b = pts[1] ? P(pts[1]) : { x: a.x - 190 * U, y: a.y + 84 * U };
       const x0 = Math.min(a.x, b.x), y0 = Math.min(a.y, b.y);
       const bw = Math.abs(b.x - a.x), bh = Math.abs(b.y - a.y);
-      const k = dpr();
+      const k = U;
       const rr = 6 * k;
 
       ctx.save();
@@ -421,7 +449,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
       ctx.restore();
     } else if (s.kind === "text" && s.text) {
       const a = P(pts[0]);
-      const px = s.size * 8 * dpr();
+      const px = s.size * 8 * U;
       /* 🐛 المعادلة كانت تُرسَم نصّاً عادياً بعد تحويل الأسّ إلى حرف
          Unicode مرتفع — وأيّ أسّ ليس رقماً أو `n`/`i` كان يسقط إلى
          `^${ch}` فيظهر رمز `^` حرفياً على اللوح.
@@ -431,15 +459,15 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
          بسقفه — فلا يظهر `^` ولا `_` ولا `{}` أبداً، ومع أي أسّ
          مهما طال (`n+1` مثلاً). */
       if (looksLikeMath(s.text)) {
-        ctx.fillStyle = s.color || "#131722";
+        ctx.fillStyle = ink0 || "#131722";
         drawMath(ctx, s.text, a.x, a.y, px);
       } else {
-        ctx.font = `bold ${px}px sans-serif`;
+        ctx.font = chalk ? `600 ${px}px ${CHALK_FONT}` : `bold ${px}px sans-serif`;
         /* نُثبّت الاتجاه والمحاذاة صراحةً.
            البطاقة ولسان النوع وشارة الوسم تضبط `rtl`/`right`؛ ولو تسرّبت
            أيٌّ منها إلى هنا لرُسم النصّ **يساراً** من نقطته، بينما يحسب
            boundsOf مداه يميناً — فيظهر إطار التحديد بجانب النصّ لا حوله. */
-        ctx.direction = "ltr";
+        ctx.direction = chalk && /[\u0600-\u06FF]/.test(s.text) ? "rtl" : "ltr";
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
         ctx.fillText(s.text, a.x, a.y);
@@ -453,6 +481,18 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
     const canvas = mainRef.current;
     if (!ctx || !canvas) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const selInk = nightRef.current ? "#8E9BFF" : "#3044E0";
+    const rp = replay.current;
+    if (rp) {
+      /* الشريط يجري بضعف السرعة حتى يلحق بالمباشر */
+      const at = rp.base + (Date.now() - rp.t0) * 2;
+      const then = [
+        ...gone.current.filter((g) => g.till > at && g.at <= at).map((g) => g.s),
+        ...shapes.current.filter((x) => (arrivedAt.current.get(x.id) ?? 0) <= at),
+      ];
+      for (const s of then) drawShape(s, ctx);
+      return;
+    }
     for (const s of shapes.current) drawShape(s, ctx);
 
     // العلامات — خط رفيع بلون الوسم حول العنصر.
@@ -515,9 +555,9 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
       const X = Math.min(a.x, b.x) * w, Y = Math.min(a.y, b.y) * h;
       const W = Math.abs(b.x - a.x) * w, H = Math.abs(b.y - a.y) * h;
       ctx.save();
-      ctx.fillStyle = "rgba(35,80,217,.08)";
+      ctx.fillStyle = "rgba(120,135,255,.14)";
       ctx.fillRect(X, Y, W, H);
-      ctx.strokeStyle = "#3044E0";
+      ctx.strokeStyle = selInk;
       ctx.lineWidth = 1.5 * k;
       ctx.setLineDash([5 * k, 4 * k]);
       ctx.strokeRect(X, Y, W, H);
@@ -534,9 +574,9 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
         const X = mb2.x0 * w - pad, Y = mb2.y0 * h - pad;
         const W = (mb2.x1 - mb2.x0) * w + pad * 2, H = (mb2.y1 - mb2.y0) * h + pad * 2;
         ctx.save();
-        ctx.fillStyle = "rgba(35,80,217,.05)";
+        ctx.fillStyle = "rgba(120,135,255,.10)";
         ctx.fillRect(X, Y, W, H);
-        ctx.strokeStyle = "rgba(35,80,217,.55)";
+        ctx.strokeStyle = selInk;
         ctx.lineWidth = 1.5 * k;
         ctx.strokeRect(X, Y, W, H);
         // شارة العدد — تؤكّد للمستخدم كم عنصراً التقط الإطار
@@ -548,7 +588,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
         const tw = ctx.measureText(lbl).width + 12 * k;
         const th = 17 * k;
         const tx = X + W - tw, ty = Math.max(Y - th - 3 * k, 0);
-        ctx.fillStyle = "#3044E0";
+        ctx.fillStyle = selInk;
         ctx.beginPath();
         const rr = 4 * k;
         ctx.moveTo(tx + rr, ty);
@@ -583,7 +623,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
         const arm = Math.max(6 * k, Math.min(14 * k, Math.min(W, H) * 0.28));
 
         ctx.save();
-        ctx.strokeStyle = "#3044E0";              // أزرق BacZone
+        ctx.strokeStyle = selInk;              // أزرق BacZone
         ctx.lineWidth = 1 * k;
         ctx.setLineDash([]);
         ctx.globalAlpha = 0.35;
@@ -624,7 +664,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
           ctx.arcTo(tx, ty + th, tx, ty, rr);
           ctx.arcTo(tx, ty, tx + tw, ty, rr);
           ctx.closePath();
-          ctx.fillStyle = "#3044E0";
+          ctx.fillStyle = selInk;
           ctx.fill();
           ctx.fillStyle = "#ffffff";
           ctx.textAlign = "right";
@@ -1153,6 +1193,19 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
     return () => { window.clearTimeout(t1); window.clearTimeout(t2); };
   }, [isFs]);
 
+  const remeasure = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (!night) return;
+    const css = boardRef.current?.clientWidth ?? 0;
+    const base = window.devicePixelRatio || 1;
+    /* سقف 2600 بكسل: فوقه تثقل اللوحة على هواتف الذاكرة الصغيرة */
+    const cap = css > 0 ? Math.max(1, 2600 / (css * base)) : 1;
+    const want = view.k > 1.3 ? Math.min(cap, Math.ceil(view.k)) : 1;
+    if (Math.abs(want - resRef.current) < 0.05) return;
+    const t = window.setTimeout(() => { resRef.current = want; remeasure.current(); }, 180);
+    return () => window.clearTimeout(t);
+  }, [night, view.k]);
+
   // ── تهيئة + تجاوب ──
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -1176,6 +1229,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
        ٢. بصمة للمقاس المُطبَّق: إن لم يتغيّر شيء نخرج فوراً قبل أيّ
           كتابة، فتنقطع الحلقة عند أوّل دورة. */
     let lastKey = "";
+    remeasure.current = () => { lastKey = ""; resize(); };
 
     const resize = () => {
       const r = wrap.getBoundingClientRect();
@@ -1292,6 +1346,8 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
     // عند تبديل الصفحة، أعد ضبط الحالة المحلية وامسح اللوحة
     shapes.current = [];
     drawnIds.current = new Set();
+    firstLoad.current = true;
+    gone.current = [];
     redoStack.current = [];
     setSelectedId(null);
     selectedRef.current = null;
@@ -1302,6 +1358,13 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
       const val = (snap.val() as Record<string, Omit<Shape, "id">>) ?? {};
       const ids = Object.keys(val);
       const present = new Set(ids);
+      const now = Date.now();
+      for (const x of shapes.current) {
+        if (!present.has(x.id)) gone.current.push({ s: x, at: arrivedAt.current.get(x.id) ?? 0, till: now });
+      }
+      gone.current = gone.current.filter((g) => now - g.till < 90_000);
+      for (const id of ids) if (!arrivedAt.current.has(id)) arrivedAt.current.set(id, firstLoad.current ? 0 : now);
+      firstLoad.current = false;
       // حذف أو **تعديل**؟ أعد البناء كاملاً
       const removed = shapes.current.some((s) => !present.has(s.id));
       const changed = !removed && ids.some((id) => {
@@ -2043,6 +2106,14 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
   function undo() {
     const mine = [...shapes.current].reverse().find((s) => s.uid === user?.uid);
     if (!mine) return;
+    const g = (mine as Shape & { g?: string }).g;
+    if (g) {
+      /* الرسم الجاهز يُدرَج قطعاً كثيرة، والتراجع عنه ضغطة واحدة */
+      const patch: Record<string, null> = {};
+      for (const x of shapes.current) if ((x as Shape & { g?: string }).g === g) patch[x.id] = null;
+      void update(ref(rtdb, strokesPath), patch);
+      return;
+    }
     redoStack.current.push(mine);
     remove(ref(rtdb, `${strokesPath}/${mine.id}`));
   }
@@ -2095,8 +2166,153 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
     }
   }
 
+  /* ══ أوامر الغرفة للسبورة ══ */
+  /* مكان فارغ للرسم الجاهز: في موضعه إن خلا، ثمّ حيث يتّسع اللوح له
+     بالحجم نفسه، ثمّ أصغر قليلاً. ولا مكان إطلاقاً ⇒ لوح جديد. رسمٌ ينزل
+     فوق ما كتبه الأستاذ يُفسد الاثنين. */
+  function placeKit(list: KitShape[]): KitShape[] | null {
+    const busy = shapes.current.filter((x) => x.kind !== "eraser").map((x) => boundsOf(x)).filter((b): b is Bounds => !!b);
+    if (busy.length === 0) return list;
+    let k: Bounds | null = null;
+    list.forEach((x, i) => {
+      const b = boundsOf({ id: `kit${i}`, uid: "", kind: x.kind, color: "", size: x.size ?? 3, points: x.points, text: x.text } as Shape);
+      if (b) k = k ? { x0: Math.min((k as Bounds).x0, b.x0), y0: Math.min((k as Bounds).y0, b.y0), x1: Math.max((k as Bounds).x1, b.x1), y1: Math.max((k as Bounds).y1, b.y1) } : b;
+    });
+    const box = k as Bounds | null;
+    if (!box) return list;
+    const free = (x0: number, y0: number, w: number, h: number) =>
+      busy.every((b) => b.x1 < x0 - 0.015 || b.x0 > x0 + w + 0.015 || b.y1 < y0 - 0.02 || b.y0 > y0 + h + 0.02);
+    const W = box.x1 - box.x0, H = box.y1 - box.y0;
+    if (free(box.x0, box.y0, W, H)) return list;
+    for (const s of [1, 0.8, 0.62, 0.5]) {
+      const w = W * s, h = H * s;
+      for (let y = 0.02; y + h <= 0.985; y += 0.04) {
+        for (let x = 0.015; x + w <= 0.985; x += 0.03) {
+          if (!free(x, y, w, h)) continue;
+          return list.map((sh) => ({
+            ...sh,
+            size: (sh.size ?? 3) * (sh.kind === "text" ? s : 1),
+            points: sh.points.map((p) => ({ x: x + (p.x - box.x0) * s, y: y + (p.y - box.y0) * s })),
+          }));
+        }
+      }
+    }
+    return null;
+  }
+
+  function insertKit(kit: KitShape[]) {
+    if (!user || !canDraw || kit.length === 0) return;
+    const placed = placeKit(kit);
+    const list = placed ?? kit;
+    const path = placed ? strokesPath : `roomLive/${roomId}/whiteboard/pages/${pageCount}/strokes`;
+    if (!placed) { addPage(); notify.success("لا مكان في هذا اللوح، فأضفناه إلى لوح جديد"); }
+    const g = `g${Date.now().toString(36)}`;
+    const patch: Record<string, unknown> = {};
+    const ids: string[] = [];
+    list.forEach((k, i) => {
+      const id = `${user.uid}-${Date.now()}-${g}${String(i).padStart(3, "0")}`;
+      ids.push(id);
+      patch[id] = clean({ uid: user.uid, kind: k.kind, color: k.color ?? "#111827", size: k.size ?? 3, points: k.points, text: k.text, g });
+    });
+    redoStack.current = [];
+    void update(ref(rtdb, path), patch);
+    /* محدَّد كمجموعة: يسحبه الأستاذ لمكانه مباشرة */
+    pickTool("select");
+    window.setTimeout(() => {
+      multiRef.current = new Set(ids);
+      setMultiCount(ids.length);
+      scheduleRedraw();
+    }, placed ? 120 : 600);
+  }
+
+  const [rewinding, setRewinding] = useState(false);
+  const rewindTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  function stopRewind() {
+    if (rewindTimer.current) clearInterval(rewindTimer.current);
+    rewindTimer.current = null;
+    replay.current = null;
+    setRewinding(false);
+    onRewind?.(false);
+    fullRedraw();
+  }
+  function startRewind() {
+    if (rewindTimer.current) clearInterval(rewindTimer.current);
+    replay.current = { base: Date.now() - 60_000, t0: Date.now() };
+    setRewinding(true);
+    onRewind?.(true);
+    fullRedraw();
+    rewindTimer.current = setInterval(() => {
+      const r = replay.current;
+      if (!r || r.base + (Date.now() - r.t0) * 2 >= Date.now()) { stopRewind(); return; }
+      fullRedraw();
+    }, 200);
+  }
+  useEffect(() => () => { if (rewindTimer.current) clearInterval(rewindTimer.current); }, []);
+
+  function snapshot(): string | null {
+    const c = mainRef.current;
+    if (!c || c.width < 2) return null;
+    const w = Math.min(1280, c.width), h = Math.round((w * c.height) / c.width);
+    const o = document.createElement("canvas");
+    o.width = w; o.height = h;
+    const cx = o.getContext("2d");
+    if (!cx) return null;
+    cx.fillStyle = night ? NIGHT.board : "#ffffff";
+    cx.fillRect(0, 0, w, h);
+    cx.drawImage(c, 0, 0, w, h);
+    try { return o.toDataURL("image/jpeg", 0.82); } catch { return null; }
+  }
+
+  if (apiRef) {
+    apiRef.current = {
+      insert: insertKit,
+      write: (t) => insertKit([{ kind: "text", points: [{ x: 0.3, y: 0.42 }], text: t, size: 3.6, color: "#111827" }]),
+      snapshot,
+      rewind: startRewind,
+      live: stopRewind,
+      page: activePage,
+      isEmpty: () => shapes.current.length === 0,
+    };
+  }
+
+  /* ── الهاتف الواقف: لوح الأستاذ يملأ الارتفاع ويتحرّك، وخريطة صغيرة
+     تُريه السبورة كاملة ── */
+  const mapRef = useRef<HTMLCanvasElement>(null);
+  const [wrapEl, setWrapEl] = useState<HTMLDivElement | null>(null);
+  useEffect(() => { setWrapEl(wrapRef.current); }, []);
+  const zoomed = view.k > 1.02;
+  const fitTall = useCallback(() => {
+    const w = wrapRef.current, b = boardRef.current;
+    if (!w || !b || b.clientHeight < 2) return;
+    const k = Math.min(4, Math.max(1, (w.clientHeight - 4) / b.clientHeight));
+    if (k < 1.15) { setView({ k: 1, tx: 0, ty: 0 }); return; }
+    setView({ k, tx: -Math.max(0, (b.clientWidth * k - w.clientWidth) / 2), ty: 0 });
+  }, []);
+  const didFit = useRef(false);
+  useEffect(() => {
+    if (!night || !canDraw || !isPhone || !portrait || didFit.current) return;
+    didFit.current = true;
+    const t = window.setTimeout(fitTall, 350);
+    return () => window.clearTimeout(t);
+  }, [night, canDraw, isPhone, portrait, fitTall]);
+  useEffect(() => {
+    if (!night || !zoomed) return;
+    const paint = () => {
+      const m = mapRef.current, c = mainRef.current;
+      const cx = m?.getContext("2d");
+      if (!m || !c || !cx) return;
+      cx.clearRect(0, 0, m.width, m.height);
+      cx.drawImage(c, 0, 0, m.width, m.height);
+    };
+    paint();
+    const t = window.setInterval(paint, 900);
+    return () => window.clearInterval(t);
+  }, [night, zoomed]);
+
+  const overBoard = (node: ReactNode) => (night && wrapEl ? createPortal(node, wrapEl) : node);
+
   return (
-    <div ref={rootRef} className="bz-wbroot flex h-full flex-col">
+    <div ref={rootRef} className={`bz-wbroot flex h-full flex-col ${night ? "bz-night" : ""}`}>
 
       <div
         ref={wrapRef}
@@ -2107,7 +2323,9 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
         /* الحشوة صارت أدقّ ما يمكن: كل بكسل هنا يُقتطع من ضلع اللوح
            مضروباً في اثنين. الهامش الرمادي ليس زينة — هو مساحة تدريس
            ضائعة، وشكوى «اللوح يبدو صغيراً على الحاسوب» نصفها منه. */
-        className="bz-stage relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden p-1 sm:p-1.5"
+        className={night
+          ? "bz-nb-frame relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden"
+          : "bz-stage relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden p-1 sm:p-1.5"}
       >
         {/* ══ زرّ ملء الشاشة — وهو نفسه تنبيه التلميذ متوسّعاً ══
 
@@ -2179,7 +2397,37 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
         )}
 
         {/* شارة التكبير — تظهر عند التكبير وحده، وتُعيد اللوح بنقرة */}
-        {(view.k > 1.02 || view.tx !== 0 || view.ty !== 0) && (
+        {night && zoomed && (
+          <button
+            type="button"
+            className="bz-nb-map"
+            onClick={() => setView({ k: 1, tx: 0, ty: 0 })}
+            aria-label="السبورة كاملة"
+          >
+            <canvas ref={mapRef} width={208} height={117} />
+            <i
+              aria-hidden="true"
+              style={(() => {
+                const b = boardRef.current, w = wrapRef.current;
+                if (!b || !w) return undefined;
+                const W = b.clientWidth * view.k, H = b.clientHeight * view.k;
+                const l = ((W - w.clientWidth) / 2 - view.tx) / W, t = ((H - w.clientHeight) / 2 - view.ty) / H;
+                const cl = (n: number) => Math.min(1, Math.max(0, n));
+                return {
+                  left: `${cl(l) * 100}%`, top: `${cl(t) * 100}%`,
+                  width: `${Math.min(1, w.clientWidth / W) * 100}%`, height: `${Math.min(1, w.clientHeight / H) * 100}%`,
+                };
+              })()}
+            />
+          </button>
+        )}
+        {night && rewinding && (
+          <div className="bz-nb-rewind" role="status">
+            <span>أنت ترى السبورة كما كانت قبل دقيقة، والصوت مباشر</span>
+            <button type="button" onClick={stopRewind}>العودة إلى المباشر</button>
+          </div>
+        )}
+        {!night && (view.k > 1.02 || view.tx !== 0 || view.ty !== 0) && (
           <button
             onClick={() => setView({ k: 1, tx: 0, ty: 0 })}
             className="absolute end-3 top-3 z-20 flex min-h-9 items-center gap-1.5 rounded-full bg-slate-900/80 px-3 text-[11.5px] font-extrabold text-white backdrop-blur-sm transition active:scale-95"
@@ -2191,14 +2439,15 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
         {/* اللوح — نسبة ثابتة، موسّط، وما حوله هامش محايد بدل تمطيط المحتوى */}
         <div
           ref={boardRef}
-          className="bz-board relative shrink-0 overflow-hidden rounded-xl bg-white"
+          className={night ? "bz-board bz-nb-board relative shrink-0 overflow-hidden" : "bz-board relative shrink-0 overflow-hidden rounded-xl bg-white"}
           style={{
             transform: `translate(${view.tx}px, ${view.ty}px) scale(${view.k})`,
             transformOrigin: "center center",
             transition: view.k === 1 && view.tx === 0 && view.ty === 0 ? "transform .22s cubic-bezier(.22,1,.36,1)" : "none",
-            boxShadow:
-              "0 0 0 1px rgba(19,23,34,.07), 0 1px 3px rgba(19,23,34,.05), 0 12px 32px -8px rgba(19,23,34,.14)",
-            ...(grid
+            boxShadow: night
+              ? undefined
+              : "0 0 0 1px rgba(19,23,34,.07), 0 1px 3px rgba(19,23,34,.05), 0 12px 32px -8px rgba(19,23,34,.14)",
+            ...(night ? (grid ? { backgroundImage: NIGHT.grid, backgroundSize: `${100 / 32}% ${100 / 18}%` } : {}) : grid
               ? {
                   backgroundImage:
                     "linear-gradient(#e9ecf2 1px, transparent 1px), linear-gradient(90deg, #e9ecf2 1px, transparent 1px)",
@@ -2214,7 +2463,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
             (الحفظ كبطاقة) صار ضغطة واحدة بدل ضغطتين، وموضعه قرب الإبهام
             لا في أبعد نقطة عنه. */}
         {/* شريط سياقي للتحديد بالإطار — إجراءات تُطبَّق على المجموعة كلّها */}
-        {multiCount > 0 && (
+        {multiCount > 0 && overBoard(
           <ContextBar label={`${multiCount} عنصراً محدَّداً`} onClose={() => { clearMulti(); fullRedraw(); }}>
             {canDraw && (
               <>
@@ -2237,7 +2486,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
           const shape = shapes.current.find((x) => x.id === selectedId);
           if (!shape) return null;
           const tag = marks[selectedId]?.tag ?? null;
-          return (
+          return overBoard(
             <ContextBar
               label={describeShape(shape)}
               onClose={() => { setSelectedId(null); selectedRef.current = null; scheduleRedraw(); }}
@@ -2437,7 +2686,10 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
               top: `${editor.y * 100}%`,
               borderColor: "var(--bz-blue)",
               color: colorRef.current,
-              fontSize: `${textSize * 8}px`,
+              ...(night ? { fontFamily: CHALK_FONT } : {}),
+              fontSize: night
+                ? `${(textSize * 8 * (boardRef.current?.clientWidth ?? BOARD_REF_W)) / BOARD_REF_W}px`
+                : `${textSize * 8}px`,
               lineHeight: 1.2,
               maxWidth: `calc(100% - ${editor.x * 100}% - 8px)`,
             }}
@@ -2448,7 +2700,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
         {/* لوحة الرموز الرياضية — سياقية، تظهر فوق الكونسول عند الطلب */}
         {symbolsOpen && canDraw && (
           <div
-            className="pointer-events-auto absolute bottom-[64px] left-1/2 z-20 flex max-w-[calc(100%-20px)]
+            className="bz-nb-low pointer-events-auto absolute bottom-[64px] left-1/2 z-20 flex max-w-[calc(100%-20px)]
               -translate-x-1/2 flex-wrap items-center justify-center gap-1 rounded-xl border p-1.5"
             style={{
               background: "rgba(255,255,255,.98)",
@@ -2495,7 +2747,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
         {/* تحوّل شكل — شارة تراجع لثانيتين: الذكاء الذي لا يمكن رفضه إزعاج */}
         {snapUndo && (
           <div
-            className="pointer-events-auto absolute bottom-[64px] left-1/2 z-30 flex -translate-x-1/2
+            className="bz-nb-low pointer-events-auto absolute bottom-[64px] left-1/2 z-30 flex -translate-x-1/2
               items-center gap-2 rounded-full border py-1 pe-1 ps-3 text-[11px] font-semibold shadow-lg"
             style={{
               background: "rgba(255,255,255,.98)",
@@ -2520,7 +2772,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
             كان الإيقاف **ضمنياً** فقط: يحدث حين يتصفّح التلميذ صفحة أخرى،
             ولا مؤشّر يقول له إنّه متابع أصلاً. صار مفتاحاً صريحاً يعرض
             الحالة دائماً، فيعرف التلميذ لماذا تقفز الصفحة تحته. */}
-        {!canDraw && (
+        {!canDraw && (!night || pageCount > 1) && (
           <button
             onClick={() => {
               if (following) { setFollowing(false); return; }
@@ -2537,7 +2789,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
               items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold shadow-lg
               transition active:scale-95"
             style={{
-              bottom: "calc(0.75rem + var(--bz-console-h, 48px) + 8px)",
+              bottom: night ? "0.6rem" : "calc(0.75rem + var(--bz-console-h, 48px) + 8px)",
               ...(following
                 ? { background: "var(--bz-surface, #fff)", borderColor: "var(--bz-line)", color: "var(--bz-ink-2)" }
                 : { background: "var(--bz-blue)", borderColor: "var(--bz-blue)", color: "#fff" }),
@@ -2551,7 +2803,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
         )}
 
         {/* ══ الكونسول: شريط واحد يستبدل الشريطين العلويين وشريط الصفحات ══ */}
-        <FloatingConsole>
+        {!night && <FloatingConsole>
           {/* المراحل — ثابتة */}
           <ConsoleZone>
             <ConsoleButton
@@ -2679,8 +2931,41 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
               <ConsoleZone scroll>{consoleExtras}</ConsoleZone>
             </>
           ) : null}
-        </FloatingConsole>
+        </FloatingConsole>}
       </div>
+      {night && canDraw && (
+        <ChalkTray
+          tool={stamp ? null : tool}
+          onTool={(t) => pickTool(t)}
+          colors={COLORS}
+          color={color}
+          onColor={(c) => { setColor(c); if (tool === "eraser" || tool === "select") pickTool("pen"); }}
+          size={size}
+          sizes={SIZES}
+          onSize={setSize}
+          textSizes={TEXT_SIZES}
+          textSize={textSize}
+          onTextSize={setTextSize}
+          symbolsOpen={symbolsOpen}
+          onSymbols={() => setSymbolsOpen((o) => !o)}
+          smart={smartShapes}
+          onSmart={() => setSmartShapes((v) => !v)}
+          grid={grid}
+          onGrid={() => setGrid((g) => !g)}
+          onUndo={undo}
+          onRedo={redo}
+          onClear={clearAll}
+          page={activePage}
+          pages={pageCount}
+          onPage={gotoPage}
+          onAddPage={addPage}
+          kitOpen={kitOpen}
+          onToggleKit={onToggleKit}
+          zoomed={zoomed}
+          onZoom={() => (zoomed ? setView({ k: 1, tx: 0, ty: 0 }) : fitTall())}
+          tall={isPhone && portrait}
+        />
+      )}
 
     </div>
   );

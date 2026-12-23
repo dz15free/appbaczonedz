@@ -345,11 +345,11 @@ export function ExamSetupSheet({
 
             <div className="space-y-2 rounded-2xl border border-border bg-background p-3">
               <p className="text-[12px] font-extrabold text-text-primary">إعدادات قاعة الامتحان</p>
-              <GuardToggle icon={faExpand} label="فرض ملء الشاشة"
+              <GuardToggle icon={faExpand} label="ملء الشاشة"
                 hint="يُغلق كل ما حول الامتحان على جهاز التلميذ"
                 on={guard.fs} onToggle={() => setGuard((g) => ({ ...g, fs: !g.fs }))} />
-              <GuardToggle icon={faShieldHalved} label="رصد مغادرة الشاشة"
-                hint="يُسجَّل عدد محاولات الخروج مع ورقة التلميذ"
+              <GuardToggle icon={faShieldHalved} label="تسجيل المغادرة"
+                hint="ترى كم غاب التلميذ عن ورقته. الغياب القصير لا يُحسب"
                 on={guard.ac} onToggle={() => setGuard((g) => ({ ...g, ac: !g.ac }))} />
               <GuardToggle icon={faVolumeHigh} label="أجواء القاعة الصوتية"
                 hint="جرس البداية وتكّة آخر خمس دقائق"

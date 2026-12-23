@@ -1,0 +1,672 @@
+"use client";
+
+import "./qism.css";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import type { User } from "firebase/auth";
+import { useMediaQuery } from "@/lib/use-media";
+import { enterFullscreen, exitFullscreen, useFullscreenState, canHideBrowserChrome } from "@/lib/fullscreen";
+import { LiveAvatar } from "@/components/ui/live-avatar";
+import { bzPrompt } from "@/components/ui/confirm";
+import { toast } from "@/components/ui/toast";
+import { subjectName } from "@/lib/constants";
+import { ChatPanel } from "@/features/chat/chat-panel";
+import { RoomVoiceBar } from "@/features/voice/room-voice-bar";
+import { useScreen } from "@/features/voice/screen-store";
+import { useSpeaking } from "@/features/voice/speaking-store";
+import { createAccessCode } from "@/features/paid/paid-access";
+import { RoomStage } from "@/features/rooms/room-stage";
+import { ParticipantsPanel } from "@/features/rooms/participants-panel";
+import { RoomPollPanel, CreatePollModal } from "@/features/rooms/room-poll";
+import { RoomTimerButton, RoomTimerDisplay } from "@/features/rooms/room-timer";
+import { RoomActivityToasts } from "@/features/rooms/room-activity-toasts";
+import { RoomFiles } from "@/features/rooms/room-files";
+import { RoomNotes } from "@/features/rooms/room-notes";
+import { InviteSheet } from "@/features/rooms/invite-sheet";
+import { CreateChallengeSheet, StudentChallengeLayer, TeacherChallengePanel, useChallenge } from "@/features/rooms/room-challenge";
+import { ExamStage } from "@/features/rooms/exam-sim/exam-stage";
+import { ExamSetupSheet } from "@/features/rooms/exam-sim/exam-setup-sheet";
+import { ExamGradingSheet } from "@/features/rooms/exam-sim/exam-papers";
+import { isExamPaused, pauseExam, resumeExam } from "@/features/rooms/exam-sim/exam-session";
+import { RateTeacherSheet } from "@/features/community/teacher-rating-ui";
+import { AnonAskForm, AnonQuestionsList } from "@/features/rooms/classic/classic-room";
+import {
+  type OwnerStatus, type Room, demoteMod, kickUser, promoteToMod, sendAnonQuestion, setOwnerStatus, setRoomVisibility,
+} from "@/features/rooms/rooms";
+import type { BoardApi, KitShape } from "@/features/whiteboard/night";
+import { Glyph, type GlyphName } from "@/features/rooms/qism/glyph";
+import { DEFAULT_STEPS, useMics, usePulse, useQism, type HalqaWay } from "@/features/rooms/qism/use-qism";
+import { useRoomLogic } from "@/features/rooms/qism/use-room-logic";
+import { useNotebook } from "@/features/rooms/qism/notebook";
+import { Tips, useTips } from "@/features/rooms/qism/tips";
+import { Guide, guideTitle } from "@/features/rooms/qism/guide";
+import { Door, markInside, wasInside } from "@/features/rooms/qism/door";
+import { Desks } from "@/features/rooms/qism/desks";
+import { Halqa, HalqaSetup, TURN_SEC } from "@/features/rooms/qism/halqa";
+import { Tools } from "@/features/rooms/qism/tools";
+import { KitPanel } from "@/features/rooms/qism/kit-panel";
+import { NowPlaying, WatchCards, WatchQueue, useWatch } from "@/features/rooms/qism/watch";
+import { EquationBuilder } from "@/features/rooms/qism/equation";
+
+/* ════════════════════════════════════════════════════════════
+   القسم — الشكل الجديد للغرفة
+
+   نفس بيانات الغرفة القديمة، فيدخل إليها تطبيق أو جهاز على الشكل
+   القديم في الحصّة نفسها. وما هو جديد (مسار الحصّة، المثبّت، نبض
+   القسم، الجلسة) في `roomLive/{id}/qism` وحدها.
+   ════════════════════════════════════════════════════════════ */
+
+type PanelId = "class" | "chat" | "ask" | "questions" | "tools" | "files" | "notes" | "book" | "equation" | "guide" | "halqa" | "pin" | "steps" | "poll" | "exit" | "kit" | "status" | "privacy";
+
+export function QismRoom({ room, user, role, access, onClassic }: {
+  room: Room; user: User; role?: string; access: boolean; onClassic?: () => void;
+}) {
+  const router = useRouter();
+  const [entered, setEntered] = useState(() => wasInside(room.id));
+  if (!entered) {
+    return (
+      <Door
+        room={room}
+        name={user.displayName || "تلميذ"}
+        onBack={() => router.push("/rooms")}
+        onEnter={() => { markInside(room.id); setEntered(true); }}
+      />
+    );
+  }
+  return <Inside room={room} user={user} role={role} access={access} onClassic={onClassic} />;
+}
+
+function Inside({ room, user, role, access, onClassic }: { room: Room; user: User; role?: string; access: boolean; onClassic?: () => void }) {
+  const router = useRouter();
+  const x = useRoomLogic({ room, user, role, access, entered: true });
+  const { roomId, isOwner, isPrivileged, live, exam } = x;
+  const q = useQism(roomId, isOwner, live);
+  const peers = !!q.state.peers;
+  const steps = q.state.steps?.length ? q.state.steps : DEFAULT_STEPS;
+  const step = Math.min(q.state.step ?? 0, steps.length - 1);
+  const pulse = usePulse(roomId, q.state.round ?? 0, live);
+  const mics = useMics(roomId, live);
+  const speaking = useSpeaking();
+  const sc = useScreen();
+  const challenge = useChallenge(roomId);
+  const book = useNotebook(user.uid, roomId, room.name);
+  const kind = peers ? "peers" : isOwner ? "host" : "guest";
+  const canDraw = isPrivileged || peers;
+  const w = useWatch(roomId, user.uid, isOwner, live);
+  const [picking, setPicking] = useState(false);
+  const [queueOpen, setQueueOpen] = useState(false);
+  const inside = useMemo(() => new Set(x.members.map((m) => m.uid)), [x.members]);
+
+  const wide = useMediaQuery("(min-width: 1000px)");
+  const small = useMediaQuery("(max-width: 699px)");
+  const flat = useMediaQuery("(max-height: 520px) and (orientation: landscape)");
+  const full = useFullscreenState();
+  const main = useRef<HTMLElement>(null);
+  const board = useRef<BoardApi | null>(null);
+
+  const [panel, setPanel] = useState<PanelId | null>(null);
+  const [kitOpen, setKitOpen] = useState(false);
+  const [rewound, setRewound] = useState(false);
+  const [invite, setInvite] = useState(false);
+  const [pollNew, setPollNew] = useState(false);
+  const [timer, setTimer] = useState(false);
+  const [chNew, setChNew] = useState(false);
+  const [chPanel, setChPanel] = useState(false);
+  const [exSetup, setExSetup] = useState(false);
+  const [exGrade, setExGrade] = useState(false);
+  const [rate, setRate] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const tips = useTips(kind, live && q.ready && !exam && !q.state.halqa);
+
+  const open = useCallback((p: PanelId | null) => { setPanel(p); if (p) setKitOpen(false); }, []);
+  /* حاسوب المتابع: الدردشة مغلقة حتى يطلبها، والسبورة أوّلاً */
+  const watching = x.tool === "video" && !x.split.b && !exam;
+  useEffect(() => { x.onChat(panel === "chat" || (watching && !flat) || (small && !isOwner && !exam)); }, [panel, small, isOwner, exam, watching, flat, x.onChat]);
+  useEffect(() => { if (x.startExam) { setExSetup(true); x.setStartExam(false); } }, [x.startExam, x.setStartExam]);
+  useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 15_000); return () => window.clearInterval(t); }, []);
+  useEffect(() => { markInside(roomId); }, [roomId, now]);
+
+  useEffect(() => {
+    document.documentElement.classList.add("bz-room-open");
+    return () => document.documentElement.classList.remove("bz-room-open");
+  }, []);
+  /* لوحة المفاتيح على iPhone: الارتفاع الحقيقي حين تكون مفتوحة فقط */
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const root = document.documentElement;
+    const f = () => {
+      if (vv.height < window.innerHeight * 0.75) root.style.setProperty("--q-vh", `${vv.height}px`);
+      else root.style.removeProperty("--q-vh");
+    };
+    f();
+    vv.addEventListener("resize", f);
+    return () => { vv.removeEventListener("resize", f); root.style.removeProperty("--q-vh"); };
+  }, []);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) setPanel(null); };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, []);
+
+  /* «مرحباً» لا معنى لها في القسم: السبورة على الجدار من أوّل لحظة */
+  const tool = x.tool === "welcome" ? "whiteboard" : x.tool;
+  const onBoard = !exam && (tool === "whiteboard" || x.split.b === "whiteboard");
+  const showBoard = useCallback(() => {
+    if (isOwner && x.tool !== "whiteboard" && x.split.b !== "whiteboard") x.pickTool("whiteboard");
+  }, [isOwner, x]);
+
+  const onRewind = useCallback((on: boolean) => setRewound(on), []);
+  const toggleKit = useCallback(() => {
+    if (wide) { setKitOpen((o) => !o); setPanel(null); } else setPanel((p) => (p === "kit" ? null : "kit"));
+  }, [wide]);
+  const insert = (s: KitShape[]) => {
+    showBoard();
+    board.current?.insert(s);
+    if (!wide) setPanel(null);
+  };
+
+  /* ── الجلسة ── */
+  const halqa = q.state.halqa ?? null;
+  const ids = x.members.map((m) => m.uid).join(",");
+  const give = useCallback((uid: string) => {
+    if (!halqa) return;
+    if (halqa.turn && halqa.turn !== room.ownerId && halqa.turn !== uid) x.revoke(halqa.turn);
+    if (uid !== room.ownerId) x.grant(uid);
+    q.patch({ halqa: { ...halqa, turn: uid, turnAt: Date.now() } });
+  }, [halqa, q.patch, room.ownerId, x.grant, x.revoke]);
+  const next = useCallback(() => {
+    const all = ids.split(",").filter(Boolean);
+    if (!halqa || !all.length) return;
+    give(all[(all.indexOf(halqa.turn ?? "") + 1) % all.length]);
+  }, [halqa, ids, give]);
+  const openHalqa = (topic: string, way: HalqaWay) => {
+    const first = x.hands[0]?.uid ?? x.members.find((m) => m.uid !== room.ownerId)?.uid ?? room.ownerId;
+    q.patch({ halqa: { q: topic, way, ...(way === "turn" ? { turn: first, turnAt: Date.now(), sec: TURN_SEC } : {}) } });
+    if (way === "turn" && first !== room.ownerId) x.grant(first);
+    if (way === "free") x.setVoiceOpen(true);
+    open(null);
+  };
+  const endHalqa = () => {
+    if (halqa?.turn && halqa.turn !== room.ownerId) x.revoke(halqa.turn);
+    if (halqa?.way === "free" && !peers) x.setVoiceOpen(false);
+    q.patch({ halqa: null });
+  };
+
+  /* ── الميكروفون ── */
+  const canTalk = isOwner || peers || x.voiceOpen || !!mics[user.uid]?.allowed;
+  const micText = !sc.toggleMic ? "نوصل الصوت…"
+    : sc.micBusy ? "لحظة…"
+    : sc.micOn ? (isOwner ? "القسم يسمعك" : "الجميع يسمعك")
+    : canTalk ? (isOwner || peers ? "الميكروفون مغلق" : "لك الكلمة") : "الميكروفون بإذن الأستاذ";
+  const pressMic = () => {
+    if (!canTalk) { if (!x.myHand) x.toggleHand(); toast.info("رفعنا يدك. يُفتح الميكروفون حين يعطيك الأستاذ الكلمة."); return; }
+    sc.toggleMic?.();
+  };
+  const muteAll = () => {
+    x.setVoiceOpen(false);
+    for (const [uid, m] of Object.entries(mics)) if (uid !== room.ownerId && (m.allowed || m.on)) x.revoke(uid);
+    toast.success("أُغلقت ميكروفونات التلاميذ");
+  };
+
+  const copyBoard = () => {
+    const img = board.current?.isEmpty() ? null : board.current?.snapshot();
+    if (!img) { toast.info("السبورة فارغة الآن"); return; }
+    book.addPage(img);
+    toast.success("نُسخت السبورة إلى كرّاسك");
+  };
+  const share = () => {
+    const url = `${window.location.origin}/rooms/${roomId}`;
+    navigator.clipboard?.writeText(url).then(() => toast.success("نُسخ رابط القسم"))
+      .catch(() => void bzPrompt({ title: "رابط القسم", defaultValue: url, readOnly: true }));
+  };
+  const accessCode = async () => {
+    const c = await createAccessCode({
+      itemType: "room", itemId: roomId, itemTitle: room.name, price: room.price ?? 0,
+      ownerId: room.ownerId, ownerName: room.ownerName, createdBy: user.uid,
+    });
+    void bzPrompt({ title: "كود الدخول", body: "أعطه للتلميذ بعد وصول الدفع. يصلح لتلميذ واحد.", defaultValue: c, readOnly: true });
+  };
+  const goFull = () => { if (full) void exitFullscreen(); else void enterFullscreen(main.current, { landscape: small }); };
+  const leave = () => { if (full) void exitFullscreen(); router.push("/rooms"); };
+
+  const cur = steps[step];
+  const passed = q.state.stepAt ? Math.floor((now - q.state.stepAt) / 60_000) : 0;
+  const rest = cur?.min && q.state.stepAt ? cur.min - passed : null;
+  const stepLine = q.state.stepAt || !isOwner ? `${cur.t}${rest !== null ? (rest > 0 ? `، بقي ${rest} د` : "، انتهى وقته") : ""}` : "";
+  const goStep = (i: number) => {
+    if (steps[i]?.t === "الجلسة" && !halqa) { open("halqa"); }
+    q.patch({ step: i, stepAt: Date.now(), ...(q.state.steps?.length ? {} : { steps }) });
+  };
+  const ownerLoud = !!speaking[room.ownerId];
+  const others = x.members.length;
+  const unanswered = x.anon.filter((a) => !a.answered).length;
+  const subject = room.subject ? subjectName(room.subject) : "";
+  const night = !!halqa && !exam;
+  /* غرفة المشاهدة: الفيديو وحده على الجدار ⇒ الدردشة وبطاقات الدعوة بجانبه */
+  const watch = tool === "video" && !x.split.b && !exam && !night && !sc.active;
+
+  const wall = (t: "whiteboard" | "video" | "files" | "notes") => () => { x.pickTool(t); open(null); };
+  const act = (f: () => void) => () => { open(null); f(); };
+
+  const micBtn = (
+    <button
+      type="button" className="q-mic" data-tour="mic" data-on={sc.micOn || undefined} data-ready={(!sc.micOn && canTalk && !isOwner && !peers) || undefined}
+      data-off={!canTalk || undefined} disabled={!sc.toggleMic || sc.micBusy} onClick={pressMic}
+      aria-label={sc.micOn ? "إغلاق الميكروفون" : canTalk ? "فتح الميكروفون" : "الميكروفون يُفتح بإذن الأستاذ"}
+    ><Glyph name={sc.micOn ? "mic" : "micoff"} size={26} /></button>
+  );
+  const pulseBox = (
+    <div className="q-pulse" data-tour="pulse">
+      <div><strong>هل فهموا؟</strong><span>{q.state.round ? `${pulse.ok} نعم، ${pulse.no} لا` : pulse.stuck ? `${pulse.stuck} توقّفوا` : "لم تسأل بعد"}</span></div>
+      <i aria-hidden="true"><b style={{ flex: pulse.ok }} /><b className="q-no" style={{ flex: pulse.no }} />{pulse.ok + pulse.no === 0 && <b className="q-nil" style={{ flex: 1 }} />}</i>
+      {q.state.round
+        ? <button type="button" className="q-btn" onClick={() => { q.patch({ round: 0 }); pulse.clear(); }}>إنهاء السؤال</button>
+        : <button type="button" className="q-btn" onClick={() => { pulse.clear(); q.patch({ round: Date.now() }); }}>سؤال: فهمتم؟</button>}
+    </div>
+  );
+  const askNow = !!q.state.round && (!isOwner || peers);
+
+  /* ── اللوحة الجانبيّة ── */
+  const panelTitle: Record<PanelId, string> = {
+    class: `الحاضرون (${others})`, chat: "الدردشة", ask: "اسأل الأستاذ", questions: "أسئلة بلا أسماء", tools: isOwner ? "أدوات الحصّة" : "أدواتي", files: "ملفّات القسم",
+    notes: "مطويّة الدرس", book: "كرّاسي", equation: "معادلة جديدة", guide: guideTitle(kind), halqa: "الجلسة", pin: "يبقى مكتوباً", steps: "مسار الحصّة", poll: "الاستطلاع",
+    exit: isOwner ? "إنهاء الحصّة" : "الخروج من القسم", kit: "حقيبة المادّة", status: "حالتي", privacy: "من يدخل إلى القسم؟",
+  };
+  const panelBody = (): ReactNode => {
+    switch (panel) {
+      case "chat": return <ChatPanel roomId={roomId} isOwner={isOwner} canModerate={isPrivileged} />;
+      case "class": return (
+        <div className="q-pad">
+          <div className="q-two">
+            <button type="button" className="q-btn q-soft" onClick={act(() => (isPrivileged ? setInvite(true) : share()))}><Glyph name="link" />دعوة</button>
+            {isOwner && !peers && <button type="button" className="q-btn" onClick={muteAll}><Glyph name="micoff" />إيقاف كلّ الميكروفونات</button>}
+          </div>
+          {isOwner && !peers && (
+            <label className="q-switch"><input type="checkbox" checked={x.voiceOpen} onChange={(e) => x.setVoiceOpen(e.target.checked)} /><span><strong>الكلام مفتوح للجميع</strong>كلّ تلميذ يفتح ميكروفونه دون إذن.</span></label>
+          )}
+          <ParticipantsPanel
+            members={x.members} hands={x.hands} mods={x.mods} ownerId={room.ownerId} myUid={user.uid} isOwner={isOwner} ownerStatus={x.ownerStatus}
+            onPromote={isOwner ? (uid) => void (x.mods.has(uid) ? demoteMod(roomId, uid) : promoteToMod(roomId, uid)) : undefined}
+            onKick={isPrivileged ? (uid) => void kickUser(roomId, uid) : undefined}
+            onGrantMic={isOwner ? x.grant : undefined}
+          />
+        </div>
+      );
+      case "ask": return <div className="q-pad"><AnonAskForm onSend={(t) => { sendAnonQuestion(roomId, t).then(() => toast.success("وصل سؤالك إلى الأستاذ دون اسمك")).catch(() => toast.error("لم يُرسل السؤال. أعد المحاولة.")); open(null); }} /></div>;
+      case "questions": return <div className="q-pad"><AnonQuestionsList roomId={roomId} questions={x.anon} /></div>;
+      case "files": return <RoomFiles roomId={roomId} isOwner={isOwner} />;
+      case "notes": return <RoomNotes roomId={roomId} isOwner={isOwner} canEdit={isPrivileged} roomName={room.name} />;
+      case "book": return <Notebook book={book} onCopy={copyBoard} canCopy={onBoard} />;
+      case "equation": return <EquationBuilder subject={room.subject} onClose={() => open(null)} onPut={(t) => { showBoard(); board.current?.write(t); open(null); }} />;
+      case "kit": return <KitPanel subject={room.subject} onInsert={insert} onEquation={() => open("equation")} onClose={() => open(null)} />;
+      case "guide": return <Guide kind={kind} onTips={() => { open(null); tips.start(); }} />;
+      case "halqa": return <HalqaSetup onOpen={openHalqa} />;
+      case "pin": return <PinForm value={q.state.pinned ?? ""} onSave={(t) => { q.patch({ pinned: t }); open(null); }} />;
+      case "steps": return <StepsForm steps={steps} onSave={(s) => { q.patch({ steps: s, step: Math.min(step, s.length - 1) }); open(null); }} />;
+      case "poll": return x.poll ? <RoomPollPanel roomId={roomId} poll={x.poll} isOwner={isOwner} myUid={user.uid} /> : null;
+      case "status": return (
+        <div className="q-pad q-list">
+          {([["available", "متاح", "يراك التلاميذ حاضراً."], ["busy", "مشغول", "يعرف التلاميذ أنّك لن تردّ الآن."], ["brb", "سأعود بعد قليل", "تظهر للجميع حتى لا يخرجوا."]] as [OwnerStatus, string, string][]).map(([id, t, d]) => (
+            <button key={id} type="button" aria-pressed={x.ownerStatus === id} onClick={() => { void setOwnerStatus(roomId, id); open(null); }}><strong>{t}</strong>{d}</button>
+          ))}
+        </div>
+      );
+      case "privacy": return (
+        <div className="q-pad q-list">
+          {([["public", "الجميع", "يظهر القسم في قائمة الغرف وفي البحث."], ["private", "بالدعوة فقط", "لا يظهر في القائمة. يدخل إليه من عنده الرابط."]] as ["public" | "private", string, string][]).map(([id, t, d]) => (
+            <button
+              key={id} type="button" aria-pressed={id === "private" ? room.type === "private" : room.type !== "private"}
+              onClick={() => { setRoomVisibility(roomId, id).then(() => { toast.success(id === "private" ? "صار القسم بالدعوة فقط" : "صار القسم مفتوحاً للجميع"); open(null); }).catch(() => toast.error("لم يُحفظ التغيير. أعد المحاولة.")); }}
+            ><strong>{t}</strong>{d}</button>
+          ))}
+        </div>
+      );
+      case "exit": return (
+        <div className="q-pad q-exit">
+          {isOwner
+            ? <p>{others > 1 ? `ما زال في القسم ${others - 1} غيرك. إن خرجت بقي القسم مفتوحاً لهم، وتعود إليه متى شئت.` : "السبورة والملفّات محفوظة. تعود إليها متى شئت."}</p>
+            : <p>كرّاسك محفوظ في هذا الجهاز{book.pages.length ? `، وفيه ${book.pages.length} من صور السبورة` : ""}. تعود إلى القسم متى شئت.</p>}
+          {!isOwner && onBoard && <button type="button" className="q-btn q-soft" onClick={copyBoard}><Glyph name="book" />انسخ السبورة قبل الخروج</button>}
+          {!isOwner && room.ownerRole === "teacher" && <button type="button" className="q-btn" onClick={act(() => setRate(true))}><Glyph name="star" />قيّم الأستاذ</button>}
+          <button type="button" className="q-btn q-danger" onClick={leave}><Glyph name="out" />{isOwner ? "خروج" : "الخروج من القسم"}</button>
+          <button type="button" className="q-btn" onClick={() => open(null)}>البقاء في القسم</button>
+        </div>
+      );
+      case "tools": return (
+        <Tools groups={isOwner ? [
+          { t: "على الجدار", items: [
+            { g: "pen", t: "السبورة", d: "اكتب واشرح", on: tool === "whiteboard", run: wall("whiteboard") },
+            { g: "play", t: "فيديو", d: "يوتيوب أو Drive، يُعرض عند الجميع معاً", on: tool === "video", run: wall("video") },
+            { g: "file", t: "الملفّات", d: "اعرض PDF أو صورة", on: tool === "files", run: wall("files") },
+            { g: "note", t: "مطويّة الدرس", d: "نصّ يكتبه الأستاذ ويقرؤه الجميع", on: tool === "notes", run: wall("notes") },
+            sc.canShare && { g: "screen" as GlyphName, t: sc.sharing ? "أوقف مشاركة الشاشة" : "مشاركة الشاشة", d: "عرض شرائح أو برنامج من حاسوبك", on: sc.sharing, run: act(() => (sc.sharing ? sc.stop?.() : (sc.startWith ? sc.startWith("main") : sc.start?.()))) },
+            tool !== "whiteboard" && { g: "table" as GlyphName, t: x.split.b ? "شاشة واحدة" : "سبورة بجانبه", d: "تشرح على السبورة والمحتوى ظاهر", on: !!x.split.b, run: act(() => (x.split.b ? x.closeSecond() : x.openSecond("whiteboard"))) },
+          ] },
+          { t: "مع التلاميذ", items: [
+            { g: "poll", t: "استطلاع", d: "سؤال باختيارات والنتيجة فوراً", run: act(() => (x.poll?.open ? open("poll") : setPollNew(true))) },
+            { g: "target", t: "تمرين مباشر", d: "كلّ تلميذ يحلّه عنده ويرسله", on: !!challenge, run: act(() => (challenge ? setChPanel(true) : setChNew(true))) },
+            { g: "clock", t: "مؤقّت", d: "وقت ظاهر للجميع", run: act(() => setTimer(true)) },
+            { g: "cap", t: exam ? "أوراق الامتحان" : "امتحان تجريبي", d: exam ? "المتابعة والتصحيح" : "موضوع كامل في ظروف البكالوريا", on: !!exam, run: act(() => (exam ? setExGrade(true) : setExSetup(true))) },
+            exam && exam.status === "running" && { g: (isExamPaused(exam) ? "play" : "pause") as GlyphName, t: isExamPaused(exam) ? "استئناف الامتحان" : "إيقاف الوقت مؤقّتاً", d: "لتشرح نقطة للجميع", run: act(() => void (isExamPaused(exam) ? resumeExam(roomId) : pauseExam(roomId, false))) },
+            { g: "q", t: "أسئلة بلا أسماء", d: "ما أرسله التلاميذ", badge: unanswered, run: () => open("questions") },
+            { g: "ring", t: "الجلسة", d: "حلقة نقاش بالدور أو مفتوحة", on: !!halqa, run: () => (halqa ? endHalqa() : open("halqa")) },
+          ] },
+          { t: "القسم", items: [
+            { g: "pin", t: "يبقى مكتوباً", d: "قانون يظلّ ظاهراً طول الحصّة", on: !!q.state.pinned, run: () => open("pin") },
+            { g: "flag", t: "مسار الحصّة", d: "المراحل ووقت كلّ واحدة", run: () => open("steps") },
+            { g: "group", t: "الحاضرون", d: "الكلمة والمساعدون", badge: x.hands.length, run: () => open("class") },
+            { g: "door", t: "من يدخل؟", d: room.type === "private" ? "الآن: بالدعوة فقط" : "الآن: الجميع", run: () => open("privacy") },
+            room.isPaid && { g: "key" as GlyphName, t: "كود الدخول", d: "لتلميذ دفع ثمن الحصّة", run: act(() => void accessCode()) },
+            { g: "bell", t: "حالتي", d: "متاح، مشغول، سأعود", run: () => open("status") },
+            { g: "chat", t: "الدردشة", d: "رسائل القسم", badge: x.unread, run: () => open("chat") },
+          ] },
+          { t: "على جهازي", items: [
+            canHideBrowserChrome() && { g: "full" as GlyphName, t: full ? "الخروج من ملء الشاشة" : "ملء الشاشة", d: "السبورة على كامل الشاشة", on: full, run: act(goFull) },
+            { g: "book", t: "كرّاسي", d: "صور السبورة وملاحظاتي", run: () => open("book") },
+            { g: "q", t: guideTitle(kind), d: "دليل قصير والتلميحات", run: () => open("guide") },
+            onClassic && { g: "swap" as GlyphName, t: "الشكل القديم", d: "العودة إلى الغرفة السابقة، للجميع", run: act(onClassic) },
+          ] },
+        ] : [
+          { t: "الحصّة", items: [
+            { g: "q", t: "اسأل الأستاذ", d: "سؤال مكتوب دون اسمك", run: () => open("ask") },
+            { g: "file", t: "ملفّات القسم", d: "الدروس والتمارين", run: () => open("files") },
+            { g: "note", t: "مطويّة الدرس", d: "ما كتبه الأستاذ", run: () => open("notes") },
+            { g: "group", t: "الحاضرون", d: "من معك في القسم", run: () => open("class") },
+            { g: "chat", t: "الدردشة", d: "رسائل القسم", badge: small ? 0 : x.unread, run: () => open("chat") },
+          ] },
+          { t: "على جهازي", items: [
+            { g: "book", t: "كرّاسي", d: "صور السبورة وملاحظاتي", run: () => open("book") },
+            canHideBrowserChrome() && { g: "full" as GlyphName, t: full ? "الخروج من ملء الشاشة" : "ملء الشاشة", d: "السبورة على كامل الشاشة", on: full, run: act(goFull) },
+            { g: "link", t: "رابط القسم", d: "أرسله إلى زميلك", run: act(share) },
+            { g: "q", t: guideTitle(kind), d: "دليل قصير والتلميحات", run: () => open("guide") },
+          ] },
+        ]} />
+      );
+      default: return null;
+    }
+  };
+  const bare = panel === "kit";
+  const docked = wide && !!panel;
+
+  const actions = (
+    <>
+      <button type="button" className="q-act q-act-hand" data-tour="hand" aria-pressed={!!x.myHand} onClick={x.toggleHand}>
+        <Glyph name="hand" size={23} /><span>{x.myHand ? (x.hands.length > 1 ? `يدك مرفوعة، دورك ${x.myHand}` : "يدك مرفوعة") : "ارفع يدك"}</span>
+      </button>
+      <button type="button" className="q-act q-act-stuck" data-tour="stuck" aria-pressed={pulse.stuckMine} onClick={() => pulse.send(pulse.stuckMine ? null : "stuck")}>
+        <Glyph name="q" size={22} /><span>{pulse.stuckMine ? "وصلت إلى الأستاذ" : "ما فهمتش هنا"}</span>
+      </button>
+      <button type="button" className="q-act" data-tour="rewind" disabled={!onBoard} aria-pressed={rewound} onClick={() => (rewound ? board.current?.live() : board.current?.rewind())}>
+        <Glyph name="back" size={22} /><span>{rewound ? "إلى المباشر" : "قبل دقيقة"}</span>
+      </button>
+    </>
+  );
+
+  /* على الهاتف تنزل بطاقة السؤال تحت السبورة: التلميذ يجيب عمّا يراه */
+  const under = small && !isOwner && !exam && !night && !watch;
+  const askCard = (
+    <div className="q-ask" role="dialog" aria-label="هل فهمت؟">
+      <strong>هل فهمت هذه النقطة؟</strong>
+      <div>
+        <button type="button" className="q-btn q-primary" aria-pressed={pulse.mine === "ok"} onClick={() => pulse.send("ok")}><Glyph name="check" />نعم، فهمت</button>
+        <button type="button" className="q-btn q-amber" aria-pressed={pulse.mine === "no"} onClick={() => pulse.send("no")}>لا، أعد الشرح</button>
+      </div>
+      <span>{pulse.mine === "ok" || pulse.mine === "no" ? "وصل جوابك. يمكنك تغييره." : "جوابك يصل دون اسمك."}</span>
+    </div>
+  );
+
+  return (
+    <main
+      ref={main} className="q-room" data-kind={isOwner || peers ? "host" : "guest"} data-small={small || undefined} data-flat={flat || undefined}
+      data-watch={watch ? (picking ? "pick" : "on") : undefined} data-exam={exam ? "" : undefined} data-night={night || undefined} dir="rtl"
+    >
+      {watch && w.thumb && <div className="q-amb" aria-hidden="true"><i style={{ backgroundImage: `url(${w.thumb})` }} /></div>}
+      <header className="q-head">
+        <div className="q-title">
+          <h1>{q.state.topic || room.name}</h1>
+          <p>{small ? stepLine || subject : [subject, `${others} في القسم`].filter(Boolean).join("، ")}</p>
+        </div>
+        {!small && !flat && !exam && (
+          <ol className="q-steps" aria-label="مسار الحصّة">
+            {steps.map((s, i) => (
+              <li key={`${s.t}${i}`} data-cur={(i === step && !!q.state.stepAt) || undefined} data-done={(i < step && !!q.state.stepAt) || undefined}>
+                {isOwner
+                  ? <button type="button" onClick={() => goStep(i)}>{s.t}{i === step && rest !== null ? (rest > 0 ? `، بقي ${rest} د` : "، انتهى وقته") : ""}</button>
+                  : <span>{s.t}{i === step && rest !== null && rest > 0 ? `، بقي ${rest} د` : ""}</span>}
+              </li>
+            ))}
+          </ol>
+        )}
+        <div className="q-head-btns">
+          {isOwner && !small && !exam && (
+            <button type="button" className="q-btn q-ink" data-tour="halqa" onClick={() => (halqa ? endHalqa() : open("halqa"))}><Glyph name="ring" />{halqa ? "إنهاء الجلسة" : "افتح الجلسة"}</button>
+          )}
+          {!small && <button type="button" className="q-btn" onClick={() => (isPrivileged ? setInvite(true) : share())}><Glyph name="link" />دعوة</button>}
+          {!small && (!watch || flat) && (
+            <button type="button" className="q-btn" aria-pressed={panel === "chat"} onClick={() => open(panel === "chat" ? null : "chat")}><Glyph name="chat" />الدردشة{x.unread > 0 && <b className="q-badge">{x.unread > 99 ? "99+" : x.unread}</b>}</button>
+          )}
+          <button type="button" className="q-btn q-sq" onClick={() => open(panel === "guide" ? null : "guide")} aria-label={guideTitle(kind)} title={guideTitle(kind)}><Glyph name="q" /></button>
+          {watch && isOwner && <button type="button" className="q-btn" onClick={() => x.pickTool("whiteboard")}><Glyph name="pen" />السبورة</button>}
+          {small && (!isOwner || watch) && <button type="button" className="q-btn q-sq" onClick={() => open("tools")} aria-label={isOwner ? "أدوات الحصّة" : "أدواتي"}><Glyph name="more" /></button>}
+          <button type="button" className="q-btn q-sq q-out" onClick={() => open("exit")} aria-label={isOwner ? "إنهاء الحصّة" : "الخروج من القسم"}><Glyph name="out" /></button>
+        </div>
+      </header>
+
+      <div className="q-body">
+        {kitOpen && wide && canDraw && onBoard && !night && <KitPanel subject={room.subject} onInsert={insert} onEquation={() => open("equation")} onClose={() => setKitOpen(false)} />}
+
+        <section className="q-wall">
+          <div className="q-frame">
+            {q.state.pinned && !exam && !small && !flat && (
+              <aside className="q-pinned">
+                <b><Glyph name="pin" size={17} />يبقى مكتوباً</b>
+                <p>{q.state.pinned}</p>
+                {isOwner && <button type="button" onClick={() => open("pin")}>تعديل</button>}
+              </aside>
+            )}
+            <div className="q-stage">
+              <RoomStage
+                roomId={roomId} roomName={room.name} subject={room.subject ?? undefined} isOwner={isOwner} isPrivileged={isPrivileged}
+                tool={tool} second={x.split.b} ratio={x.split.ratio} memberCount={others} ownerStatus={x.ownerStatus}
+                onPickTool={isOwner ? x.pickTool : undefined} onRatio={isOwner ? x.setRatio : undefined} onSwap={isOwner ? x.swapPanes : undefined}
+                onCloseSecond={isOwner ? x.closeSecond : undefined} onExpand={isOwner ? x.expandPane : undefined} examPaused={isExamPaused(exam)}
+                onVideoEnded={w.next} onVideoPicking={setPicking}
+                board={{ canDraw, apiRef: board, kitOpen: kitOpen || panel === "kit", onToggleKit: canDraw ? toggleKit : undefined, onRewind }}
+                examLayer={exam ? <ExamStage roomId={roomId} roomName={room.name} session={exam} isOwner={isOwner} uid={user.uid} userName={user.displayName || "تلميذ"} onLeaveRoom={() => router.push("/rooms")} /> : undefined}
+              />
+              {isOwner && pulse.stuck > 0 && !exam && (
+                <button type="button" className="q-stuck" onClick={pulse.clearStuck} title="اضغط بعد إعادة الشرح"><Glyph name="q" size={18} />{pulse.stuck === 1 ? "تلميذ توقّف هنا" : `${pulse.stuck} توقّفوا هنا`}</button>
+              )}
+              {askNow && !under && askCard}
+              {x.poll?.open && panel !== "poll" && (
+                <div className="q-pollcard"><header><Glyph name="poll" />استطلاع الآن</header><RoomPollPanel roomId={roomId} poll={x.poll} isOwner={isOwner} myUid={user.uid} /></div>
+              )}
+              {!isOwner && !exam && <StudentChallengeLayer roomId={roomId} uid={user.uid} name={user.displayName || "تلميذ"} subject={room.subject} roomName={room.name} />}
+              <RoomTimerDisplay roomId={roomId} isOwner={isOwner} hidden={!!exam} />
+              {watch && <RoomActivityToasts members={x.members} hands={x.hands} mods={x.mods} activePoll={x.poll} isOwner={isOwner} isMod={x.isMod} myUid={user.uid} />}
+            </div>
+          </div>
+        </section>
+
+        {watch && !flat && !(small && picking) && (
+          <section className="q-feed dark" aria-label="المشاهدة والدردشة">
+            <NowPlaying w={w} isOwner={isOwner} ownerName={room.ownerName || "صاحب الغرفة"} queueOpen={queueOpen} onQueue={() => setQueueOpen((o) => !o)} onInvite={() => (isPrivileged ? setInvite(true) : share())} />
+            {queueOpen && <WatchQueue w={w} isOwner={isOwner} uid={user.uid} name={user.displayName || "تلميذ"} />}
+            <ChatPanel
+              roomId={roomId} isOwner={isOwner} canModerate={isPrivileged}
+              lead={<WatchCards roomId={roomId} roomName={room.name} isPrivate={room.type === "private"} isOwner={isOwner} me={{ uid: user.uid, name: user.displayName || "تلميذ" }} inside={inside} onPrivacy={() => open("privacy")} onMore={() => (isOwner ? setInvite(true) : open("class"))} />}
+              start={small ? <>{micBtn}{!isOwner && !peers && <button type="button" className="q-now-b q-wh" aria-pressed={!!x.myHand} onClick={x.toggleHand} aria-label={x.myHand ? "إنزال اليد" : "ارفع يدك"}><Glyph name="hand" /></button>}</> : undefined}
+            />
+          </section>
+        )}
+
+        {!isOwner && !peers && wide && !docked && !exam && !watch && (
+          <aside className="q-side">
+            <div className="q-teacher" data-loud={ownerLoud || undefined}>
+              <LiveAvatar uid={room.ownerId} name={room.ownerName || "؟"} size="lg" />
+              <div><strong>{room.ownerName || "الأستاذ"}</strong><span>{ownerLoud ? "يشرح الآن" : x.members.some((m) => m.uid === room.ownerId) ? (x.ownerStatus === "brb" ? "يعود بعد قليل" : x.ownerStatus === "busy" ? "مشغول الآن" : "في القسم") : "لم يدخل بعد"}</span></div>
+            </div>
+            <div className="q-book" data-tour="copy"><h2><Glyph name="book" />كرّاسي</h2><Notebook book={book} onCopy={copyBoard} canCopy={onBoard} /></div>
+          </aside>
+        )}
+
+        {panel && (
+          <>
+            {!docked && <button type="button" className="q-scrim" aria-label="إغلاق" onClick={() => open(null)} />}
+            <aside className="q-panel" data-p={panel} aria-label={panelTitle[panel]}>
+              {!bare && <header><h2>{panelTitle[panel]}</h2><button type="button" className="q-x" onClick={() => open(null)} aria-label="إغلاق"><Glyph name="x" /></button></header>}
+              <div className="q-panel-body">{panelBody()}</div>
+            </aside>
+          </>
+        )}
+      </div>
+
+      {under && (
+        <section className="q-under">
+          {askNow && askCard}
+          <div className="q-under-top">
+            <LiveAvatar uid={room.ownerId} name={room.ownerName || "؟"} size="sm" />
+            <strong>{peers ? "الزملاء" : room.ownerName}</strong><span>{ownerLoud ? "يتكلّم الآن" : `${others} في القسم`}</span>
+            <button type="button" className="q-mini" data-tour="copy" onClick={copyBoard} disabled={!onBoard}><Glyph name="book" size={17} />انسخ السبورة</button>
+          </div>
+          <div className="q-under-chat"><ChatPanel roomId={roomId} isOwner={false} canModerate={isPrivileged} /></div>
+        </section>
+      )}
+
+      {small && isOwner && !exam && !night && !watch && <Desks {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods }} ownerId={room.ownerId} myUid={user.uid} onGrant={x.grant} onRevoke={x.revoke} onLower={x.lower} onMod={(uid) => void (x.mods.has(uid) ? demoteMod(roomId, uid) : promoteToMod(roomId, uid))} onKick={(uid) => void kickUser(roomId, uid)} onAll={() => open("class")} max={30} />}
+
+      {!(watch && small && !flat) && <footer className="q-foot">
+        {isOwner ? (small ? (
+          <>
+            <button type="button" className="q-act" data-tour="halqa" onClick={() => (halqa ? endHalqa() : open("halqa"))}><Glyph name="ring" /><span>{halqa ? "إنهاء الجلسة" : "الجلسة"}</span></button>
+            <button type="button" className="q-act" data-tour="pulse" aria-pressed={!!q.state.round} onClick={() => { if (q.state.round) { q.patch({ round: 0 }); pulse.clear(); } else { pulse.clear(); q.patch({ round: Date.now() }); } }}><Glyph name="check" /><span>{q.state.round ? `${pulse.ok} نعم، ${pulse.no} لا` : "فهمتم؟"}</span></button>
+            {micBtn}
+            <button type="button" className="q-act" onClick={() => open("chat")}><Glyph name="chat" /><span>الدردشة</span>{x.unread > 0 && <b className="q-badge">{x.unread > 99 ? "99+" : x.unread}</b>}</button>
+            <button type="button" className="q-act" data-tour="tools" onClick={() => open("tools")}><Glyph name="gear" /><span>الأدوات</span>{unanswered > 0 && <b className="q-badge">{unanswered}</b>}</button>
+          </>
+        ) : (
+          <>
+            <div className="q-micbox">{micBtn}<div><strong>{micText}</strong><span>{sc.micOn ? "اضغط لإغلاق الميكروفون" : "اضغط لتتكلّم"}</span></div></div>
+            <Desks {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods }} ownerId={room.ownerId} myUid={user.uid} onGrant={x.grant} onRevoke={x.revoke} onLower={x.lower} onMod={(uid) => void (x.mods.has(uid) ? demoteMod(roomId, uid) : promoteToMod(roomId, uid))} onKick={(uid) => void kickUser(roomId, uid)} onAll={() => open("class")} max={wide ? 11 : 6} />
+            {!flat && !exam && pulseBox}
+            <button type="button" className="q-btn q-toolsbtn" data-tour="tools" aria-pressed={panel === "tools"} onClick={() => open(panel === "tools" ? null : "tools")}><Glyph name="gear" />أدوات الحصّة{unanswered > 0 && <b className="q-badge">{unanswered}</b>}</button>
+          </>
+        )) : (
+          <>
+            {!exam && (peers ? (
+              !small && <Desks {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods }} ownerId="" myUid={user.uid} onAll={() => open("class")} max={wide ? 11 : 6} />
+            ) : actions)}
+            <div className="q-micbox">{micBtn}{!small && <div><strong>{micText}</strong><span>{sc.micOn ? "اضغط لإغلاقه" : canTalk ? "اضغط لتتكلّم" : "ارفع يدك أوّلاً"}</span></div>}</div>
+            {!small && <button type="button" className="q-act" aria-pressed={panel === "tools"} onClick={() => open(panel === "tools" ? null : "tools")}><Glyph name="more" /><span>المزيد</span></button>}
+          </>
+        )}
+      </footer>}
+
+      {night && (
+        <Halqa
+          roomId={roomId} halqa={halqa!} members={x.members} hands={x.hands} mics={mics} speaking={speaking}
+          myUid={user.uid} isHost={isOwner} ownerId={room.ownerId} onNext={next} onGive={give} onEnd={endHalqa}
+        />
+      )}
+
+      {/* محرّك الصوت يعمل هنا بلا واجهة؛ رسائله تُعرض في الطبقة العليا */}
+      <div className="q-voice" aria-hidden="true" inert>
+        <RoomVoiceBar
+          roomId={roomId} isOwner={isOwner} ready={live} canAdmin={role === "admin"} ownerId={room.ownerId}
+          voiceOpen={x.voiceOpen || peers} onToggleVoiceOpen={isOwner ? x.setVoiceOpen : undefined} embedded
+        />
+      </div>
+
+      <InviteSheet open={invite} onClose={() => setInvite(false)} roomId={roomId} roomName={room.name} />
+      {pollNew && isOwner && <CreatePollModal roomId={roomId} onClose={() => setPollNew(false)} />}
+      {isOwner && (
+        <>
+          <RoomTimerButton roomId={roomId} open={timer} onOpenChange={setTimer} hideTrigger />
+          <CreateChallengeSheet roomId={roomId} open={chNew} onClose={() => setChNew(false)} />
+          <ExamSetupSheet roomId={roomId} open={exSetup} onClose={() => setExSetup(false)} teacherUid={user.uid} />
+          <ExamGradingSheet roomId={roomId} roomName={room.name} grader={{ uid: user.uid, name: user.displayName || "الأستاذ" }} open={exGrade} onClose={() => setExGrade(false)} />
+        </>
+      )}
+      {isOwner && chPanel && (
+        <div className="q-over" role="dialog" aria-label="حلول التمرين">
+          <div><header><h2>حلول التمرين</h2><button type="button" className="q-x" onClick={() => setChPanel(false)} aria-label="إغلاق"><Glyph name="x" /></button></header>
+            <TeacherChallengePanel roomId={roomId} memberCount={others} />
+            <button type="button" className="q-btn" onClick={() => { setChPanel(false); setChNew(true); }}>تمرين جديد</button></div>
+        </div>
+      )}
+      {!isOwner && <RateTeacherSheet teacherUid={room.ownerId} teacherName={room.ownerName || "الأستاذ"} studentUid={user.uid} studentName={user.displayName || "تلميذ"} open={rate} onClose={() => setRate(false)} />}
+      {q.readOnly && isOwner && <p className="q-warn" role="status">لم يُحفظ هذا التغيير. تحقّق من الاتّصال ثمّ أعد المحاولة.</p>}
+      <Tips kind={kind} i={tips.i} onGo={tips.setI} onStop={tips.stop} />
+      <div id="bz-room-overlay-root" className="q-overlay" />
+    </main>
+  );
+}
+
+/* ── الكرّاس ── */
+function Notebook({ book, onCopy, canCopy }: { book: ReturnType<typeof useNotebook>; onCopy: () => void; canCopy: boolean }) {
+  const [big, setBig] = useState<string | null>(null);
+  return (
+    <div className="q-nb">
+      <textarea value={book.text} onChange={(e) => book.setText(e.target.value)} placeholder="اكتب هنا ما فهمته بكلماتك…" aria-label="ملاحظاتي" />
+      {book.pages.length > 0 && (
+        <div className="q-nb-pages">
+          {[...book.pages].reverse().map((p) => (
+            <figure key={p.id}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <button type="button" onClick={() => setBig(p.img)} aria-label="تكبير صورة السبورة"><img src={p.img} alt="صورة السبورة" /></button>
+              <figcaption>{new Date(p.at).toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })}<button type="button" onClick={() => book.delPage(p.id)}>حذف</button></figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
+      <button type="button" className="q-btn q-soft" onClick={onCopy} disabled={!canCopy}><Glyph name="plus" />انسخ السبورة إلى الكرّاس</button>
+      {book.failed && <p role="alert">تعذّر الحفظ في هذا الجهاز. انقل ملاحظاتك قبل الخروج.</p>}
+      {big && (
+        <div className="q-nb-big" role="dialog" aria-label="صورة السبورة">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={big} alt="صورة السبورة" />
+          <button type="button" className="q-btn" onClick={() => setBig(null)}><Glyph name="x" />إغلاق</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PinForm({ value, onSave }: { value: string; onSave: (t: string) => void }) {
+  const [t, setT] = useState(value);
+  return (
+    <form className="q-form" onSubmit={(e) => { e.preventDefault(); onSave(t.trim()); }}>
+      <label><span>ما يبقى ظاهراً بجانب السبورة طول الحصّة</span><textarea rows={6} maxLength={1200} value={t} placeholder="قانون، تعريف، أو سؤال الحصّة" onChange={(e) => setT(e.target.value)} /></label>
+      <button type="submit" className="q-btn q-primary">حفظ</button>
+      {value && <button type="button" className="q-btn" onClick={() => onSave("")}>إزالته من الجدار</button>}
+    </form>
+  );
+}
+
+function StepsForm({ steps, onSave }: { steps: { t: string; min?: number }[]; onSave: (s: { t: string; min?: number }[]) => void }) {
+  const [s, setS] = useState(() => steps.map((k) => ({ t: k.t, min: String(k.min ?? "") })));
+  const total = useMemo(() => s.reduce((a, k) => a + (parseInt(k.min, 10) || 0), 0), [s]);
+  const set = (i: number, p: Partial<{ t: string; min: string }>) => setS(s.map((k, j) => (j === i ? { ...k, ...p } : k)));
+  return (
+    <form
+      className="q-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const out = s.filter((k) => k.t.trim()).map((k) => { const m = parseInt(k.min, 10); return { t: k.t.trim().slice(0, 40), ...(m > 0 ? { min: Math.min(240, m) } : {}) }; });
+        if (out.length) onSave(out);
+      }}
+    >
+      {s.map((k, i) => (
+        <div key={i} className="q-steprow">
+          <input value={k.t} maxLength={40} aria-label={`المرحلة ${i + 1}`} onChange={(e) => set(i, { t: e.target.value })} />
+          <input value={k.min} inputMode="numeric" aria-label="بالدقائق" onChange={(e) => set(i, { min: e.target.value.replace(/\D/g, "").slice(0, 3) })} /><span>د</span>
+          <button type="button" className="q-x" aria-label={`حذف ${k.t}`} disabled={s.length < 2} onClick={() => setS(s.filter((_, j) => j !== i))}><Glyph name="x" size={17} /></button>
+        </div>
+      ))}
+      {s.length < 6 && <button type="button" className="q-btn" onClick={() => setS([...s, { t: "", min: "10" }])}><Glyph name="plus" />إضافة مرحلة</button>}
+      <p>المجموع: {total} دقيقة</p>
+      <button type="submit" className="q-btn q-primary">حفظ</button>
+    </form>
+  );
+}
