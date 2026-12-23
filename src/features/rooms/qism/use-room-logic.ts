@@ -17,7 +17,7 @@ import { useStageSplit } from "@/features/rooms/use-stage-split";
 import { listenExam, type ExamSession } from "@/features/rooms/exam-sim/exam-session";
 import { markAttendance } from "@/features/community/teacher-rating";
 import { requestShareInvite } from "@/features/voice/screen-store";
-import { playHandRaiseSound } from "@/lib/sound";
+import { playHandRaiseSound, playMessageSound } from "@/lib/sound";
 
 /* ════════════════════════════════════════════════════════════
    منطق القسم — بلا أيّ شكل
@@ -75,7 +75,10 @@ export function useRoomLogic({
   const [voiceOpen, setVoiceOpenState] = useState(false);
   const [unread, setUnread] = useState(0);
   const chatOpen = useRef(false);
-  const seen = useRef(-1);
+  /** آخر رسالة وصلت والدردشة مغلقة: لمحة قصيرة فوق الزرّ */
+  const [peek, setPeek] = useState<{ id: string; name: string; text: string } | null>(null);
+  const seen = useRef<string | null | undefined>(undefined);
+  const rang = useRef(0);
   const anonSeen = useRef(0);
   const handSeen = useRef(0);
 
@@ -92,12 +95,20 @@ export function useRoomLogic({
       listenOwnerStatus(roomId, setOwnerStatus),
       listenKicked(roomId, user.uid, (k) => { if (k) router.replace("/rooms"); }),
       listenMessages(roomId, (msgs) => {
-        const n = msgs.length;
-        const last = msgs[n - 1];
-        if (seen.current >= 0 && n > seen.current && last?.userId !== user.uid && !chatOpen.current) {
-          setUnread((c) => c + n - seen.current);
-        }
-        seen.current = n;
+        /* العدّ من معرّف آخر رسالة لا من طول القائمة: القائمة تقف عند 200،
+           والطول كان يُقرأ داخل setState بعد أن يتغيّر فيُضاف صفر دائماً. */
+        const last = msgs[msgs.length - 1];
+        const before = seen.current;
+        seen.current = last?.id ?? null;
+        if (before === undefined || !last || last.id === before || chatOpen.current) return;
+        const at = before ? msgs.findIndex((m) => m.id === before) : -1;
+        if (before && at < 0) return;                       // حُذفت رسالة، لم تصل واحدة
+        const fresh = msgs.slice(at + 1).filter((m) => m.userId !== user.uid);
+        if (!fresh.length) return;
+        setUnread((c) => c + fresh.length);
+        const m = fresh[fresh.length - 1];
+        setPeek({ id: m.id, name: m.userName, text: m.type === "image" ? "صورة" : m.type === "file" ? m.fileName || "ملفّ" : m.text || "" });
+        if (Date.now() - rang.current > 8000) { rang.current = Date.now(); try { playMessageSound(); } catch { /* الصوت مساعد */ } }
       }),
       onValue(ref(rtdb, `roomLive/${roomId}/voiceOpen`), (s) => setVoiceOpenState(s.val() === true), () => {}),
       onValue(ref(rtdb, `roomLive/${roomId}/hands`), (s) => {
@@ -186,12 +197,13 @@ export function useRoomLogic({
   const lower = useCallback((uid: string) => { void remove(ref(rtdb, `roomLive/${roomId}/hands/${uid}`)); }, [roomId]);
   const setVoiceOpen = useCallback((o: boolean) => { void set(ref(rtdb, `roomLive/${roomId}/voiceOpen`), o); }, [roomId]);
 
-  const onChat = useCallback((open: boolean) => { chatOpen.current = open; if (open) setUnread(0); }, []);
+  const onChat = useCallback((open: boolean) => { chatOpen.current = open; if (open) { setUnread(0); setPeek(null); } }, []);
+  useEffect(() => { if (!peek) return; const t = window.setTimeout(() => setPeek(null), 5000); return () => window.clearTimeout(t); }, [peek]);
 
   return {
     roomId, isOwner, isMod, isPrivileged, live, mods, members, tool, pickTool, setTool, roomState, setRoomState,
     split, openSecond, closeSecond, setRatio, swapPanes, expandPane, banned, exam, poll, anon, hands, ownerStatus,
-    voiceOpen, setVoiceOpen, unread, onChat, startExam, setStartExam, myHand, toggleHand, grant, revoke, lower,
+    voiceOpen, setVoiceOpen, unread, peek, onChat, startExam, setStartExam, myHand, toggleHand, grant, revoke, lower,
   };
 }
 

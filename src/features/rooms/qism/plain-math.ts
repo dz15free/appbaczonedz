@@ -49,6 +49,25 @@ export function plainToTex(src: string): string {
   return conv(s);
 }
 
+const AR = /[\u0600-\u06FF]/;
+/* `23/12` و`12-15` تاريخ وصفحات لا كسر وطرح */
+const FORMULA = /[\^_=<>≤≥≠√→]|sqrt|^[-−]\d|[A-Za-z)]\s*[+\-−*/]\s*[\w(]|[\w)]\s*[+\-−*/]\s*[A-Za-z(]/;
+
+/** قطع الجملة المختلطة: عربيّ، ومعادلة، ونصّ لاتينيّ عاديّ */
+export function mixed(line: string): { math: boolean; s: string }[] {
+  return line.split(/([^\u0600-\u06FF«»]+)/).filter(Boolean).map((s) => ({ math: !AR.test(s) && FORMULA.test(s.trim()) && /[\w√]/.test(s), s }));
+}
+
+/** ما كُتب بأداة الكتابة كما يُخزَّن: الرياضيات فيه معادلات، والعربية حولها كما هي */
+export function typedToTex(v: string): string {
+  if (/\\|https?:/.test(v)) return v;
+  if (!AR.test(v)) return /[\^_]|sqrt|[\w)]\/\(|\)\//.test(v) ? plainToTex(v) : v;
+  const runs = mixed(v);
+  if (!runs.some((r) => r.math)) return v;
+  const out = runs.map((r) => (r.math ? r.s.replace(/^(\s*)([\s\S]*?)(\s*)$/, (_, a, b, c) => a + plainToTex(b) + c) : r.s)).join("");
+  return /[\^_{}\\]/.test(out) ? out : `${out}{}`;
+}
+
 function conv(s: string): string {
   let out = "";
   let i = 0;

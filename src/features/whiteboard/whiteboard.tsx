@@ -5,9 +5,10 @@ import { useCallback, useEffect, useRef, useState, type MutableRefObject, type R
 import { createPortal } from "react-dom";
 import { ChalkTray, type TrayQuick } from "@/features/whiteboard/chalk-tray";
 import { NIGHT, CHALK_FONT, toChalk, BOARD_REF_W, type BoardApi, type KitShape } from "@/features/whiteboard/night";
-import { pickShape, boundsOf, describeShape, closedPathName, setTextRef, type Bounds } from "@/features/whiteboard/shape-geometry";
+import { pickShape, boundsOf, describeShape, closedPathName, setTextRef, TEXT_PAD, type Bounds } from "@/features/whiteboard/shape-geometry";
 import { drawMath, looksLikeMath } from "@/features/whiteboard/math-render";
-import { plainToTex } from "@/features/rooms/qism/plain-math";
+import { typedToTex } from "@/features/rooms/qism/plain-math";
+import { parseTex, toPlain } from "@/features/whiteboard/math-tree";
 import { ShapeActionsSheet } from "@/features/whiteboard/shape-actions";
 import {
   listenMarks, listenSavedMarks, recordMarkSaved, tagInfo,
@@ -51,6 +52,9 @@ interface Point {
   y: number;
 }
 type Kind = "pen" | "highlighter" | "line" | "arrow" | "rect" | "ellipse" | "text" | "note" | "arc" | "angle" | "eraser";
+/** أوّل حرف في النصّ عربيّ: يُكتب من اليمين */
+const ARABIC_START = /^[^\p{L}]*[\u0600-\u06FF]/u;
+
 interface Shape {
   id: string;
   uid: string;
@@ -1880,7 +1884,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
      كان النصّ يُكتب في `window.prompt` — نافذة نظام تقطع الشرح، ولا
      ترى فيها أين سيقع النصّ ولا بأيّ مقاس. الآن حقل يظهر **في مكانه
      على اللوح** بنفس الخطّ والمقاس واللون، فما تكتبه هو ما تراه. */
-  const [editor, setEditor] = useState<{ x: number; y: number; value: string; note?: boolean; editId?: string } | null>(null);
+  const [editor, setEditor] = useState<{ x: number; y: number; right?: number; value: string; note?: boolean; editId?: string } | null>(null);
   const [textSize, setTextSize] = useState(night ? NIGHT_TEXT[1] : TEXT_SIZES[1]);
   const [noteColor, setNoteColor] = useState(0);
   const noteColorRef = useRef(noteColor);
@@ -1964,14 +1968,33 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
   /* تثبيت ما كُتب في الحقل — نصّاً عادياً أو بطاقة لاصقة.
      البطاقة تُحفظ فوراً في بطاقات المراجعة، وهذا نصّ طلبه:
      «هاته البطاقات هي من تضاف كبطاقات مراجعة». */
-  function commitTyped(v: string, ed: { x: number; y: number; note?: boolean; editId?: string }) {
+  /** العربية تبدأ من مكان الضغط وتمتدّ يساراً. تُخزَّن بزاويتها اليسرى كغيرها، فتُقرأ
+      صحيحة في كلّ نسخة من الغرفة. */
+  function startOf(sh: Shape, ed: { x: number; y: number; right?: number }): Point {
+    const b = ARABIC_START.test(sh.text ?? "") ? boundsOf(sh) : null;
+    if (!b) return { x: ed.x, y: ed.y };
+    return { x: Math.max(0.005, (ed.right ?? ed.x) - (b.x1 - b.x0 - 2 * TEXT_PAD)), y: ed.y };
+  }
+  /** خانة الكتابة داخل الجزء الظاهر من اللوح دائماً: على الهاتف يظهر ثلثه فقط */
+  function editorPlace(ed: { x: number; right?: number; value: string }): React.CSSProperties {
+    const s = seen(), least = Math.min(0.9, 130 / ((boardRef.current?.clientWidth ?? BOARD_REF_W) * viewRef.current.k));
+    if (ed.value && !ARABIC_START.test(ed.value)) {
+      const l = Math.max(s.x0, Math.min(ed.x, s.x1 - least));
+      return { left: `${l * 100}%`, maxWidth: `${(s.x1 - l) * 100}%` };
+    }
+    const r = Math.min(s.x1, Math.max(ed.right ?? ed.x, s.x0 + least));
+    return { right: `${(1 - r) * 100}%`, maxWidth: `${(r - s.x0) * 100}%` };
+  }
+  function commitTyped(v: string, ed: { x: number; y: number; right?: number; note?: boolean; editId?: string }) {
     /* تعديل عنصر قائم: نُحدّث نصّه ولا نُنشئ عنصراً ثانياً — وإلّا
        تكرّرت البطاقة وبقيت القديمة تحتها. */
     if (ed.editId) {
       const sh = shapes.current.find((x) => x.id === ed.editId);
       if (sh) {
-        sh.text = v;
-        update(ref(rtdb, `${strokesPath}/${sh.id}`), { text: v });
+        sh.text = ed.note || !night ? v : typedToTex(v);
+        const at = ed.note || !night ? sh.points[0] : startOf(sh, ed);
+        sh.points = [at, ...sh.points.slice(1)];
+        update(ref(rtdb, `${strokesPath}/${sh.id}`), { text: sh.text, points: sh.points });
         fullRedraw();
         return;
       }
@@ -2002,9 +2025,9 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
       return;
     }
     /* ‎x^2+1‎ أو ‎(2x+1)/(x-1)‎ بأداة الكتابة: تُرسم معادلة لا حروفاً متتالية */
-    const tex = night && !/[\u0600-\u06FF\\]|https?:/.test(v) && /[\^_]|sqrt|[\w)]\/\(|\)\//.test(v) ? plainToTex(v) : v;
-    const sh = newShape("text", { x: ed.x, y: ed.y }, tex);
+    const sh = newShape("text", { x: ed.x, y: ed.y }, night ? typedToTex(v) : v);
     sh.size = textSizeRef.current;
+    if (night) sh.points = [startOf(sh, ed)];
     commit(sh);
   }
 
@@ -2064,7 +2087,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
       ...base, kind: "pen", points: [...pts, pts[0]].map(norm),
     });
 
-    if (r.type === "triangle") return closedPath(r.pts);
+    if (r.type === "triangle" || r.type === "polygon") return closedPath(r.pts);
     if (r.type === "rect" && r.angle !== 0) return closedPath(r.pts);
     if (r.type === "ellipse" && r.pts) return closedPath(r.pts);
 
@@ -2375,6 +2398,14 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
   function editText(shape: Shape) {
     const a = shape.points[0];
     if (!a) return;
+    /* جملة عربية فيها معادلة: تُعدَّل كما كُتبت، إن أمكن ردّها بلا نقص */
+    const back = night && shape.kind === "text" && ARABIC_START.test(shape.text ?? "") ? toPlain(parseTex(shape.text!.replace(/\{\}$/, ""))).replace(/\^\((\w)\)/g, "^$1") : null;
+    if (shape.kind === "text" && night && ARABIC_START.test(shape.text ?? "") && (!looksLikeMath(shape.text!) || typedToTex(back!) === shape.text)) {
+      const b = boundsOf(shape);
+      setEditor({ x: a.x, y: a.y, right: b ? b.x1 - TEXT_PAD : a.x, value: looksLikeMath(shape.text!) ? back! : shape.text!, editId: shape.id });
+      setTimeout(() => editorInput.current?.focus(), 0);
+      return;
+    }
     if (shape.kind === "text" && onEditMath && looksLikeMath(shape.text ?? "")) { onEditMath(shape.id, (shape.text ?? "").replace(/\{\}$/, "")); return; }
     setEditor({ x: a.x, y: a.y, value: shape.text ?? "", note: shape.kind === "note", editId: shape.id });
     setTimeout(() => (shape.kind === "note" ? editorArea.current : editorInput.current)?.focus(), 0);
@@ -2490,6 +2521,8 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
 
       <div
         ref={wrapRef}
+        /* المتصفّح يزيح الحاوية ليُظهر المؤشّر أثناء الكتابة، فينفصل اللوح عن مكانه */
+        onScroll={night ? (e) => { if (e.target === e.currentTarget) { e.currentTarget.scrollLeft = 0; e.currentTarget.scrollTop = 0; } } : undefined}
         /* `min-w-0` و`min-h-0` ضروريّتان: القيمة الافتراضية في flexbox هي
            `min-width: auto`، فيستطيع العنصر **تجاوز حاويته** حين يكون
            محتواه عريضاً. فتُقاس المنصّة أوسع من الشاشة على الهاتف،
@@ -2843,11 +2876,13 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
               if (v) commitTyped(v, editor);
               setEditor(null);
             }}
-            dir="auto"
-            placeholder="اكتب ثم Enter"
-            className="absolute z-30 min-w-[120px] rounded-md border-2 bg-white/95 px-1.5 py-0.5 font-bold outline-none"
+            dir={!night ? "auto" : !editor.value || ARABIC_START.test(editor.value) ? "rtl" : "ltr"}
+            size={night ? Math.max(12, editor.value.length + 3) : undefined}
+            placeholder={night ? "اكتب هنا" : "اكتب ثم Enter"}
+            enterKeyHint="done"
+            className={`absolute z-30 rounded-md border-2 bg-white/95 px-1.5 py-0.5 font-bold outline-none ${night ? "bz-typing" : "min-w-[120px]"}`}
             style={{
-              left: `${editor.x * 100}%`,
+              ...(night ? editorPlace(editor) : { left: `${editor.x * 100}%`, maxWidth: `calc(100% - ${editor.x * 100}% - 8px)` }),
               top: `${editor.y * 100}%`,
               borderColor: "var(--bz-blue)",
               color: colorRef.current,
@@ -2856,7 +2891,6 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
                 ? `${(textSize * 8 * (boardRef.current?.clientWidth ?? BOARD_REF_W)) / BOARD_REF_W}px`
                 : `${textSize * 8}px`,
               lineHeight: 1.2,
-              maxWidth: `calc(100% - ${editor.x * 100}% - 8px)`,
             }}
           />
         )}

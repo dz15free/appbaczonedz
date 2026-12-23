@@ -336,10 +336,35 @@ function tree(tex: string): Row {
 
 export interface MathMetrics { w: number; h: number; baseline: number }
 
+/* جملة عربية فيها رياضيات: «نعلم أنّ x²+1 موجب» تُقرأ من اليمين، وكلّ معادلة فيها من
+   اليسار. نقسمها قطعاً ونرصّها من اليمين، وما بدأ برمز رياضيّ يبقى كما هو. */
+function sentence(e: Env, r: Row, px: number): Laid {
+  const s = (i: number) => { const n = r[i]; return n?.t === "c" ? n.s : ""; };
+  const first = r.findIndex((n) => n.t !== "c" || /[\p{L}]/u.test(n.s));
+  if (first < 0 || !ARABIC.test(s(first))) return list(e, r, px);
+  const runs: { ar: boolean; r: Row }[] = [];
+  for (let i = 0; i < r.length; i++) {
+    const c = s(i), last = runs[runs.length - 1];
+    if (c === " ") { last?.r.push(r[i]); continue; }
+    const ar = ARABIC.test(c) || (!!last?.ar && /^[:.!»]$/.test(c) && s(i - 1) !== " ") || (c === "«");
+    if (last && last.ar === ar) last.r.push(r[i]); else runs.push({ ar, r: [r[i]] });
+  }
+  const parts = runs.map((k) => {
+    while (k.r.length && k.r[k.r.length - 1].t === "c" && (k.r[k.r.length - 1] as { s: string }).s === " ") k.r.pop();
+    return k.ar ? word(e, k.r.map((n) => (n as { s: string }).s).join(""), px) : list(e, k.r, px);
+  });
+  const gap = px * 0.3;
+  return {
+    w: parts.reduce((t, p) => t + p.w, gap * (parts.length - 1)),
+    up: Math.max(...parts.map((p) => p.up)), down: Math.max(...parts.map((p) => p.down)),
+    draw(x, y) { let at = x + this.w; for (const p of parts) { at -= p.w; p.draw(at, y); at -= gap; } },
+  };
+}
+
 /** قياس معادلة قبل رسمها — يستعمله حساب حدود العنصر على اللوح */
 export function measureMath(ctx: Ctx, tex: string, px: number): MathMetrics {
   ctx.save();
-  const l = list({ ctx, slots: false, rec: null }, tree(tex), px);
+  const l = sentence({ ctx, slots: false, rec: null }, tree(tex), px);
   ctx.restore();
   return { w: l.w, h: l.up + l.down, baseline: l.up };
 }
@@ -348,7 +373,7 @@ export function measureMath(ctx: Ctx, tex: string, px: number): MathMetrics {
 export function drawMath(ctx: Ctx, tex: string, x: number, y: number, px: number): MathMetrics {
   ctx.save();
   prime(ctx);
-  const l = list({ ctx, slots: false, rec: null }, tree(tex), px);
+  const l = sentence({ ctx, slots: false, rec: null }, tree(tex), px);
   l.draw(x, y + l.up);
   ctx.restore();
   return { w: l.w, h: l.up + l.down, baseline: l.up };
