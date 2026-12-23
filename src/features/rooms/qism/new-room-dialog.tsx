@@ -21,8 +21,6 @@ import "@/features/rooms/qism/new-room.css";
    ثمّ تُكمل جملة واحدة: «في الرياضيات، الآن، ويدخل الجميع».
    ════════════════════════════════════════════════════════════ */
 
-/** الشكل الجديد للغرف التي تُنشأ من هنا. يُقلب إلى true حين يُعتمد للجميع. */
-const NEW_LOOK_DEFAULT = false;
 
 type Doing = "explain" | "peers" | "watch" | "exam";
 const DOING: { id: Doing; t: string; d: string; g: GlyphName; tool: string; name: string; teacher?: boolean }[] = [
@@ -52,7 +50,6 @@ export function NewRoomDialog({ later = false, onClose }: { later?: boolean; onC
   const [price, setPrice] = useState("");
   const [name, setName] = useState("");
   const [branches, setBranches] = useState<BranchMap>({ all: true });
-  const [look, setLook] = useState(NEW_LOOK_DEFAULT);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState<{ id: string; ts: number } | null>(null);
@@ -99,10 +96,9 @@ export function NewRoomDialog({ later = false, onClose }: { later?: boolean; onC
       const id = when === "later"
         ? await scheduleSession({ ...base, scheduledAt: ts })
         : await createRoom({ ...base, type: whoNow === "link" ? "private" : "public" });
-      /* غرفة الزملاء تحتاج الشكل الجديد: السبورة المشتركة فيه وحده */
-      if (look || doing === "peers") {
-        await update(ref(rtdb, `roomLive/${id}/qism`), { on: true, ...(doing === "peers" ? { peers: true } : {}) })
-          .catch(() => toast.error("أُنشئت الغرفة بالشكل المعتاد"));
+      if (doing === "peers") {
+        await update(ref(rtdb, `roomLive/${id}/qism`), { on: true, peers: true })
+          .catch(() => toast.error("أُنشئت الغرفة، لكنّ السبورة المشتركة لم تُفعَّل"));
       }
       if (when === "later") { setDone({ id, ts }); setBusy(false); return; }
       router.push(`/rooms/${id}?start=${pick.tool}`);
@@ -189,12 +185,6 @@ export function NewRoomDialog({ later = false, onClose }: { later?: boolean; onC
                 <summary>خيارات أخرى<Glyph name="down" /></summary>
                 <div>
                   <BranchPicker value={branches} onChange={setBranches} label="الشعبة" />
-                  {doing !== "peers" && (
-                    <label className="q-nr-check" style={{ marginTop: 12 }}>
-                      <input type="checkbox" checked={look} onChange={(e) => setLook(e.target.checked)} />
-                      <span><b>الشكل الجديد للغرفة</b><span>سبورة ليلية وحقيبة لكلّ مادّة. يمكنك الرجوع إلى الشكل القديم من داخلها.</span></span>
-                    </label>
-                  )}
                 </div>
               </details>
               {err && <p className="q-nr-err" role="alert">{err}</p>}

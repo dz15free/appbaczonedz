@@ -206,7 +206,7 @@ function markdownToHtml(src: string): { html: string; math: MathBit[] } {
   });
   /* `$...$` لا يعبر سطراً، ولا يقبل فراغاً بعد `$` الأولى — وإلّا
      تحوّلت «الثمن 5$ و 10$» إلى معادلة. */
-  text = text.replace(/\$(?!\s)([^$\n]+?)(?<!\s)\$/g, (_m, tex: string) => {
+  text = text.replace(/\$(?!\s)([^$\n]*[^$\s])\$/g, (_m, tex: string) => {
     const id = `__MATH_${math.length}__`;
     math.push({ id, tex: tex.trim(), display: false });
     return id;

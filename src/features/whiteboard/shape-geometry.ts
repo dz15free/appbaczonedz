@@ -36,6 +36,11 @@ const PAD = 0.012;
    (حيث لا document) نرجع إلى تقدير الحروف بدل أن ننهار. */
 let measureCtx: CanvasRenderingContext2D | null | undefined;
 
+/* عرض اللوح الذي تُنسب إليه مقاسات الكتابة. السبورة الليلية تنسبها إلى
+   1100، فالحدود المحسوبة على 1600 كانت أضيق من المعادلة المرسومة. */
+let night = false;
+export function setTextRef(isNight: boolean) { night = isNight; }
+
 function measureTextPx(text: string, px: number): number {
   if (measureCtx === undefined) {
     measureCtx =
@@ -73,6 +78,16 @@ export function boundsOf(s: GeoShape): Bounds | null {
        واحدة ويُعاد استعماله. */
     const a = s.points[0];
     const px = s.size * 8;
+    if (night) {
+      const t = s.text ?? "";
+      const W = 1100, H = (1100 * 9) / 16;
+      let w = 0, h = px * 1.45;
+      if (looksLikeMath(t)) {
+        measureTextPx("", px);
+        if (measureCtx) { const m = measureMath(measureCtx, t, px); w = m.w; h = m.h; } else w = t.length * px * 0.4;
+      } else w = measureTextPx(t, px);
+      return { x0: a.x - PAD, y0: a.y - PAD, x1: a.x + w / W + PAD, y1: a.y + h / H + PAD };
+    }
     const w = measureTextPx(s.text ?? "", px) / 1600;   // عرض معياري
     const em = px / 900;
     return {
@@ -224,7 +239,7 @@ export function describeShape(s: GeoShape): string {
   const poly = closedPathName(s);
   if (poly) return poly;
   switch (s.kind) {
-    case "text": return s.text ? `نص: ${s.text.slice(0, 24)}` : "نص";
+    case "text": return looksLikeMath(s.text ?? "") ? "معادلة" : s.text ? `نص: ${s.text.slice(0, 24)}` : "نص";
     case "note": return s.text ? `بطاقة: ${s.text.slice(0, 24)}` : "بطاقة";
     case "arc": return "قوس";
     case "angle": return "زاوية";

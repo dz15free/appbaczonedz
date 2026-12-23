@@ -47,6 +47,11 @@ import { Tools } from "@/features/rooms/qism/tools";
 import { KitPanel } from "@/features/rooms/qism/kit-panel";
 import { NowPlaying, WatchCards, WatchQueue, useWatch } from "@/features/rooms/qism/watch";
 import { EquationBuilder } from "@/features/rooms/qism/equation";
+import { MathView } from "@/features/rooms/qism/math-field";
+import { plainToTex } from "@/features/rooms/qism/plain-math";
+import { CurvePanel } from "@/features/rooms/qism/curve-panel";
+import { quickFor, subjectId } from "@/features/rooms/qism/quick";
+import { KITS, kitForSubject } from "@/features/rooms/qism/kits";
 
 /* ════════════════════════════════════════════════════════════
    القسم — الشكل الجديد للغرفة
@@ -56,7 +61,7 @@ import { EquationBuilder } from "@/features/rooms/qism/equation";
    القسم، الجلسة) في `roomLive/{id}/qism` وحدها.
    ════════════════════════════════════════════════════════════ */
 
-type PanelId = "class" | "chat" | "ask" | "questions" | "tools" | "files" | "notes" | "book" | "equation" | "guide" | "halqa" | "pin" | "steps" | "poll" | "exit" | "kit" | "status" | "privacy";
+type PanelId = "class" | "chat" | "ask" | "questions" | "tools" | "files" | "notes" | "book" | "equation" | "curve" | "guide" | "halqa" | "pin" | "steps" | "poll" | "exit" | "kit" | "status" | "privacy";
 
 export function QismRoom({ room, user, role, access, onClassic }: {
   room: Room; user: User; role?: string; access: boolean; onClassic?: () => void;
@@ -99,13 +104,18 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
 
   const wide = useMediaQuery("(min-width: 1000px)");
   const small = useMediaQuery("(max-width: 699px)");
+  const mid = useMediaQuery("(max-width: 1240px)");
   const flat = useMediaQuery("(max-height: 520px) and (orientation: landscape)");
   const full = useFullscreenState();
   const main = useRef<HTMLElement>(null);
   const board = useRef<BoardApi | null>(null);
 
   const [panel, setPanel] = useState<PanelId | null>(null);
-  const [kitOpen, setKitOpen] = useState(false);
+  /* حقيبة المادّة بجانب السبورة من البداية على الحاسوب، ما لم يغلقها الأستاذ من قبل */
+  const [kitOpen, setKitOpen] = useState(() => { try { return canDraw && localStorage.getItem("bz-kit") !== "0"; } catch { return canDraw; } });
+  const [kitStart, setKitStart] = useState<string>();
+  const [edit, setEdit] = useState<{ id: string; tex: string } | null>(null);
+  const [fn, setFn] = useState<string>();
   const [rewound, setRewound] = useState(false);
   const [invite, setInvite] = useState(false);
   const [pollNew, setPollNew] = useState(false);
@@ -118,7 +128,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const [now, setNow] = useState(() => Date.now());
   const tips = useTips(kind, live && q.ready && !exam && !q.state.halqa);
 
-  const open = useCallback((p: PanelId | null) => { setPanel(p); if (p) setKitOpen(false); }, []);
+  const open = useCallback((p: PanelId | null) => { setPanel(p); setEdit(null); setFn(undefined); setKitStart(undefined); }, []);
   /* حاسوب المتابع: الدردشة مغلقة حتى يطلبها، والسبورة أوّلاً */
   const watching = x.tool === "video" && !x.split.b && !exam;
   useEffect(() => { x.onChat(panel === "chat" || (watching && !flat) || (small && !isOwner && !exam)); }, [panel, small, isOwner, exam, watching, flat, x.onChat]);
@@ -158,12 +168,37 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
 
   const onRewind = useCallback((on: boolean) => setRewound(on), []);
   const toggleKit = useCallback(() => {
-    if (wide) { setKitOpen((o) => !o); setPanel(null); } else setPanel((p) => (p === "kit" ? null : "kit"));
-  }, [wide]);
+    if (!wide) { open(panel === "kit" ? null : "kit"); return; }
+    /* لوحة أخرى مفتوحة مكانها: تعود الحقيبة بدل أن تُغلق */
+    const on = panel ? true : !kitOpen;
+    setKitOpen(on);
+    try { localStorage.setItem("bz-kit", on ? "1" : "0"); } catch { /* وضع خاصّ */ }
+    open(null);
+  }, [wide, panel, kitOpen, open]);
   const insert = (s: KitShape[]) => {
     showBoard();
     board.current?.insert(s);
-    if (!wide) setPanel(null);
+    if (!wide) open(null);
+  };
+  /* الزرّان الظاهران في حافّة الطباشير، حسب المادّة */
+  const subj = subjectId(room.subject);
+  const quick = quickFor(subj).map((k) => ({
+    ...k, on: panel === (k.id === "eq" ? "equation" : k.id),
+    run: () => {
+      const p: PanelId | null = k.id === "eq" ? "equation" : k.id === "curve" ? "curve" : null;
+      if (p) { open(panel === p ? null : p); return; }
+      const item = KITS[kitForSubject(subj)].items.find((i) => i.id === k.id);
+      if (!item) return;
+      if (!item.fields) { const s = item.build({}); if (s) insert(s); return; }
+      open("kit"); setKitStart(k.id);
+    },
+  }));
+  const editMath = useCallback((id: string, tex: string) => { open("equation"); setEdit({ id, tex }); }, [open]);
+  const putMath = (t: string) => {
+    showBoard();
+    if (edit) { board.current?.replace(edit.id, t); open(null); return; }
+    board.current?.write(t);
+    if (!wide) open(null);
   };
 
   /* ── الجلسة ── */
@@ -270,7 +305,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   /* ── اللوحة الجانبيّة ── */
   const panelTitle: Record<PanelId, string> = {
     class: `الحاضرون (${others})`, chat: "الدردشة", ask: "اسأل الأستاذ", questions: "أسئلة بلا أسماء", tools: isOwner ? "أدوات الحصّة" : "أدواتي", files: "ملفّات القسم",
-    notes: "مطويّة الدرس", book: "كرّاسي", equation: "معادلة جديدة", guide: guideTitle(kind), halqa: "الجلسة", pin: "يبقى مكتوباً", steps: "مسار الحصّة", poll: "الاستطلاع",
+    notes: "مطويّة الدرس", book: "كرّاسي", equation: edit ? "تعديل المعادلة" : "معادلة", curve: "منحنى دالّة", guide: guideTitle(kind), halqa: "الجلسة", pin: "يبقى مكتوباً", steps: "مسار الحصّة", poll: "الاستطلاع",
     exit: isOwner ? "إنهاء الحصّة" : "الخروج من القسم", kit: "حقيبة المادّة", status: "حالتي", privacy: "من يدخل إلى القسم؟",
   };
   const panelBody = (): ReactNode => {
@@ -298,8 +333,9 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
       case "files": return <RoomFiles roomId={roomId} isOwner={isOwner} />;
       case "notes": return <RoomNotes roomId={roomId} isOwner={isOwner} canEdit={isPrivileged} roomName={room.name} />;
       case "book": return <Notebook book={book} onCopy={copyBoard} canCopy={onBoard} />;
-      case "equation": return <EquationBuilder subject={room.subject} onClose={() => open(null)} onPut={(t) => { showBoard(); board.current?.write(t); open(null); }} />;
-      case "kit": return <KitPanel subject={room.subject} onInsert={insert} onEquation={() => open("equation")} onClose={() => open(null)} />;
+      case "equation": return <EquationBuilder key={edit?.id ?? "new"} subject={subj} initial={edit?.tex} onClose={() => open(null)} onPut={putMath} onCurve={(t) => { open("curve"); setFn(t); }} />;
+      case "curve": return <CurvePanel key={fn ?? "f"} subject={subj} initial={fn} onInsert={insert} />;
+      case "kit": return <KitPanel key={kitStart ?? "kit"} subject={subj} start={kitStart} onInsert={insert} onEquation={() => open("equation")} onCurve={() => open("curve")} onClose={() => open(null)} />;
       case "guide": return <Guide kind={kind} onTips={() => { open(null); tips.start(); }} />;
       case "halqa": return <HalqaSetup onOpen={openHalqa} />;
       case "pin": return <PinForm value={q.state.pinned ?? ""} onSave={(t) => { q.patch({ pinned: t }); open(null); }} />;
@@ -392,7 +428,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const actions = (
     <>
       <button type="button" className="q-act q-act-hand" data-tour="hand" aria-pressed={!!x.myHand} onClick={x.toggleHand}>
-        <Glyph name="hand" size={23} /><span>{x.myHand ? (x.hands.length > 1 ? `يدك مرفوعة، دورك ${x.myHand}` : "يدك مرفوعة") : "ارفع يدك"}</span>
+        <Glyph name="hand" size={23} /><span>{x.myHand ? (x.hands.length > 1 ? (small ? `دورك ${x.myHand}` : `يدك مرفوعة، دورك ${x.myHand}`) : "يدك مرفوعة") : "ارفع يدك"}</span>
       </button>
       <button type="button" className="q-act q-act-stuck" data-tour="stuck" aria-pressed={pulse.stuckMine} onClick={() => pulse.send(pulse.stuckMine ? null : "stuck")}>
         <Glyph name="q" size={22} /><span>{pulse.stuckMine ? "وصلت إلى الأستاذ" : "ما فهمتش هنا"}</span>
@@ -418,7 +454,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
 
   return (
     <main
-      ref={main} className="q-room" data-kind={isOwner || peers ? "host" : "guest"} data-small={small || undefined} data-flat={flat || undefined}
+      ref={main} className="q-room" data-kind={isOwner || peers ? "host" : "guest"} data-panel={docked || undefined} data-small={small || undefined} data-flat={flat || undefined}
       data-watch={watch ? (picking ? "pick" : "on") : undefined} data-exam={exam ? "" : undefined} data-night={night || undefined} dir="rtl"
     >
       {watch && w.thumb && <div className="q-amb" aria-hidden="true"><i style={{ backgroundImage: `url(${w.thumb})` }} /></div>}
@@ -454,14 +490,14 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
       </header>
 
       <div className="q-body">
-        {kitOpen && wide && canDraw && onBoard && !night && <KitPanel subject={room.subject} onInsert={insert} onEquation={() => open("equation")} onClose={() => setKitOpen(false)} />}
+        {kitOpen && !panel && wide && !flat && canDraw && onBoard && !night && <KitPanel subject={subj} onInsert={insert} onEquation={() => open("equation")} onCurve={() => open("curve")} onClose={toggleKit} />}
 
         <section className="q-wall">
           <div className="q-frame">
             {q.state.pinned && !exam && !small && !flat && (
               <aside className="q-pinned">
                 <b><Glyph name="pin" size={17} />يبقى مكتوباً</b>
-                <p>{q.state.pinned}</p>
+                <PinnedText text={q.state.pinned} />
                 {isOwner && <button type="button" onClick={() => open("pin")}>تعديل</button>}
               </aside>
             )}
@@ -472,7 +508,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
                 onPickTool={isOwner ? x.pickTool : undefined} onRatio={isOwner ? x.setRatio : undefined} onSwap={isOwner ? x.swapPanes : undefined}
                 onCloseSecond={isOwner ? x.closeSecond : undefined} onExpand={isOwner ? x.expandPane : undefined} examPaused={isExamPaused(exam)}
                 onVideoEnded={w.next} onVideoPicking={setPicking}
-                board={{ canDraw, apiRef: board, kitOpen: kitOpen || panel === "kit", onToggleKit: canDraw ? toggleKit : undefined, onRewind }}
+                board={{ canDraw, apiRef: board, kitOpen: (kitOpen && wide && !panel) || panel === "kit", quick: canDraw ? quick : undefined, onEditMath: canDraw ? editMath : undefined, onToggleKit: canDraw ? toggleKit : undefined, onRewind }}
                 examLayer={exam ? <ExamStage roomId={roomId} roomName={room.name} session={exam} isOwner={isOwner} uid={user.uid} userName={user.displayName || "تلميذ"} onLeaveRoom={() => router.push("/rooms")} /> : undefined}
               />
               {isOwner && pulse.stuck > 0 && !exam && (
@@ -548,14 +584,14 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
         ) : (
           <>
             <div className="q-micbox">{micBtn}<div><strong>{micText}</strong><span>{sc.micOn ? "اضغط لإغلاق الميكروفون" : "اضغط لتتكلّم"}</span></div></div>
-            <Desks {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods }} ownerId={room.ownerId} myUid={user.uid} onGrant={x.grant} onRevoke={x.revoke} onLower={x.lower} onMod={(uid) => void (x.mods.has(uid) ? demoteMod(roomId, uid) : promoteToMod(roomId, uid))} onKick={(uid) => void kickUser(roomId, uid)} onAll={() => open("class")} max={wide ? 11 : 6} />
+            <Desks {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods }} ownerId={room.ownerId} myUid={user.uid} onGrant={x.grant} onRevoke={x.revoke} onLower={x.lower} onMod={(uid) => void (x.mods.has(uid) ? demoteMod(roomId, uid) : promoteToMod(roomId, uid))} onKick={(uid) => void kickUser(roomId, uid)} onAll={() => open("class")} max={!wide ? 4 : mid ? 6 : 11} />
             {!flat && !exam && pulseBox}
             <button type="button" className="q-btn q-toolsbtn" data-tour="tools" aria-pressed={panel === "tools"} onClick={() => open(panel === "tools" ? null : "tools")}><Glyph name="gear" />أدوات الحصّة{unanswered > 0 && <b className="q-badge">{unanswered}</b>}</button>
           </>
         )) : (
           <>
             {!exam && (peers ? (
-              !small && <Desks {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods }} ownerId="" myUid={user.uid} onAll={() => open("class")} max={wide ? 11 : 6} />
+              !small && <Desks {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods }} ownerId="" myUid={user.uid} onAll={() => open("class")} max={!wide ? 4 : mid ? 6 : 11} />
             ) : actions)}
             <div className="q-micbox">{micBtn}{!small && <div><strong>{micText}</strong><span>{sc.micOn ? "اضغط لإغلاقه" : canTalk ? "اضغط لتتكلّم" : "ارفع يدك أوّلاً"}</span></div>}</div>
             {!small && <button type="button" className="q-act" aria-pressed={panel === "tools"} onClick={() => open(panel === "tools" ? null : "tools")}><Glyph name="more" /><span>المزيد</span></button>}
@@ -600,6 +636,17 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
       <Tips kind={kind} i={tips.i} onGo={tips.setI} onStop={tips.stop} />
       <div id="bz-room-overlay-root" className="q-overlay" />
     </main>
+  );
+}
+
+/** سطر بلا عربية وفيه رياضيات يُرسم معادلة، والباقي نصّ */
+function PinnedText({ text }: { text: string }) {
+  return (
+    <div className="q-pin-t">
+      {text.split("\n").map((l, i) => (/[=^_/√]/.test(l) && !/[\u0600-\u06FF]/.test(l)
+        ? <MathView key={i} tex={plainToTex(l)} size={21} color="#F4F5FF" />
+        : <p key={i}>{l}</p>))}
+    </div>
   );
 }
 

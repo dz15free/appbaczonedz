@@ -116,7 +116,7 @@ const FUNCS: Record<string, (v: number) => number> = {
 };
 
 export function compileFn(src: string): Fn | null {
-  const s = src.replace(/^\s*(f|g|h|y)\s*(\(x\))?\s*=/i, "").replace(/\s+/g, "").replace(/×/g, "*").replace(/−/g, "-").replace(/π/g, "pi").replace(/,/g, ".");
+  const s = src.replace(/^\s*(f|g|h|y)\s*(\(x\))?\s*=/i, "").replace(/\s+/g, "").replace(/[×·]/g, "*").replace(/−/g, "-").replace(/π/g, "pi").replace(/,/g, ".");
   if (!s) return null;
   let i = 0;
   let bad = false;

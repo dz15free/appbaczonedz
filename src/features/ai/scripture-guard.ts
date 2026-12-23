@@ -257,7 +257,7 @@ function officialHadith(inner: string, src: ScriptureSource): string | null {
   let cut = "";
   if (!h) {
     // الحديث كاملاً لم يطابق: نُثبت أطول مطلع منه مطابق، ونحذف الباقي
-    const clauses = inner.split(/(?<=[،,.؛:])/);
+    const clauses = inner.match(/[^،,.؛:]*[،,.؛:]|[^،,.؛:]+$/g) ?? [inner];
     for (let n = clauses.length - 1; n > 0 && !h; n--) h = src.hadith(clauses.slice(0, n).join(" "));
     if (!h) return null;
     cut = " …";
@@ -272,7 +272,7 @@ export function unwrapArabicMath(text: string): string {
     words(inner.replace(/\\text\s*\{[^}]*\}/g, "")) >= 2 || (words(inner) >= 3 && !/[=^_+]|\\frac|\\sqrt/.test(inner))
       ? inner.replace(/\\text\s*\{([^}]*)\}/g, "$1").replace(/\\[{}]/g, (m) => m[1]).replace(/\\[,;:! ]/g, " ").trim()
       : all;
-  return text.replace(/\$\$([\s\S]+?)\$\$/g, fix).replace(/\$(?!\s)([^$\n]+?)(?<!\s)\$/g, fix);
+  return text.replace(/\$\$([\s\S]+?)\$\$/g, fix).replace(/\$(?!\s)([^$\n]*[^$\s])\$/g, fix);
 }
 
 export interface GuardResult { text: string; removed: number; verified: number }
@@ -286,7 +286,7 @@ export function guardScripture(input: string, src: ScriptureSource | null = null
 
   // المعادلات والكود تُعزل: `\{…\}` فيها ليست آية
   const kept: string[] = [];
-  text = text.replace(/```[\s\S]*?```|\$\$[\s\S]+?\$\$|\$(?!\s)[^$\n]+?(?<!\s)\$/g, (m) => {
+  text = text.replace(/```[\s\S]*?```|\$\$[\s\S]+?\$\$|\$(?!\s)[^$\n]*[^$\s]\$/g, (m) => {
     kept.push(m);
     return `\uE010${kept.length - 1}\uE011`;
   });

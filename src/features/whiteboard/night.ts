@@ -57,8 +57,10 @@ export interface KitShape {
 
 export interface BoardApi {
   insert: (shapes: KitShape[]) => void;
-  /** يكتب نصّاً أو معادلة وسط اللوح */
+  /** يكتب معادلة في أوّل سطر فارغ، تحت آخر معادلة كُتبت */
   write: (text: string) => void;
+  /** يستبدل نصّ عنصر موجود (تعديل معادلة) */
+  replace: (id: string, text: string) => void;
   /** صورة اللوح الحاليّ (JPEG) */
   snapshot: () => string | null;
   rewind: () => void;
