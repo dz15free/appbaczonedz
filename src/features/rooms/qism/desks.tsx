@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { LiveAvatar } from "@/components/ui/live-avatar";
 import { Glyph } from "@/features/rooms/qism/glyph";
+import { shortName } from "@/features/rooms/qism/short-name";
 import type { PresenceMember } from "@/features/rooms/use-presence";
 import type { RaisedHand } from "@/features/rooms/rooms";
 
@@ -57,7 +58,7 @@ export function Desks({
       {shown.map((m) => {
         const h = order.get(m.uid);
         const talk = !!mics[m.uid]?.on;
-        const name = m.uid === myUid ? "أنت" : m.name.split(" ")[0];
+        const name = m.uid === myUid ? "أنت" : shortName(m.name);
         const can = !!onGrant && m.uid !== myUid;
         return (
           <div key={m.uid} className="q-desk" data-desk data-talk={talk || undefined} data-loud={speaking[m.uid] || undefined} data-away={m.visible === false || undefined}>
@@ -65,7 +66,7 @@ export function Desks({
               type="button"
               onClick={() => (can ? setOpen(open === m.uid ? null : m.uid) : onAll())}
               aria-expanded={can ? open === m.uid : undefined}
-              aria-label={`${m.name}${h ? `، يده مرفوعة، ترتيبه ${h}` : ""}${talk ? "، يتكلّم" : ""}`}
+              aria-label={`${m.name}${h ? `، اليد مرفوعة، الترتيب ${h}` : ""}${talk ? "، يتكلّم" : ""}`}
             >
               <span className="q-desk-av">
                 <LiveAvatar uid={m.uid} name={m.name} size="md" />

@@ -775,7 +775,9 @@ export function RoomNotes({
   const opener = (m: "card" | "tools" | "more" | "toc") => ({
     "aria-expanded": menu === m, "aria-haspopup": "menu" as const,
     onMouseDown: (e: React.MouseEvent) => e.preventDefault(),
-    onClick: () => { if (m === "card" || m === "tools") rememberRange(); setMenu(menu === m ? null : m); },
+    onClick: () => { if (m === "card" || m === "tools") rememberRange(); setMenu(menu === m ? null : m);
+      /* قائمة الحفظ لا تكتب في الورقة: لا داعي لأن تفتح لوحة المفاتيح معها على الهاتف */
+      if (m === "more" && window.matchMedia("(pointer: coarse)").matches) edRef.current?.blur(); },
   });
   const pick = (f: () => void) => ({ onMouseDown: (e: React.MouseEvent) => e.preventDefault(), onClick: () => { setMenu(null); f(); } });
   const tool = (icon: typeof faBold | string, t: string, f: () => void) => (

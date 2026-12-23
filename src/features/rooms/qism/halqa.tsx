@@ -1,5 +1,6 @@
 "use client";
 
+import { shortName } from "@/features/rooms/qism/short-name";
 import { useEffect, useState } from "react";
 import { LiveAvatar } from "@/components/ui/live-avatar";
 import { Glyph } from "@/features/rooms/qism/glyph";
@@ -86,7 +87,7 @@ export function Halqa({
       <div className="q-hq-ring">
         <div className="q-hq-table">
           <h2>{halqa.q}</h2>
-          {halqa.way === "turn" && who && <p>{who.uid === myUid ? "الكلمة لك" : `الكلمة عند ${who.name.split(" ")[0]}`} <b dir="ltr">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</b></p>}
+          {halqa.way === "turn" && who && <p>{who.uid === myUid ? "الكلمة لك" : `الكلمة عند ${shortName(who.name)}`} <b dir="ltr">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</b></p>}
           {halqa.way === "free" && <p>الكلام مفتوح للجميع</p>}
           {halqa.way === "advice" && <p>{advice.length === 0 ? "اكتب أوّل نصيحة" : `${advice.length} نصائح على الطاولة`}</p>}
         </div>
@@ -106,7 +107,7 @@ export function Halqa({
               aria-label={isHost && halqa.way === "turn" ? `أعط الكلمة إلى ${m.name}` : m.name}
             >
               <span><LiveAvatar uid={m.uid} name={m.name} size="lg" />{handSet.has(m.uid) && <b className="q-desk-hand"><Glyph name="hand" size={15} /></b>}</span>
-              <em>{m.uid === myUid ? "أنت" : m.name.split(" ")[0]}{m.uid === ownerId ? " ★" : ""}{mics[m.uid]?.on ? <Glyph name="mic" size={13} /> : null}</em>
+              <em>{m.uid === myUid ? "أنت" : shortName(m.name)}{m.uid === ownerId ? " ★" : ""}{mics[m.uid]?.on ? <Glyph name="mic" size={13} /> : null}</em>
             </button>
           );
         })}

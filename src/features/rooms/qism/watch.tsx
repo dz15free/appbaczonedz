@@ -8,6 +8,7 @@ import { toast } from "@/components/ui/toast";
 import { addNotification, listenFriends, type Person } from "@/features/community/social";
 import { tryPushNotification } from "@/lib/push";
 import { videoStateFor, youtubeThumb, extractYouTubeId, type VideoState } from "@/features/video/video-url";
+import { shortName } from "@/features/rooms/qism/short-name";
 import { Glyph } from "@/features/rooms/qism/glyph";
 
 /* ════════════════════════════════════════════════════════════
@@ -173,7 +174,7 @@ export function WatchCards({ roomId, roomName, isPrivate, isOwner, me, inside, o
           {list.map((f) => (
             <button key={f.uid} type="button" disabled={sent.has(f.uid)} onClick={() => void invite(f)} aria-label={sent.has(f.uid) ? `وصلت الدعوة إلى ${f.name}` : `دعوة ${f.name}`}>
               <LiveAvatar uid={f.uid} name={f.name} size="lg" />
-              <span>{sent.has(f.uid) ? "وصلته" : f.name.split(" ")[0]}</span>
+              <span>{sent.has(f.uid) ? "وصلته" : shortName(f.name)}</span>
             </button>
           ))}
         </div>

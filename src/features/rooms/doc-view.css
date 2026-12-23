@@ -39,10 +39,16 @@
 .bz-dv :is(.bz-dv-bar, .bz-dv-tools) > button:hover:not(:disabled) { background: #F0F2FC; }
 .bz-dv .bz-dv-bar > .bz-dv-n { padding: 0 8px; font-weight: 700; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bz-dv-bar hr { width: 1px; height: 22px; margin: 0 4px; border: 0; background: var(--d-line); }
-.bz-dv-tools { flex-direction: column; right: 12px; top: 66px; }
+/* لا أداة فوق الورقة: السطر العربيّ يبدأ من اليمين، وشريط هناك يغطّي أوّل الكلمات.
+   في الشاشة الواسعة الأدوات وسط الشريط العلويّ، وفي الضيّقة صفّ تحته */
+.bz-dv > header { order: -2; }
+.bz-dv:not([data-compact]) > .bz-dv-tools { position: static; order: -1; flex: none; justify-content: center; border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--d-line); padding: 3px 8px; }
+@container bzdv (min-width: 760px) {
+  .bz-dv:not([data-compact]) > .bz-dv-tools { position: absolute; top: 3px; left: 50%; transform: translateX(-50%); border: 0; background: none; }
+  .bz-dv:has(> .bz-dv-tools) > header > div { flex: 0 1 calc(50% - 250px); margin-inline-end: auto; }
+}
 .bz-dv .bz-dv-tools > button[aria-pressed="true"] { background: var(--d-blue); color: #fff; }
-.bz-dv-tools hr { width: 24px; height: 1px; margin: 3px 0; border: 0; background: var(--d-line); }
-.bz-dv .bz-dv-tools > .bz-dv-ink { height: 34px; }
+.bz-dv-tools hr { width: 1px; height: 22px; margin: 0 3px; border: 0; background: var(--d-line); }
 .bz-dv .bz-dv-tools > .bz-dv-ink[aria-pressed="true"] { background: var(--d-tint); }
 .bz-dv-ink i { width: 18px; height: 18px; border-radius: 50%; }
 .bz-dv-back { position: absolute; z-index: 4; left: 50%; top: 66px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; min-height: 44px; border-radius: 22px !important; padding: 0 18px !important; background: var(--d-ink) !important; color: #fff !important; font-weight: 700 !important; font-size: 14.5px !important; white-space: nowrap; box-shadow: 0 12px 28px -12px rgba(18, 22, 58, .8); }
@@ -58,14 +64,12 @@
 @container bzdv (max-width: 520px) {
   .bz-dv > header .bz-dv-tb { padding: 0; width: 44px; justify-content: center; } .bz-dv > header .bz-dv-tb span { display: none; }
   .bz-dv-bar { bottom: 10px; }
-  .bz-dv-tools { right: 8px; top: 62px; }
-  .bz-dv :is(.bz-dv-bar, .bz-dv-tools) > button { min-width: 38px; height: 40px; }
+  .bz-dv :is(.bz-dv-bar, .bz-dv-tools) > button { min-width: 38px; height: 40px; } .bz-dv .bz-dv-tools > button { flex: 0 1 46px; min-width: 32px; }
 }
 /* شاشة التلميذ الصغيرة: الورقة تأخذ المكان كلّه، وفوقها أقلّ ما يلزم */
 .bz-dv[data-compact] .bz-dv-bar { bottom: 8px; padding: 2px; border-radius: 13px; }
 .bz-dv[data-compact] .bz-dv-bar > button { height: 38px; min-width: 38px; }
 .bz-dv[data-compact] .bz-dv-bar hr { margin: 0 2px; }
 .bz-dv[data-compact] .bz-dv-back { top: 8px; min-height: 38px; font-size: 13.5px !important; padding: 0 14px !important; }
-.bz-dv[data-compact] .bz-dv-tools { top: 6px; flex-direction: row; }
-.bz-dv[data-compact] .bz-dv-tools hr { width: 1px; height: 22px; margin: 0 3px; }
+.bz-dv[data-compact] .bz-dv-tools { top: 6px; right: 8px; }
 .bz-dv[data-compact] .bz-dv-dot { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-width: 2px; box-shadow: 0 0 0 5px rgba(224, 52, 60, .28); }
