@@ -3,8 +3,8 @@
 import { authHeader } from "@/lib/firebase/auth-header";
 import { useCallback, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { TypingBar } from "@/features/whiteboard/typing-bar";
-import { CARD_W, MAX_COLS, MAX_ROWS, REF_H, REF_W, cardLook, cellAt, drawCard, drawLines, drawTable, layoutCard, layoutTable, parseTable, stored, tableText, wrapTyped, type TableData } from "@/features/whiteboard/rich";
+import { TableBar, TypingBar } from "@/features/whiteboard/typing-bar";
+import { CARD_W, MAX_COLS, MAX_ROWS, REF_H, REF_W, cardLook, cellAt, drawCard, drawLines, drawTable, fitTable, gripAt, gripsOf, layoutCard, layoutTable, parseTable, pullTable, stored, tableText, wrapTyped, type TableData, type TableFit, type TableGrip } from "@/features/whiteboard/rich";
 import { ChalkTray, type TrayQuick } from "@/features/whiteboard/chalk-tray";
 import { NIGHT, CHALK_FONT, toChalk, BOARD_REF_W, type BoardApi, type KitShape } from "@/features/whiteboard/night";
 import { pickShape, boundsOf, describeShape, closedPathName, setTextRef, TEXT_PAD, type Bounds } from "@/features/whiteboard/shape-geometry";
@@ -19,7 +19,7 @@ import {
 } from "@/features/whiteboard/marks";
 import { saveFlashcard } from "@/features/study/save-flashcard";
 import { toast as notify } from "@/components/ui/toast";
-import { ref, onValue, set, remove, update } from "firebase/database";
+import { ref, get, onValue, set, remove, update } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
 import { Icon, type IconName } from "@/components/ui/icon";
 import {
@@ -147,8 +147,10 @@ const TOOLS: { id: ToolId; icon: typeof faPen; label: string }[] = [
   { id: "eraser", icon: faEraser, label: "ممحاة" },
 ];
 
-export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleExtras, look = "paper", apiRef, kitOpen, onToggleKit, onRewind, quick, onEditMath }: {
-  roomId: string; canDraw?: boolean; roomName?: string; subject?: string | null;
+export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomName, subject, consoleExtras, look = "paper", apiRef, kitOpen, onToggleKit, onRewind, quick, onEditMath }: {
+  roomId: string; canDraw?: boolean;
+  /** تنظيف السبورة: لصاحب الغرفة والمشرف. من بيده القلم وحده لا يمسح ما كتبه غيره */
+  canClear?: boolean; roomName?: string; subject?: string | null;
   /** «night»: سبورة القسم الليلية بالطباشير. البيانات نفسها، والعرض وحده يتغيّر. */
   look?: "paper" | "night";
   /** أوامر تطلبها الغرفة من السبورة: إدراج رسم جاهز، صورة، رجوع دقيقة */
@@ -224,14 +226,22 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
   /* سحب عنصر محدَّد: تحريك أو تحجيم من إحدى الزوايا الأربع.
      نحتفظ بنسخة من النقاط الأصلية فتُحسب كل خطوة من الأصل لا تراكميًّا. */
   const dragRef = useRef<{
-    mode: "move" | "resize";
+    mode: "move" | "resize" | "table";
     origSize?: number;
+    /** سحب خطّ من خطوط الجدول */
+    grip?: TableGrip;
+    origText?: string;
     corner?: "nw" | "ne" | "sw" | "se";
     start: Point;
     orig: Point[];
     b: { x0: number; y0: number; x1: number; y1: number };
   } | null>(null);
   const [grid, setGrid] = useState(true);
+  /* ما يُرجعه زرّ «تراجع» غير آخر رسمة: نقل عنصر أو تغيير مقاسه، وتنظيف السبورة */
+  const editLog = useRef<({ at: number; page: number; id: string; back: { points: Point[]; size: number; text?: string } } | { at: number; back: Record<string, unknown> })[]>([]);
+  const [wiped, setWiped] = useState<{ all: boolean } | null>(null);
+  /** شريط مقاسات الجدول المحدَّد */
+  const [sizing, setSizing] = useState(false);
 
   /* ── تكبير وتحريك اللوح ──
      على شاشة ٦ إنش يكون خطّ يد الأستاذ صغيراً جداً حتى واللوح بعرض
@@ -732,6 +742,31 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
         // مقابض التحجيم — للمالك فقط (التلميذ يحدّد ليقرأ لا ليعدّل)
         if (canDrawRef.current) {
           handles(ctx, X, Y, W, H, selInk);
+          if (shape.kind === "table") {
+            /* مقبض على كلّ خطّ يُسحب، والخطّ المسحوب يُضيء كاملاً */
+            const u = w / REF_W, uy = h / REF_H, per = w / ((canvas.clientWidth || 1) * viewRef.current.k);
+            const lay = layoutTable(shape), near = { col: Math.min(...lay.cw), row: Math.min(...lay.rh) };
+            const now = dragRef.current?.mode === "table" ? dragRef.current.grip : null;
+            for (const { g, x: gx, y: gy, line, up } of gripsOf(shape)) {
+              const live = !!now && now.k === g.k && ("i" in now ? now.i : -1) === ("i" in g ? g.i : -1);
+              if (live) {
+                ctx.strokeStyle = "#FFC24B"; ctx.lineWidth = 3 * per;
+                ctx.beginPath(); ctx.moveTo(line[0] * u, line[1] * uy); ctx.lineTo(line[2] * u, line[3] * uy); ctx.stroke();
+              }
+              /* المقابض الداخلية تصغر مع الخانة، والخارجية على الإطار: لا يُغطّى المكتوب */
+              const inner = "i" in g, f = inner ? Math.min(1, Math.max(0.45, (up ? near.col * u : near.row * uy) / (up ? 60 : 40) / per)) : 1;
+              const a = (inner ? 9 : 13) * per * f, t = (inner ? 3 : 4) * per * f;
+              const ox = g.k === "e" ? pad : g.k === "w" ? -pad : 0, oy = g.k === "s" ? pad : g.k === "n" ? -pad : 0;
+              const cx = Math.max(t * 1.4, Math.min(w - t * 1.4, gx * u + ox)), cy = Math.max(t * 1.4, Math.min(h - t * 1.4, gy * uy + oy));
+              ctx.lineCap = "round";
+              for (const [ink, lw] of [[live ? "#FFC24B" : selInk, t * 2 + 2.4 * per], ["#ffffff", t * 2 - 1.2 * per]] as const) {
+                ctx.strokeStyle = ink; ctx.lineWidth = lw;
+                ctx.beginPath();
+                if (up) { ctx.moveTo(cx, cy - a); ctx.lineTo(cx, cy + a); } else { ctx.moveTo(cx - a, cy); ctx.lineTo(cx + a, cy); }
+                ctx.stroke();
+              }
+            }
+          }
         }
         ctx.restore();
       }
@@ -1534,7 +1569,8 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
       if (sh) {
         sh.points = d.orig;
         if (d.origSize) sh.size = d.origSize;
-        void update(ref(rtdb, `${strokesPath}/${sh.id}`), { points: sh.points, size: sh.size });
+        if (d.origText !== undefined) sh.text = d.origText;
+        void update(ref(rtdb, `${strokesPath}/${sh.id}`), clean({ points: sh.points, size: sh.size, text: sh.text }));
       }
     }
     clearPreview();
@@ -1606,9 +1642,15 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
             cancelLongPress();
             return;
           }
+          const grip = cur.kind === "table" ? gripAt(cur, p, gripTol(e.pointerType)) : null;
+          if (grip) {
+            dragRef.current = { mode: "table", grip, start: p, orig: cur.points.map((q) => ({ ...q })), b: cb, origSize: cur.size, origText: cur.text ?? "" };
+            cancelLongPress();
+            return;
+          }
           // ٢) داخل الإطار → تحريك
           if (p.x >= cb.x0 && p.x <= cb.x1 && p.y >= cb.y0 && p.y <= cb.y1) {
-            dragRef.current = { mode: "move", start: p, orig: cur.points.map((q) => ({ ...q })), b: cb };
+            dragRef.current = { mode: "move", start: p, orig: cur.points.map((q) => ({ ...q })), b: cb, origSize: cur.size };
             cancelLongPress();
             return;
           }
@@ -1628,7 +1670,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
       if (hit) clearMulti();
       /* يُسحب من أوّل ضغطة: لا حاجة لتحديده ثمّ سحبه */
       const hb = night && canDraw && hit ? boundsOf(hit) : null;
-      if (hit && hb) dragRef.current = { mode: "move", start: p, orig: hit.points.map((q) => ({ ...q })), b: hb };
+      if (hit && hb) dragRef.current = { mode: "move", start: p, orig: hit.points.map((q) => ({ ...q })), b: hb, origSize: hit.size };
       scheduleRedraw();
 
       // ضغط مطوّل على عنصر → درج الإجراءات (بديل النقر الأيمن على الهاتف)
@@ -1713,7 +1755,27 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
     setActionsOpen(true);
   }
 
+  /** هامش الإمساك بخطّ الجدول، بوحدات اللوح: الإصبع أعرض من المؤشّر */
+  function gripTol(type: string) {
+    return ((type === "mouse" ? 7 : 16) * REF_W) / ((mainRef.current?.clientWidth || REF_W) * viewRef.current.k);
+  }
+  /** شكل المؤشّر يقول ما سيفعله السحب هنا */
+  function hover(e: React.PointerEvent) {
+    const el = previewRef.current;
+    if (!el || e.pointerType !== "mouse" || e.buttons) return;
+    let to = "";
+    const cur = selectingRef.current && canDraw && selectedRef.current ? shapes.current.find((x) => x.id === selectedRef.current) : null, b = cur ? boundsOf(cur) : null;
+    if (cur && b) {
+      const p = getPoint(e), c = hitCorner(p, b, 12), g = !c && cur.kind === "table" ? gripAt(cur, p, gripTol("mouse")) : null;
+      if (c) to = c === "nw" || c === "se" ? "nwse-resize" : "nesw-resize";
+      else if (g) to = g.k === "col" || g.k === "e" || g.k === "w" ? "col-resize" : "row-resize";
+      else if (p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1) to = "move";
+    }
+    if (el.style.cursor !== to) el.style.cursor = to;
+  }
+
   function onPointerMove(e: React.PointerEvent) {
+    hover(e);
     if (e.pointerType === "pen" && e.buttons) penAt.current = Date.now();
     if (e.pointerType === "touch" && (gesture.current || !touches.current.has(e.pointerId))) return;
     // تحريك الإصبع يعني تمريراً لا ضغطاً مطوّلاً
@@ -1797,6 +1859,15 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
       const sel = selectedRef.current;
       const shape = sel ? shapes.current.find((x) => x.id === sel) : null;
       const dp = getPoint(e);
+      if (dragRef.current.mode === "table") {
+        const d = dragRef.current;
+        if (!shape || !d.grip) return;
+        const next = pullTable({ text: d.origText ?? "", points: d.orig, size: d.origSize ?? shape.size }, d.grip, (dp.x - d.start.x) * REF_W, (dp.y - d.start.y) * REF_H);
+        shape.text = next.text; shape.points = next.points;
+        fullRedraw();
+        streamDrag(shape);
+        return;
+      }
       const pts = applyDrag(dp);
       if (shape && pts) {
         shape.points = pts;
@@ -2012,7 +2083,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
     if (now - dragBeat.current < 80) return;
     dragBeat.current = now;
     // نبثّ `size` أيضاً: تحجيم البطاقة والنصّ يعيش فيه لا في النقاط
-    update(ref(rtdb, `${strokesPath}/${shape.id}`), { points: shape.points, size: shape.size });
+    update(ref(rtdb, `${strokesPath}/${shape.id}`), clean({ points: shape.points, size: shape.size, text: shape.kind === "table" ? shape.text : undefined }));
   }
 
   /* بثّ المجموعة أثناء السحب/التحجيم.
@@ -2230,11 +2301,20 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
     if (d.r[d.r.length - 1].every((t) => !t.trim()) || d.r.length >= MAX_ROWS) { finish(); return; }
     addRow();
   }
+  /** سطر يُضاف أو يُحذف: الأسطر الأخرى تبقى بارتفاعها، والجدول يطول أو يقصر */
+  function rowRoom(id: string, d: TableData, r: number, dir: 1 | -1) {
+    const sh = shapes.current.find((x) => x.id === id);
+    if (!sh || !d.h) return;
+    const l = layoutTable(sh), rh = [...l.rh];
+    if (dir > 0) rh.splice(r + 1, 0, Math.max(l.px * 1.5 + l.pad, Math.min(...l.rh))); else rh.splice(r, 1);
+    d.h = rh.map((v) => Math.round(v * 10) / 10);
+    sh.points = [{ x: l.x / REF_W, y: l.y / REF_H }, { x: (l.x + l.w) / REF_W, y: (l.y + rh.reduce((a, b) => a + b, 0)) / REF_H }];
+  }
   function addRow() {
     const cell = edRef.current?.cell;
     if (!cell) return;
     let ok = false;
-    tableEdit(cell.id, (d) => { if (d.r.length < MAX_ROWS) { d.r.splice(cell.r + 1, 0, d.w.map(() => "")); ok = true; } }, true);
+    tableEdit(cell.id, (d) => { if (d.r.length < MAX_ROWS) { rowRoom(cell.id, d, cell.r, 1); d.r.splice(cell.r + 1, 0, d.w.map(() => "")); ok = true; } }, true);
     if (ok) openCell(cell.id, cell.r + 1, 0);
   }
   function addCol() {
@@ -2252,7 +2332,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
   function dropRow() {
     const cell = edRef.current?.cell;
     if (!cell) return;
-    tableEdit(cell.id, (d) => { d.r.splice(cell.r, 1); }, true);
+    tableEdit(cell.id, (d) => { rowRoom(cell.id, d, cell.r, -1); d.r.splice(cell.r, 1); }, true);
     openCell(cell.id, Math.max(0, cell.r - 1), cell.c);
   }
   function dropCol() {
@@ -2464,14 +2544,19 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
 
     // انتهاء سحب عنصر → احفظ الموضع الجديد مرّة واحدة
     if (dragRef.current) {
+      const d = dragRef.current;
       dragRef.current = null;
       const sel = selectedRef.current;
       const shape = sel ? shapes.current.find((x) => x.id === sel) : null;
+      const before = { points: d.orig, size: d.origSize ?? shape?.size ?? 3, text: d.origText ?? shape?.text };
+      const same = !!shape && shape.size === before.size && shape.text === before.text && JSON.stringify(shape.points) === JSON.stringify(before.points);
       // كتابة أخيرة مضمونة: آخر حركة قد تكون سقطت داخل نافذة الخنق
-      if (shape) {
+      if (shape && !same) {
         dragBeat.current = 0;
-        update(ref(rtdb, `${strokesPath}/${shape.id}`), { points: shape.points, size: shape.size });
+        remember(shape.id, before);
+        saveShape(shape);
       }
+      if (d.mode === "table") fullRedraw();
       return;
     }
 
@@ -2512,8 +2597,37 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
     }
   }
 
+  function saveShape(sh: Shape) {
+    void update(ref(rtdb, `${strokesPath}/${sh.id}`), clean({ points: sh.points, size: sh.size, text: sh.text }));
+  }
+  function remember(id: string, back: { points: Point[]; size: number; text?: string }) {
+    editLog.current = [...editLog.current.slice(-29), { at: Date.now(), page: activePage, id, back }];
+  }
+  /** يُرجع آخر تعديل إن كان أحدث من آخر رسمة */
+  function undoEdit(since: number): boolean {
+    for (;;) {
+      const last = editLog.current[editLog.current.length - 1];
+      if (!last) return false;
+      if ("id" in last) {
+        const sh = last.page === activePage ? shapes.current.find((x) => x.id === last.id) : undefined;
+        if (!sh) { editLog.current.pop(); continue; }
+        if (last.at < since) return false;
+        editLog.current.pop();
+        sh.points = last.back.points; sh.size = last.back.size; sh.text = last.back.text;
+        saveShape(sh);
+        fullRedraw();
+        return true;
+      }
+      if (last.at < since) return false;
+      editLog.current.pop();
+      setWiped(null);
+      void update(ref(rtdb, `roomLive/${roomId}/whiteboard`), last.back);
+      return true;
+    }
+  }
   function undo() {
     const mine = [...shapes.current].reverse().find((s) => s.uid === user?.uid);
+    if (undoEdit(mine ? Number(mine.id.slice((user?.uid.length ?? 0) + 1).split("-")[0]) || 0 : 0)) return;
     if (!mine) return;
     const g = (mine as Shape & { g?: string }).g;
     if (g) {
@@ -2535,6 +2649,57 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
   function clearAll() {
     if (!confirm("مسح هذه الصفحة بالكامل للجميع؟")) return;
     remove(ref(rtdb, strokesPath));
+  }
+  /** تنظيف اللوح الحاليّ أو الألواح كلّها. يعود كلّ شيء بضغطة «تراجع» */
+  async function wipe(all: boolean) {
+    if (!user || !canClear) return;
+    if (edRef.current) finish();
+    clearMulti();
+    setSelectedId(null);
+    selectedRef.current = null;
+    const root = `roomLive/${roomId}/whiteboard`, back: Record<string, unknown> = {}, gone: Record<string, unknown> = {};
+    try {
+      if (all) {
+        const pages = (await get(ref(rtdb, `${root}/pages`))).val() as Record<string, { strokes?: unknown } | null> | null;
+        for (const [i, pg] of Object.entries(pages ?? {})) if (pg?.strokes) { back[`pages/${i}/strokes`] = pg.strokes; gone[`pages/${i}/strokes`] = null; }
+        back["meta/pageCount"] = pageCount; back["meta/activePage"] = activePage;
+        gone["meta/pageCount"] = 1; gone["meta/activePage"] = 0;
+      } else {
+        const strokes = (await get(ref(rtdb, strokesPath))).val();
+        if (strokes) { back[`pages/${activePage}/strokes`] = strokes; gone[`pages/${activePage}/strokes`] = null; }
+      }
+      if (!Object.keys(gone).some((k) => k.endsWith("strokes")) && !(all && pageCount > 1)) { notify.info("السبورة نظيفة"); return; }
+      await update(ref(rtdb, root), gone);
+      editLog.current = [...editLog.current.slice(-29), { at: Date.now(), back }];
+      redoStack.current = [];
+      setWiped({ all });
+    } catch { notify.error("لم تُنظَّف السبورة. تحقّق من الاتصال وأعد المحاولة"); }
+  }
+  useEffect(() => {
+    if (!wiped) return;
+    const t = window.setTimeout(() => setWiped(null), 9000);
+    return () => window.clearTimeout(t);
+  }, [wiped]);
+  useEffect(() => { setSizing(false); }, [selectedId]);
+  function fit(f: TableFit) {
+    const sh = shapes.current.find((x) => x.id === selectedRef.current);
+    if (!sh || sh.kind !== "table") return;
+    const before = { points: sh.points, size: sh.size, text: sh.text };
+    const next = fitTable({ text: sh.text ?? "", points: sh.points, size: sh.size }, f);
+    if (next.text === before.text && JSON.stringify(next.points) === JSON.stringify(before.points)) return;
+    sh.points = next.points; sh.text = next.text;
+    remember(sh.id, before);
+    saveShape(sh);
+    fullRedraw();
+    reveal(boundsOf(sh));
+  }
+  function typeSize(dir: 1 | -1) {
+    const sh = shapes.current.find((x) => x.id === selectedRef.current);
+    if (!sh) return;
+    remember(sh.id, { points: sh.points, size: sh.size, text: sh.text });
+    sh.size = Math.max(1.2, Math.min(9, sh.size * (dir > 0 ? 1.12 : 1 / 1.12)));
+    saveShape(sh);
+    fullRedraw();
   }
 
   // ── إدارة الصفحات ──
@@ -2874,6 +3039,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
     window.setTimeout(() => { if (document.activeElement !== editorArea.current) finish(); }, 0);
   }
 
+  const tableSizing = sizing && !!selectedId && shapes.current.find((x) => x.id === selectedId)?.kind === "table";
   const overBoard = (node: ReactNode) => (night && wrapEl ? createPortal(node, wrapEl) : node);
 
   return (
@@ -3071,7 +3237,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
                 disabled={savedIds.has(selectedId)}
                 onClick={() => captureCard(shape)}
               />
-              {canDraw && (
+              {canDraw && !(night && shape.kind === "table") && (
                 <ContextButton
                   icon="target"
                   label={tag ? tagInfo(tag).label : "علّم"}
@@ -3091,6 +3257,9 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
                   tone="primary"
                   onClick={() => editText(shape)}
                 />
+              )}
+              {night && canDraw && shape.kind === "table" && (
+                <ContextButton named icon="table" label="المقاسات" tone="primary" onClick={() => { if (!sizing) window.setTimeout(() => reveal(boundsOf(shape)), 60); setSizing(!sizing); }} />
               )}
               <ContextButton
                 icon="ai"
@@ -3122,6 +3291,13 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
         })()}
 
         {night && canDraw && tool === "text" && !editor && overBoard(<p className="bz-ty-hint">اضغط حيث تريد أن تكتب</p>)}
+
+        {night && wiped && overBoard(
+          <div className="bz-wiped" role="status">
+            <span>{wiped.all ? "نُظّفت السبورة كاملة" : "نُظّف هذا اللوح"}</span>
+            <button type="button" onClick={undo}>تراجع</button>
+          </div>
+        )}
 
         {/* تنبيه العلامة — يظهر ويختفي دون مقاطعة */}
         {toast && (
@@ -3534,7 +3710,8 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
           } : undefined}
         />
       )}
-      {night && canDraw && !editor && (
+      {night && canDraw && !editor && tableSizing && <TableBar onFit={fit} onText={typeSize} onUndo={undo} onDone={() => setSizing(false)} />}
+      {night && canDraw && !editor && !tableSizing && (
         <ChalkTray
           tool={stamp ? null : tool}
           onTool={(t) => (t === "note" ? newCard() : pickTool(t))}
@@ -3555,7 +3732,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
           onGrid={() => setGrid((g) => !g)}
           onUndo={undo}
           onRedo={redo}
-          onClear={clearAll}
+          onClear={canClear ? (all) => void wipe(all) : undefined}
           page={activePage}
           pages={pageCount}
           onPage={gotoPage}

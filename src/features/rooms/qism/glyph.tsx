@@ -27,6 +27,7 @@ const P = {
   pin: '<path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/>',
   ring: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="4.5" r="1.8"/><circle cx="5.5" cy="16" r="1.8"/><circle cx="18.5" cy="16" r="1.8"/>',
   pen: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
+  broom: '<path d="M20 4l-7.500 7.500M9.5 9.500l5 5M9.5 9.500c-2 .6-4 2-6 2.500l8.500 8.500c.5-2 1.900-4 2.500-6M6.500 15.500l2-2M9.5 18.500l2-2"/>',
   eraser: '<path d="M8 20 3.5 15.5 14 5l6 6-9 9zM9 10l6 6M8 20h12"/>',
   more: '<path d="M5 12h.1M12 12h.1M19 12h.1"/>',
   play: '<path d="M8 5l11 7-11 7z"/>',

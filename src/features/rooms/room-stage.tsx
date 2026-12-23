@@ -403,6 +403,7 @@ export function RoomStage({
           <Whiteboard
             roomId={roomId}
             canDraw={board ? board.canDraw : isOwner}
+            canClear={isPrivileged}
             roomName={roomName}
             subject={subject}
             {...(board ? { look: "night" as const, apiRef: board.apiRef, kitOpen: board.kitOpen, onToggleKit: board.onToggleKit, onRewind: board.onRewind, quick: board.quick, onEditMath: board.onEditMath } : {})}
