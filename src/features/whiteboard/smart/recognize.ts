@@ -32,6 +32,8 @@ export type Recognized =
   | { type: "rect"; x: number; y: number; w: number; h: number; angle: number; pts: Pt[] }
   /** `pts` تحضر فقط للقطع المائل (محيطه كمضلّع) — النموذج القديم لا يدوّر. */
   | { type: "ellipse"; x: number; y: number; w: number; h: number; angle: number; pts?: Pt[] }
+  /** شكل رباعي ليس مستطيلاً (معيّن، شبه منحرف…) أو خماسي أو سداسي: رؤوسه كما رُسمت. */
+  | { type: "polygon"; x: number; y: number; w: number; h: number; pts: Pt[] }
   /** `pts` رؤوس المثلّث الثلاثة كما رُسم؛ والصندوق يحيط بها. */
   | { type: "triangle"; x: number; y: number; w: number; h: number; pts: Pt[] }
   | null;
@@ -262,6 +264,102 @@ function refineTriangle(tri: Pt[], pts: Pt[], diag: number): Pt[] {
   return out;
 }
 
+/** رؤوس الحلقة وأضلاعها: تبسيط يبدأ من أبعد نقطتين (رأسان حتماً)، ثمّ
+    تُدمج الرؤوس المتجاورة، ثمّ يُستبدل كلّ رأس بتقاطع ضلعيه المطابقين.
+    `err` متوسّط بُعد الرسمة عن الأضلاع الناتجة، منسوباً لحجم الشكل. */
+function cornerPolygon(rs: Pt[], scale: number): { pts: Pt[]; err: number; turns: number[] } | null {
+  const n = rs.length;
+  let i0 = 0, j0 = 0, far = -1;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const d = Math.hypot(rs[i].x - rs[j].x, rs[i].y - rs[j].y);
+    if (d > far) { far = d; i0 = i; j0 = j; }
+  }
+  const eps = scale * 0.115;
+  const one = rs.slice(i0, j0 + 1), two = rs.slice(j0).concat(rs.slice(0, i0 + 1));
+  let v = rdp(one, eps).slice(0, -1).concat(rdp(two, eps).slice(0, -1));
+  // رأسان متلاصقان = زاوية واحدة دوّرتها اليد
+  for (let again = true; again && v.length > 3;) {
+    again = false;
+    for (let k = 0; k < v.length; k++) {
+      const a = v[k], b = v[(k + 1) % v.length];
+      if (Math.hypot(a.x - b.x, a.y - b.y) < scale * 0.24) {
+        const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        v = v.filter((_, q) => q !== k && q !== (k + 1) % v.length);
+        v.splice(Math.min(k, v.length), 0, m);
+        again = true;
+        break;
+      }
+    }
+  }
+  if (v.length < 4 || v.length > 6) return null;
+  const m = v.length;
+  const groups: Pt[][] = v.map(() => []);
+  for (const p of rs) {
+    let bk = 0, bd = Infinity;
+    for (let k = 0; k < m; k++) { const d = distToSeg(p, v[k], v[(k + 1) % m]); if (d < bd) { bd = d; bk = k; } }
+    const a = v[bk], b = v[(bk + 1) % m], dx = b.x - a.x, dy = b.y - a.y;
+    const t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / Math.max(dx * dx + dy * dy, 1e-9);
+    if (t > 0.18 && t < 0.82) groups[bk].push(p);
+  }
+  const lines = groups.map(fitLine);
+  const out = v.map((p, k) => {
+    const l1 = lines[(k + m - 1) % m], l2 = lines[k];
+    const c = l1 && l2 ? intersect(l1, l2) : null;
+    return c && Math.hypot(c.x - p.x, c.y - p.y) < scale * 0.22 ? c : p;
+  });
+  let err = 0;
+  for (const p of rs) {
+    let bd = Infinity;
+    for (let k = 0; k < m; k++) bd = Math.min(bd, distToSeg(p, out[k], out[(k + 1) % m]));
+    err += bd;
+  }
+  const turns = out.map((p, k) => {
+    const a = out[(k + m - 1) % m], b = out[(k + 1) % m];
+    const w = Math.atan2(b.y - p.y, b.x - p.x) - Math.atan2(p.y - a.y, p.x - a.x);
+    return Math.abs(Math.atan2(Math.sin(w), Math.cos(w)));
+  });
+  return { pts: out, err: err / (rs.length * scale), turns };
+}
+
+/** ضلع شبه أفقي يصير أفقياً وشبه عمودي عمودياً، والباقي كما رُسم */
+function tidyPolygon(v: Pt[]): Pt[] {
+  const t = v.map((p) => ({ ...p })), tol = Math.tan(7 * DEG);
+  for (let k = 0; k < t.length; k++) {
+    const a = t[k], b = t[(k + 1) % t.length], dx = Math.abs(b.x - a.x), dy = Math.abs(b.y - a.y);
+    if (dy < tol * dx) { const m = (a.y + b.y) / 2; a.y = m; b.y = m; }
+    else if (dx < tol * dy) { const m = (a.x + b.x) / 2; a.x = m; b.x = m; }
+  }
+  return t;
+}
+
+/** القطع الناقص الذي يمرّ وسط الرسمة (من عزومها) لا الذي يلمس أبعد نقطة فيها:
+    دائرة مهتزّة لها نتوء واحد تبقى دائرة. */
+function fitEllipse(rs: Pt[]): Frame {
+  const n = rs.length;
+  let cx = 0, cy = 0;
+  for (const p of rs) { cx += p.x / n; cy += p.y / n; }
+  let xx = 0, yy = 0, xy = 0;
+  for (const p of rs) { const x = p.x - cx, y = p.y - cy; xx += x * x / n; yy += y * y / n; xy += x * y / n; }
+  let ang = 0.5 * Math.atan2(2 * xy, xx - yy);
+  const mid = (xx + yy) / 2, d = Math.hypot((xx - yy) / 2, xy);
+  let a = Math.sqrt(2 * (mid + d)), b = Math.sqrt(Math.max(2 * (mid - d), 1e-6));
+  while (ang > Math.PI / 4) { ang -= Math.PI / 2; [a, b] = [b, a]; }
+  while (ang <= -Math.PI / 4) { ang += Math.PI / 2; [a, b] = [b, a]; }
+  const f: Frame = { cx, cy, a, b, ang };
+  let s = 0;
+  for (const p of rs) { const { u, v } = toFrame(f, p); s += Math.hypot(u / a, v / b) / n; }
+  return { ...f, a: a * s, b: b * s };
+}
+
+function ellipseError(f: Frame, rs: Pt[], scale: number): number {
+  let e = 0;
+  for (const p of rs) {
+    const { u, v } = toFrame(f, p), r = Math.hypot(u / f.a, v / f.b);
+    e += r > 1e-6 ? Math.abs(1 - 1 / r) * Math.hypot(u, v) : Math.min(f.a, f.b);
+  }
+  return e / (rs.length * scale);
+}
+
 /** تسوية المثلّث: ضلع شبه أفقي يصير أفقياً، وشبه عمودي عمودياً،
     ورأس شبه متوسّط فوق قاعدة أفقية يتوسّطها (متساوي الساقين). */
 function tidyTriangle(v: Pt[]): Pt[] {
@@ -406,7 +504,7 @@ export function recognize(raw: Pt[], opts: RecognizeOptions = {}): Recognized {
 
   // متوسّط بُعد الرسمة عن محيط كلّ مرشّح، منسوباً لحجم الشكل
   const scale = Math.sqrt(hullArea);
-  let eTri = 0, eRect = 0, eEll = 0;
+  let eTri = 0, eRect = 0;
   for (const p of rs) {
     eTri += Math.min(distToSeg(p, tri[0], tri[1]), distToSeg(p, tri[1], tri[2]), distToSeg(p, tri[2], tri[0]));
     const { u, v } = toFrame(frame, p);
@@ -414,20 +512,39 @@ export function recognize(raw: Pt[], opts: RecognizeOptions = {}): Recognized {
     eRect += au <= frame.a && av <= frame.b
       ? Math.min(frame.a - au, frame.b - av)
       : Math.hypot(Math.max(au - frame.a, 0), Math.max(av - frame.b, 0));
-    const r = Math.hypot(u / frame.a, v / frame.b);
-    eEll += r > 1e-6 ? Math.abs(1 - 1 / r) * Math.hypot(u, v) : Math.min(frame.a, frame.b);
   }
   eTri /= rs.length * scale;
   eRect /= rs.length * scale;
-  eEll /= rs.length * scale;
+  const soft = fitEllipse(rs);
+  const eBox = ellipseError(frame, rs, scale), eSoft = ellipseError(soft, rs, scale);
+  const eEll = Math.min(eBox, eSoft);
+  const oval = eBox <= eSoft * 1.15 ? frame : soft;
+
+  /* الزوايا الواضحة تحسم قبل المقارنة: اليد السريعة تقوّس الأضلاع فيقترب
+     المعيّن من المستطيل ومن البيضاوي معاً، وكانت الرسمة تبقى مهتزّة. */
+  const poly = cornerPolygon(rs, scale);
+  const sides = poly ? poly.pts.length : 0;
+  const sharp = [48, 52, 47][sides - 4] * DEG, blunt = [135, 95, 78][sides - 4] * DEG;
+  const cornered = !!poly && poly.err < 0.03 && poly.err < eEll * 0.7 && poly.err < eTri && poly.turns.every((t) => t > sharp && t < blunt);
+  const square = cornered && sides === 4 && poly!.turns.every((t) => Math.abs(t - Math.PI / 2) < 20 * DEG);
+  if (cornered && !square) {
+    const v = tidyPolygon(poly!.pts), pb = bounds(v);
+    return { type: "polygon", x: pb.x, y: pb.y, w: pb.w, h: pb.h, pts: v };
+  }
 
   const ranked = ([["triangle", eTri], ["rect", eRect], ["ellipse", eEll]] as const)
     .slice().sort((p, q) => p[1] - q[1]);
-  const [kind, err] = ranked[0];
+  const [best, err] = ranked[0];
   const next = ranked[1][1];
   /* القبول: قريب كفايةً من مرشّحه، ومتميّز عن الثاني. شكل بين المربّع
      والدائرة بلا رجحان واضح يبقى حرّاً — التخمين الخاطئ أسوأ من عدمه. */
-  if (err > 0.05 || (err > 0.018 && next < err * 1.12)) return null;
+  let kind: "triangle" | "rect" | "ellipse" = best;
+  if (square) kind = "rect";
+  else if (err > 0.05 || (err > 0.018 && next < err * 1.12)) {
+    // حلقة بلا زوايا واضحة: دائرة رُسمت على عجل — إن كانت أكبر من حرف مكتوب
+    if (eEll > 0.05 || diag < (opts.minClosedSize ?? 24) * 1.15) return null;
+    kind = "ellipse";
+  }
 
   if (kind === "triangle") {
     const v = tidyTriangle(refineTriangle(tri, rs, diag));
@@ -451,12 +568,12 @@ export function recognize(raw: Pt[], opts: RecognizeOptions = {}): Recognized {
   }
 
   // قطع ناقص
-  let { a, b: hb } = frame;
-  let ang = frame.ang;
+  let { a, b: hb } = oval;
+  let ang = oval.ang;
   const round = Math.abs(a - hb) <= Math.max(a, hb) * 0.15;
   if (round) { const m = (a + hb) / 2; a = m; hb = m; ang = 0; }       // دائرة: لا معنى لدورانها
   else if (Math.abs(ang) <= 14 * DEG) ang = 0;
-  const g: Frame = { cx: frame.cx, cy: frame.cy, a, b: hb, ang };
+  const g: Frame = { cx: oval.cx, cy: oval.cy, a, b: hb, ang };
   if (ang === 0) return { type: "ellipse", x: g.cx - a, y: g.cy - hb, w: a * 2, h: hb * 2, angle: 0 };
   const ring: Pt[] = [];
   for (let i = 0; i < 64; i++) {

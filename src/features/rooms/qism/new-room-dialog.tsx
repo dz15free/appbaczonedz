@@ -30,6 +30,19 @@ const DOING: { id: Doing; t: string; d: string; g: GlyphName; tool: string; name
   { id: "exam", t: "امتحان تجريبي", d: "موضوع بكالوريا بوقته", g: "clock", tool: "exam", name: "امتحان", teacher: true },
 ];
 
+/** ما اختاره في نافذة التطبيق قبل أن يصل هنا (موعد أو حصّة مدفوعة):
+    `/rooms?new=1&do=explain&subject=math&when=later&who=paid&name=…` */
+function fromUrl() {
+  const q = typeof window === "undefined" ? new URLSearchParams() : new URLSearchParams(window.location.search);
+  const one = <T extends string>(k: string, ok: readonly T[], or: T) => (ok.includes(q.get(k) as T) ? (q.get(k) as T) : or);
+  return {
+    doing: one<Doing>("do", ["explain", "peers", "watch", "exam"], "explain"),
+    when: one<"now" | "later">("when", ["now", "later"], "now"),
+    who: one<"all" | "link" | "paid">("who", ["all", "link", "paid"], "all"),
+    subject: q.get("subject") || "", name: (q.get("name") || "").slice(0, 80),
+  };
+}
+
 function nextHour(): string {
   const d = new Date(Date.now() + 3600_000);
   const p = (n: number) => String(n).padStart(2, "0");
@@ -42,13 +55,15 @@ export function NewRoomDialog({ later = false, onClose }: { later?: boolean; onC
   const subjects = useSiteSubjects();
   const router = useRouter();
   const isTeacher = profile?.role === "teacher" || profile?.role === "admin";
-  const [doing, setDoing] = useState<Doing>("explain");
-  const [subject, setSubject] = useState("");
-  const [when, setWhen] = useState<"now" | "later">(later ? "later" : "now");
+  const [first] = useState(fromUrl);
+  const [want, setDoing] = useState<Doing>(first.doing);
+  const doing: Doing = want === "exam" && !isTeacher ? "explain" : want;
+  const [subject, setSubject] = useState(first.subject);
+  const [when, setWhen] = useState<"now" | "later">(later ? "later" : first.when);
   const [at, setAt] = useState(nextHour);
-  const [who, setWho] = useState<"all" | "link" | "paid">("all");
+  const [who, setWho] = useState<"all" | "link" | "paid">(first.who);
   const [price, setPrice] = useState("");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(first.name);
   const [branches, setBranches] = useState<BranchMap>({ all: true });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -72,7 +87,7 @@ export function NewRoomDialog({ later = false, onClose }: { later?: boolean; onC
     [pick.name, subjectName, me],
   );
   /* الموعد يظهر في «الجلسات القادمة» للجميع، فلا معنى لموعد «بالرابط فقط» */
-  const whoNow = (when === "later" && who === "link") || (doing === "peers" && who === "paid") ? "all" : who;
+  const whoNow = (when === "later" && who === "link") || (who === "paid" && (doing === "peers" || !isTeacher)) ? "all" : who;
 
   async function go() {
     if (!user || busy) return;

@@ -23,6 +23,8 @@ html[data-app] .q-door-back { top: 8px; }
 .q-room * { box-sizing: border-box; }
 .q-room button { font-family: inherit; cursor: pointer; }
 .q-room button:disabled { cursor: default; }
+.q-room input.bz-typing { border-width: 1.5px; border-radius: 6px; }
+.q-room input.bz-typing:focus-visible { outline: 0; box-shadow: none; }
 .q-room :is(button, a, input, textarea, summary):focus-visible, .q-tip button:focus-visible { outline: 3px solid #8E9BFF; outline-offset: 2px; }
 .q-room h1, .q-room h2, .q-room h3, .q-room p, .q-room ul, .q-room ol { margin: 0; padding: 0; }
 .q-room ul, .q-room ol { list-style: none; }
@@ -57,6 +59,17 @@ html[data-app] .q-door-back { top: 8px; }
 .q-mini:disabled { opacity: .5; }
 .q-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--amb); color: var(--amb-ink); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
 
+/* رسالة وصلت والدردشة مغلقة: العدد على زاوية الزرّ، ولمحة منها خمس ثوانٍ */
+.q-chatbtn { position: relative; display: inline-flex; }
+.q-chatbtn .q-badge { position: absolute; top: -7px; inset-inline-end: -7px; min-width: 24px; height: 24px; border-radius: 12px; border: 2px solid #fff; font-size: 12.5px; animation: q-pop .28s ease-out; }
+.q-chatbtn-up { flex: 1; } .q-chatbtn-up > .q-act { width: 100%; }
+.q-chatbtn.q-chatbtn-up .q-badge { top: -8px; inset-inline-end: -3px; }
+.q-peek { position: absolute; z-index: 40; top: calc(100% + 10px); inset-inline-end: 0; width: max-content; max-width: 260px; display: flex; flex-direction: column; gap: 1px; text-align: start; border: 2px solid var(--amb); border-radius: 16px; background: #fff; color: var(--ink); padding: 8px 14px 9px; box-shadow: 0 14px 30px -12px rgba(18, 22, 58, .6); animation: q-pop .25s ease-out; }
+.q-peek strong { font-size: 13px; color: var(--blue-d); } .q-peek span { font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.q-chatbtn-up .q-peek { top: auto; bottom: calc(100% + 10px); inset-inline-end: -40px; max-width: 230px; }
+@keyframes q-pop { from { transform: scale(.7); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .q-chatbtn .q-badge, .q-peek { animation: none; } }
+
 /* ── الرأس ── */
 .q-head { flex: none; display: flex; align-items: center; gap: 12px 24px; padding: 12px var(--gx); }
 .q-title { flex: 1 1 0; min-width: 0; }
@@ -68,6 +81,8 @@ html[data-app] .q-door-back { top: 8px; }
 .q-steps :is(button, span)::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #C2CAE8; }
 .q-steps [data-done] :is(button, span)::before { background: var(--blue); }
 .q-steps [data-cur] :is(button, span) { color: var(--ink); font-weight: 700; }
+.q-left { font-style: normal; font-weight: 600; font-size: 13.5px; display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 10px; border-radius: 11px; background: var(--tint); color: var(--blue-d); }
+.q-left[data-end] { background: var(--amb); color: var(--amb-ink); }
 .q-steps [data-cur] :is(button, span)::before { width: 12px; height: 12px; background: var(--blue); box-shadow: 0 0 0 4px #D5DBFF; }
 .q-head-btns { flex: 1 1 0; display: flex; justify-content: flex-end; gap: 8px; }
 
@@ -323,7 +338,7 @@ html[data-app] .q-door-back { top: 8px; }
   .q-kit { padding: 10px 14px; gap: 7px; } .q-kit-sub select, .q-kit-top .q-btn { min-height: 38px; }
 }
 /* لوحة المفاتيح مفتوحة: المكان للرسائل */
-.q-room[data-small][data-kb] .q-foot, .q-room[data-small][data-kb] .q-desks, .q-room[data-small][data-kb] .q-under-top { display: none; }
+.q-room[data-small][data-kb] .q-foot, .q-room[data-small][data-kb] .q-desks, .q-room[data-small][data-kb] .q-under > :not(.q-under-chat) { display: none; }
 /* هاتف قصير: كلّ المفاتيح مع زرّ الإضافة في شاشة واحدة */
 @media (max-width: 999px) and (max-height: 720px) {
   .q-panel:is([data-p="equation"], [data-p="curve"]) { max-height: calc(var(--q-vh, 100dvh) - 10px) !important; }

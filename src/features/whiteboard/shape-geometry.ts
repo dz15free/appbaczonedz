@@ -11,6 +11,7 @@
    اختيار الأشكال دقيقاً في اتجاه ومتساهلاً في الآخر.
 ════════════════════════════════════════════════════════════ */
 
+import { CHALK_FONT } from "@/features/whiteboard/night";
 import { measureMath, looksLikeMath } from "@/features/whiteboard/math-render";
 
 export interface GeoPoint { x: number; y: number }
@@ -30,6 +31,7 @@ export interface Viewport { w: number; h: number }
 
 /** مساحة إضافية حول الشكل حتى لا يكون الاختيار عسيراً على الإصبع */
 const PAD = 0.012;
+export const TEXT_PAD = PAD;
 
 /* سياق قياس مخفيّ: يُنشأ مرّة واحدة ويُعاد استعماله لكل القياسات.
    إنشاء canvas لكل قياس كان سيُثقل إعادة الرسم بشدّة. وعلى الخادم
@@ -49,7 +51,7 @@ function measureTextPx(text: string, px: number): number {
         : document.createElement("canvas").getContext("2d");
   }
   if (!measureCtx) return text.length * px * 0.62;
-  measureCtx.font = `bold ${px}px sans-serif`;   // مطابق تماماً لخطّ الرسم
+  measureCtx.font = night ? `600 ${px}px ${CHALK_FONT}` : `bold ${px}px sans-serif`;   // مطابق تماماً لخطّ الرسم
   return measureCtx.measureText(text).width;
 }
 
@@ -228,10 +230,10 @@ export function pickShape<T extends GeoShape>(
 export function closedPathName(s: GeoShape): string | null {
   if (s.kind !== "pen") return null;
   const n = s.points?.length ?? 0;
-  if (n !== 4 && n !== 5 && n !== 65) return null;
+  if ((n < 4 || n > 7) && n !== 65) return null;
   const a = s.points[0], z = s.points[n - 1];
   if (Math.abs(a.x - z.x) > 1e-9 || Math.abs(a.y - z.y) > 1e-9) return null;
-  return n === 4 ? "مثلّث" : n === 5 ? "مستطيل" : "بيضاوي";
+  return n === 4 ? "مثلّث" : n === 5 ? "رباعي" : n === 6 ? "خماسي" : n === 7 ? "سداسي" : "بيضاوي";
 }
 
 /** وصف مختصر للشكل — يُعرض في شريط التحديد وفي البطاقات لاحقاً */

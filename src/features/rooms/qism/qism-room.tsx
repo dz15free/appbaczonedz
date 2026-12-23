@@ -48,7 +48,7 @@ import { KitPanel } from "@/features/rooms/qism/kit-panel";
 import { NowPlaying, WatchCards, WatchQueue, useWatch } from "@/features/rooms/qism/watch";
 import { EquationBuilder } from "@/features/rooms/qism/equation";
 import { MathView } from "@/features/rooms/qism/math-field";
-import { plainToTex } from "@/features/rooms/qism/plain-math";
+import { mixed, plainToTex } from "@/features/rooms/qism/plain-math";
 import { CurvePanel } from "@/features/rooms/qism/curve-panel";
 import { quickFor, subjectId } from "@/features/rooms/qism/quick";
 import { KITS, kitForSubject } from "@/features/rooms/qism/kits";
@@ -299,11 +299,15 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const leave = () => { if (full) void exitFullscreen(); router.push("/rooms"); };
 
   const cur = steps[step];
-  const passed = q.state.stepAt ? Math.floor((now - q.state.stepAt) / 60_000) : 0;
+  const passed = q.state.stepAt ? Math.max(0, Math.floor((now - q.state.stepAt) / 60_000)) : 0;
   const rest = cur?.min && q.state.stepAt ? cur.min - passed : null;
-  const stepLine = q.state.stepAt || !isOwner ? `${cur.t}${rest !== null ? (rest > 0 ? `، بقي ${rest} د` : "، انتهى وقته") : ""}` : "";
+  const stepLine = q.state.stepAt ? `${cur.t}${rest !== null ? (rest > 0 ? `، الوقت الباقي ${minutes(rest)}` : "، انتهى الوقت") : ""}` : "";
+  const stepClock = rest !== null && <em className="q-left" data-end={rest <= 0 || undefined} title="الوقت الباقي لهذه المرحلة"><Glyph name="clock" size={15} />{rest > 0 ? minutes(rest) : "انتهى الوقت"}</em>;
   const goStep = (i: number) => {
+    /* الضغط على المرحلة الجارية: وقتها ومراحلها، لا إعادة العدّ من أوّله */
+    if (i === step && q.state.stepAt) { open("steps"); return; }
     if (steps[i]?.t === "الجلسة" && !halqa) { open("halqa"); }
+    toast.info(`بدأت مرحلة «${steps[i].t}»${steps[i].min ? `، ومدّتها ${minutes(steps[i].min!)}` : ""}. يراها التلاميذ معك.`);
     q.patch({ step: i, stepAt: Date.now(), ...(q.state.steps?.length ? {} : { steps }) });
   };
   const ownerLoud = !!speaking[room.ownerId];
@@ -372,7 +376,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
       case "guide": return <Guide kind={kind} onTips={() => { open(null); tips.start(); }} />;
       case "halqa": return <HalqaSetup onOpen={openHalqa} />;
       case "pin": return <PinForm value={q.state.pinned ?? ""} onSave={(t) => { q.patch({ pinned: t }); open(null); }} />;
-      case "steps": return <StepsForm steps={steps} onSave={(s) => { q.patch({ steps: s, step: Math.min(step, s.length - 1) }); open(null); }} />;
+      case "steps": return <StepsForm steps={steps} onStop={q.state.stepAt ? () => { q.patch({ stepAt: 0 }); open(null); } : undefined} onSave={(s) => { q.patch({ steps: s, step: Math.min(step, s.length - 1) }); open(null); }} />;
       case "poll": return x.poll ? <RoomPollPanel roomId={roomId} poll={x.poll} isOwner={isOwner} myUid={user.uid} /> : null;
       case "status": return (
         <div className="q-pad q-list">
@@ -474,6 +478,8 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
 
   /* على الهاتف تنزل بطاقة السؤال تحت السبورة: التلميذ يجيب عمّا يراه */
   const under = small && !isOwner && !exam && !night && !watch;
+  const chatBadge = x.unread > 0 && <b className="q-badge" key={x.unread}>{x.unread > 99 ? "99+" : x.unread}</b>;
+  const chatPeek = x.peek && !exam && !panel && <button type="button" className="q-peek" onClick={() => open("chat")}><strong>{x.peek.name}</strong><span>{x.peek.text}</span></button>;
   const askCard = (
     <div className="q-ask" role="dialog" aria-label="هل فهمت؟">
       <strong>هل فهمت هذه النقطة؟</strong>
@@ -497,12 +503,12 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           <p>{small ? stepLine || subject : [subject, `${others} في القسم`].filter(Boolean).join("، ")}</p>
         </div>
         {!small && !flat && !exam && (
-          <ol className="q-steps" aria-label="مسار الحصّة">
+          <ol className="q-steps" aria-label="مسار الحصّة" data-tour="steps">
             {steps.map((s, i) => (
               <li key={`${s.t}${i}`} data-cur={(i === step && !!q.state.stepAt) || undefined} data-done={(i < step && !!q.state.stepAt) || undefined}>
                 {isOwner
-                  ? <button type="button" onClick={() => goStep(i)}>{s.t}{i === step && rest !== null ? (rest > 0 ? `، بقي ${rest} د` : "، انتهى وقته") : ""}</button>
-                  : <span>{s.t}{i === step && rest !== null && rest > 0 ? `، بقي ${rest} د` : ""}</span>}
+                  ? <button type="button" onClick={() => goStep(i)}>{s.t}{i === step && stepClock}</button>
+                  : <span>{s.t}{i === step && stepClock}</span>}
               </li>
             ))}
           </ol>
@@ -513,7 +519,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           )}
           {!small && <button type="button" className="q-btn" onClick={() => (isPrivileged ? setInvite(true) : share())}><Glyph name="link" />دعوة</button>}
           {!small && (!watch || flat) && (
-            <button type="button" className="q-btn" aria-pressed={panel === "chat"} onClick={() => open(panel === "chat" ? null : "chat")}><Glyph name="chat" />الدردشة{x.unread > 0 && <b className="q-badge">{x.unread > 99 ? "99+" : x.unread}</b>}</button>
+            <span className="q-chatbtn"><button type="button" className="q-btn" aria-pressed={panel === "chat"} aria-label={x.unread > 0 ? `الدردشة، ${x.unread} رسائل جديدة` : undefined} onClick={() => open(panel === "chat" ? null : "chat")}><Glyph name="chat" />الدردشة{chatBadge}</button>{chatPeek}</span>
           )}
           <button type="button" className="q-btn q-sq" onClick={() => open(panel === "guide" ? null : "guide")} aria-label={guideTitle(kind)} title={guideTitle(kind)}><Glyph name="q" /></button>
           {watch && isOwner && <button type="button" className="q-btn" onClick={() => x.pickTool("whiteboard")}><Glyph name="pen" />السبورة</button>}
@@ -611,7 +617,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
             <button type="button" className="q-act" data-tour="halqa" onClick={() => (halqa ? endHalqa() : open("halqa"))}><Glyph name="ring" /><span>{halqa ? "إنهاء الجلسة" : "الجلسة"}</span></button>
             <button type="button" className="q-act" data-tour="pulse" aria-pressed={!!q.state.round} onClick={() => { if (q.state.round) { q.patch({ round: 0 }); pulse.clear(); } else { pulse.clear(); q.patch({ round: Date.now() }); } }}><Glyph name="check" /><span>{q.state.round ? `${pulse.ok} نعم، ${pulse.no} لا` : "فهمتم؟"}</span></button>
             {micBtn}
-            <button type="button" className="q-act" onClick={() => open("chat")}><Glyph name="chat" /><span>الدردشة</span>{x.unread > 0 && <b className="q-badge">{x.unread > 99 ? "99+" : x.unread}</b>}</button>
+            <span className="q-chatbtn q-chatbtn-up"><button type="button" className="q-act" aria-label={x.unread > 0 ? `الدردشة، ${x.unread} رسائل جديدة` : undefined} onClick={() => open("chat")}><Glyph name="chat" /><span>الدردشة</span>{chatBadge}</button>{chatPeek}</span>
             <button type="button" className="q-act" data-tour="tools" onClick={() => open("tools")}><Glyph name="gear" /><span>الأدوات</span>{unanswered > 0 && <b className="q-badge">{unanswered}</b>}</button>
           </>
         ) : (
@@ -678,7 +684,7 @@ function PinnedText({ text }: { text: string }) {
     <div className="q-pin-t">
       {text.split("\n").map((l, i) => (/[=^_/√]/.test(l) && !/[\u0600-\u06FF]/.test(l)
         ? <MathView key={i} tex={plainToTex(l)} size={21} color="#F4F5FF" />
-        : <p key={i}>{l}</p>))}
+        : <p key={i} dir="auto">{mixed(l).map((r, k) => (r.math ? <MathView key={k} tex={plainToTex(r.s.trim())} size={19} color="#F4F5FF" /> : r.s))}</p>))}
     </div>
   );
 }
@@ -724,7 +730,11 @@ function PinForm({ value, onSave }: { value: string; onSave: (t: string) => void
   );
 }
 
-function StepsForm({ steps, onSave }: { steps: { t: string; min?: number }[]; onSave: (s: { t: string; min?: number }[]) => void }) {
+function minutes(n: number): string {
+  return n === 1 ? "دقيقة واحدة" : n === 2 ? "دقيقتان" : n <= 10 ? `${n} دقائق` : `${n} دقيقة`;
+}
+
+function StepsForm({ steps, onStop, onSave }: { steps: { t: string; min?: number }[]; onStop?: () => void; onSave: (s: { t: string; min?: number }[]) => void }) {
   const [s, setS] = useState(() => steps.map((k) => ({ t: k.t, min: String(k.min ?? "") })));
   const total = useMemo(() => s.reduce((a, k) => a + (parseInt(k.min, 10) || 0), 0), [s]);
   const set = (i: number, p: Partial<{ t: string; min: string }>) => setS(s.map((k, j) => (j === i ? { ...k, ...p } : k)));
@@ -737,16 +747,18 @@ function StepsForm({ steps, onSave }: { steps: { t: string; min?: number }[]; on
         if (out.length) onSave(out);
       }}
     >
+      <p>قسّم الحصّة إلى مراحل ولكلّ مرحلة وقتها. اضغط على مرحلة في أعلى القسم فيبدأ وقتها، ويراه التلاميذ معك.</p>
       {s.map((k, i) => (
         <div key={i} className="q-steprow">
           <input value={k.t} maxLength={40} aria-label={`المرحلة ${i + 1}`} onChange={(e) => set(i, { t: e.target.value })} />
-          <input value={k.min} inputMode="numeric" aria-label="بالدقائق" onChange={(e) => set(i, { min: e.target.value.replace(/\D/g, "").slice(0, 3) })} /><span>د</span>
+          <input value={k.min} inputMode="numeric" aria-label="بالدقائق" onChange={(e) => set(i, { min: e.target.value.replace(/\D/g, "").slice(0, 3) })} /><span>دقيقة</span>
           <button type="button" className="q-x" aria-label={`حذف ${k.t}`} disabled={s.length < 2} onClick={() => setS(s.filter((_, j) => j !== i))}><Glyph name="x" size={17} /></button>
         </div>
       ))}
       {s.length < 6 && <button type="button" className="q-btn" onClick={() => setS([...s, { t: "", min: "10" }])}><Glyph name="plus" />إضافة مرحلة</button>}
       <p>المجموع: {total} دقيقة</p>
       <button type="submit" className="q-btn q-primary">حفظ</button>
+      {onStop && <button type="button" className="q-btn" onClick={onStop}><Glyph name="clock" />إيقاف وقت المرحلة</button>}
     </form>
   );
 }

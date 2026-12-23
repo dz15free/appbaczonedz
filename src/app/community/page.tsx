@@ -58,6 +58,7 @@ import {
   removeFriend,
   listenSentRequests,
   listenThreads,
+  listenNotifications,
   getFriendSuggestions,
   type Post,
   type Person,
@@ -111,15 +112,32 @@ export default function CommunityPage() {
     if (!loading && !user) router.replace(loginHrefFor(window.location.pathname, window.location.search));
   }, [loading, user, router]);
 
+  /* الرسائل غير المقروءة لكلّ محادثة، من إشعاراتها (سجلّ القراءة الوحيد،
+     ومنه يحسب التطبيق عدّاده أيضاً). فتح المحادثة يعلّمها مقروءة. */
+  const [newDms, setNewDms] = useState<Map<string, number>>(new Map());
+  const myUid = user?.uid;
+  useEffect(() => {
+    if (!myUid) return;
+    const unsub = listenNotifications(myUid, (list) => {
+      const m = new Map<string, number>();
+      for (const n of list) {
+        const from = !n.read && n.type === "dm" ? /^\/messages\/([^/?#]+)/.exec(n.link ?? "")?.[1] : undefined;
+        if (from) m.set(from, (m.get(from) ?? 0) + 1);
+      }
+      setNewDms(m);
+    });
+    return () => { if (typeof unsub === "function") unsub(); };
+  }, [myUid]);
+
   if (loading || !user || !me) return <div className="p-10 text-center text-text-muted">جارٍ التحميل...</div>;
 
-  const TABS: { id: Tab; label: string }[] = [
+  const TABS: { id: Tab; label: string; count?: number }[] = [
     /* لا تبويب مستقلّ لمساحة الدراسة: محتواها **يندمج** مع المنشورات
        في التبويب نفسه. تبويبٌ منفصل يعني مكاناً ثانياً يُنسى، وصفحةً
        بيضاء حين لا يكون فيه محتوى بعد. */
     { id: "feed", label: "المنشورات" },
     { id: "people", label: "الأصدقاء" },
-    { id: "messages", label: "الرسائل" },
+    { id: "messages", label: "الرسائل", count: newDms.size },
   ];
 
   return (
@@ -136,6 +154,11 @@ export default function CommunityPage() {
               }`}
             >
               {t.label}
+              {!!t.count && (
+                <span className="ms-1.5 inline-grid h-5 min-w-5 place-items-center rounded-full bg-[#FFC24B] px-1.5 text-[11px] font-extrabold leading-none text-[#3A2600]" aria-label={`${t.count} محادثات فيها جديد`}>
+                  {t.count > 9 ? "9+" : t.count}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -149,7 +172,7 @@ export default function CommunityPage() {
           />
         )}
         {tab === "people" && <People me={me} />}
-        {tab === "messages" && <Messages me={me} />}
+        {tab === "messages" && <Messages me={me} fresh={newDms} />}
       </section>
     </AppShell>
   );
@@ -853,7 +876,7 @@ function People({ me }: { me: Person }) {
   );
 }
 
-function Messages({ me }: { me: Person }) {
+function Messages({ me, fresh }: { me: Person; fresh: Map<string, number> }) {
   const [threads, setThreads] = useState<Thread[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -889,8 +912,11 @@ function Messages({ me }: { me: Person }) {
           <LiveAvatar uid={t.uid} name={displayName(t)} size="md" className="h-11 w-11" />
           <div className="min-w-0 flex-1">
             <span className="block font-bold">{displayName(t)}</span>
-            <span className="block truncate text-sm text-text-muted">{t.lastText}</span>
+            <span className={`block truncate text-sm ${fresh.has(t.uid) ? "font-bold text-text" : "text-text-muted"}`}>{t.lastText}</span>
           </div>
+          {fresh.has(t.uid) && (
+            <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-full bg-[#FFC24B] px-1.5 text-xs font-extrabold text-[#3A2600]" aria-label={`${fresh.get(t.uid)} رسائل جديدة`}>{fresh.get(t.uid)}</span>
+          )}
         </Link>
       ))}
     </div>
