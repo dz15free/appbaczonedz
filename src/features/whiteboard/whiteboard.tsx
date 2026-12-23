@@ -2825,6 +2825,12 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
     setView({ k, tx: -Math.max(0, (b.clientWidth * k - w.clientWidth) / 2), ty: 0 });
   }, []);
   const didFit = useRef(false);
+  // انتهى من الكتابة (أو سُحب القلم): تعود السبورة كاملة، ويتكرّر الملء إن كتب ثانيةً.
+  useEffect(() => {
+    if (!night || canDraw || !didFit.current) return;
+    didFit.current = false;
+    setView({ k: 1, tx: 0, ty: 0 });
+  }, [night, canDraw]);
   useEffect(() => {
     if (!night || !canDraw || !isPhone || !portrait || didFit.current) return;
     didFit.current = true;
