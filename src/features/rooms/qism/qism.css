@@ -722,3 +722,39 @@ button.q-pres::after { content: ""; position: absolute; inset: -8px 0; }
 .q-room[data-exam][data-kind="guest"] .q-body { padding-block: 8px; }
 .q-room[data-exam] .q-frame { border-width: 0; box-shadow: none; background: none; }
 @media (prefers-reduced-motion: reduce) { .q-room *, .q-tip * { animation: none !important; transition: none !important; } }
+
+/* ── الكتابة على السبورة: نصّ وبطاقة وجدول ── */
+.bz-ty { border-top: 2px solid #3044E0; }
+.bz-ty-row { display: flex; align-items: center; gap: 4px; padding: 3px 10px; min-height: 52px; overflow-x: auto; scrollbar-width: none; }
+.bz-ty-row > strong { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; margin-inline-end: 8px; }
+.bz-ty-row > .q-primary { margin-inline-start: auto; }
+.bz-ty :is(.bz-ty-b, .bz-ty-cards button, .q-btn) { flex: none; }
+.bz-ty-b { min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 4px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .6); color: #12163A; font-weight: 600; font-size: 14px; padding: 0 10px; white-space: nowrap; }
+.bz-ty-b:hover { background: #fff; }
+.bz-ty-b:disabled { opacity: .4; }
+.bz-ty-cards { display: flex; gap: 5px; }
+.bz-ty-cards button { min-height: 40px; border: 2px solid transparent; border-radius: 11px; padding: 0 12px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.bz-ty-cards button:not([aria-pressed="true"]) { border-color: transparent !important; }
+.bz-ty-in { display: flex; align-items: flex-end; gap: 8px; padding: 8px 10px 4px; }
+.bz-ty-in textarea { flex: 1; min-width: 0; min-height: 58px; max-height: 120px; resize: none; border: 2px solid #3044E0; border-radius: 14px; background: #fff; color: #12163A; font: 500 17px/1.5 "Cairo", sans-serif; padding: 6px 12px; outline: none; }
+.bz-ty-inline { position: absolute; z-index: 25; box-sizing: border-box; margin: 0; border: 0; resize: none; overflow: hidden; background: none; font-family: var(--chalk); font-weight: 700; line-height: 1.5; outline: 2px solid #8E9BFF; outline-offset: 3px; border-radius: 4px; caret-color: #FFC24B; }
+.bz-ty-inline::placeholder { color: currentColor; opacity: .5; }
+.bz-ty-hint { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 20; pointer-events: none; background: #fff; color: #2433B8; border-radius: 999px; padding: 8px 16px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.q-room .bz-vc-pip { display: none; }
+.q-stepnames { display: flex; flex-wrap: wrap; gap: 6px; }
+.q-stepnames button { display: flex; align-items: center; gap: 4px; min-height: 40px; border: 0; border-radius: 12px; background: var(--tint); color: var(--blue-d); font-weight: 700; font-size: 14px; padding: 0 12px; }
+/* من ينسخ السبورة يرى نسختها أوّلاً */
+.q-panel .q-nb { padding-top: 10px; }
+.q-panel .q-nb-pages { order: -1; }
+/* ── شاشتان على الهاتف: آخر رسالة في بطاقة، والدردشة تُفتح تحت الفيديو ── */
+.q-lastmsg { flex: 0 0 auto; margin: 8px 12px; min-height: 52px; display: flex; align-items: center; gap: 10px; border: 0; border-radius: 16px; background: #F4F6FD; color: var(--blue-d); padding: 6px 14px; text-align: start; }
+.q-lastmsg > span { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.5; }
+.q-lastmsg strong { font-size: 14.5px; }
+.q-lastmsg em { font-style: normal; font-size: 13.5px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-lastmsg svg { flex: none; }
+.q-room[data-small][data-two="stack"][data-kind="guest"] .q-frame { height: min(calc(100vw + 14px), calc(var(--q-vh, 100dvh) - 290px)); }
+.q-room[data-small][data-two="stack"]:not([data-kb]) .q-panel[data-p="chat"] { height: calc(var(--q-vh, 100dvh) * .58); box-shadow: 0 -14px 40px rgba(18, 22, 58, .3); }
+.q-room[data-small][data-two="stack"]:has(.q-panel[data-p="chat"]) .q-scrim { background: none; }
+.q-room[data-small] .q-named { min-height: 44px; padding: 0 11px; gap: 5px; font-size: 13.5px; white-space: nowrap; }
+.q-room[data-small][data-kind="guest"] .q-mic { width: 54px; height: 54px; }
+@media (max-width: 345px) { .q-room[data-small] .q-act { font-size: 12px; } .q-room[data-small] .q-named { padding: 0 8px; font-size: 13px; } }

@@ -41,28 +41,11 @@ function boxed(t: string, x: number, y: number, w: number, h: number, color = WH
   return [box(x, y, w, h, color), mid(t, x + w / 2, y + h / 2, z, color)];
 }
 
-/** جدول: الصفّ الأوّل والعمود الأيمن بلون العناوين */
-function table(rows: string[][], x: number, y: number, widths: number[], rowH: number, size = 2.3, rtl = true): KitShape[] {
-  const out: KitShape[] = [];
-  const total = widths.reduce((a, b) => a + b, 0);
-  const height = rowH * rows.length;
-  out.push(box(x, y, total, height));
-  for (let r = 1; r < rows.length; r++) out.push(line(x, y + r * rowH, x + total, y + r * rowH, WHITE, 2));
-  let cx = rtl ? x + total : x;
-  widths.forEach((w, c) => {
-    const left = rtl ? cx - w : cx;
-    if (c > 0) { const lx = rtl ? cx : left; out.push(line(lx, y, lx, y + height, WHITE, 2)); }
-    rows.forEach((row, r) => {
-      const t = row[c];
-      if (!t) return;
-      let z = size;
-      while (z > 1.4 && widthOf(t, z) > w - 16) z -= 0.12;
-      out.push(mid(t, left + w / 2, y + r * rowH + rowH / 2, z, r === 0 || c === 0 ? BLUE : WHITE));
-    });
-    cx += rtl ? -w : w;
-  });
-  return out;
-}
+/** جدول حقيقيّ: تُفتح كلّ خانة وتُكتب على السبورة */
+const table = (rows: string[][], x: number, y: number, widths: number[], rowH: number, size = 2.6, opt: { ltr?: boolean; side?: boolean } = {}): KitShape[] => [{
+  kind: "table", size, points: [P(x, y), P(x + widths.reduce((a, b) => a + b, 0), y + rowH * rows.length)],
+  text: JSON.stringify({ r: rows, w: widths.map(Math.round), ...(opt.ltr ? { ltr: 1 } : {}), ...(opt.side ? { side: 1 } : {}) }),
+}];
 
 function axes(ox: number, oy: number, x0: number, x1: number, y0: number, y1: number, xl = "x", yl = "y"): KitShape[] {
   return [arrow(x0, oy, x1, oy, WHITE, 2), arrow(ox, y1, ox, y0, WHITE, 2), text(xl, x1 - 24, oy + 12, 2.1, YELLOW), text(yl, ox + 14, y0 - 4, 2.1, YELLOW)];
@@ -203,7 +186,7 @@ function sequence(): KitShape[] {
     if (i < 3) out.push(mid(`U_${i}`, X(u), 730, 1.7));
     u = v;
   }
-  out.push(text("y = f(x)", 1150, 170, 2, BLUE), text("y = x", 1150, 236, 2, YELLOW));
+  out.push(text("y = x", 1150, 164, 2, YELLOW), text("y = f(x)", 1150, 236, 2, BLUE));
   return out;
 }
 
@@ -315,14 +298,14 @@ const progress = (v: Record<string, string>): KitShape[] => {
   const co = parts.map((s) => parseInt(/^\d+/.exec(s)?.[0] ?? "1", 10));
   const k = (n: number) => (n === 1 ? "x" : `${n}x`);
   const names = parts.map((s) => s.replace(/^\d+\s*/, ""));
-  const ini = names.map((_, i) => (i < left ? `n_{0${i + 1}}` : "0"));
-  const now = names.map((_, i) => (i < left ? `n_{0${i + 1}} - ${k(co[i])}` : k(co[i])));
-  const end = names.map((_, i) => (i < left ? `n_{0${i + 1}} - ${k(co[i])}_{f}` : `${k(co[i])}_{f}`));
+  const ini = names.map((_, i) => (i < left ? `n_0${i + 1}` : "0"));
+  const now = names.map((_, i) => (i < left ? `n_0${i + 1} - ${k(co[i])}` : k(co[i])));
+  const end = names.map((_, i) => (i < left ? `n_0${i + 1} - ${k(co[i])}_f` : `${k(co[i])}_f`));
   const w = Math.min(230, 860 / Math.max(1, names.length));
   return [
     mid(plainToTex(eq.replace(/([A-Za-z)])(\d+)/g, "$1_$2")), 800, 200, 2.8, YELLOW),
-    ...table([["الحالة", "التقدّم", ...names.map((n) => plainToTex(n.replace(/([A-Za-z)])(\d+)/g, "$1_$2")))], ["ابتدائية", "0", ...ini], ["انتقالية", "x", ...now], ["نهائية", "x_{f}", ...end]],
-      800 - (300 + w * names.length) / 2, 270, [170, 130, ...names.map(() => w)], 92, 2.1),
+    ...table([["الحالة", "التقدّم", ...names.map((n) => n.replace(/([A-Za-z)])(\d+)/g, "$1_$2"))], ["ابتدائية", "0", ...ini], ["انتقالية", "x", ...now], ["نهائية", "x_f", ...end]],
+      800 - (300 + w * names.length) / 2, 270, [170, 130, ...names.map(() => w)], 92, 2.1, { side: true }),
   ];
 };
 
@@ -592,15 +575,16 @@ export interface KitItem {
 export interface Kit { id: string; name: string; subjects: string[]; items: KitItem[] }
 
 const it = (id: string, g: string, t: string, build: KitItem["build"], fields?: KitField[]): KitItem => ({ id, g, t, build, fields });
-const blank = (rows: number, cols: number) => (v: Record<string, string>): KitShape[] => {
-  const heads = (v.heads || "").split(/[،,]/).map((s) => s.trim()).filter(Boolean).slice(0, 7);
-  const c = heads.length || cols;
-  const n = Math.min(8, Math.max(2, parseInt(v.rows, 10) || rows));
-  const w = Math.min(320, 1080 / c), h = Math.min(100, 640 / n);
-  return table(Array.from({ length: n }, (_, r) => Array.from({ length: c }, (_, k) => (r === 0 ? heads[k] ?? "" : ""))), 800 - (w * c) / 2, 450 - (h * n) / 2, Array.from({ length: c }, () => w), h);
-};
-const tbl = (id: string, t: string, heads: string, rows = "4") => it(id, "▦", t, blank(4, 3), [{ k: "heads", label: "عناوين الأعمدة (افصل بينها بفاصلة)", value: heads }, { k: "rows", label: "عدد الأسطر", value: rows, ltr: true }]);
-const anyTable = tbl("table", "جدول بعناوينك", "العنصر، الخاصّية، المثال");
+/* ضغطة واحدة تضعه على السبورة والمؤشّر في أوّل خانة. العناوين والأسطر
+   والأعمدة تُغيَّر فيه مباشرة، فلا نموذج يُملأ قبله. */
+const tbl = (id: string, t: string, heads: string, rows = "4") => it(id, "▦", t, () => {
+  const h = heads.split(/[،,]/).map((s) => s.trim()), n = parseInt(rows, 10), ltr = !/[\u0600-\u06FF]/.test(heads);
+  /* العمود الأوّل كلمة، وما بعده شرح */
+  const w = h.map((_, i) => (i === 0 && h.length < 5 ? 0.68 : 1)), sum = w.reduce((a, b) => a + b, 0), W = Math.min(1240, 420 * h.length);
+  return table([h, ...Array.from({ length: n - 1 }, () => h.map(() => ""))], 800 - W / 2, 150, w.map((v) => (v / sum) * W), 92, h.length > 4 ? 2.2 : 2.6, { ltr, side: h.length > 1 && h.length < 5 });
+});
+const anyTable = tbl("table", "جدول", "العنصر، الخاصّية، المثال");
+export const TABLE = anyTable;
 const steps = (id: string, t: string, value: string) => it(id, "→", t, (v) => flow((v.items || "").split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 6)), [{ k: "items", label: "كلّ مرحلة في سطر", value, area: true }]);
 /** المنحنى له لوحته: يُكتب ويُرى قبل إضافته */
 const curve = (t: string, f: string, time = false): KitItem => ({ id: "curve", g: "f(x)", t, curve: true, build: () => plotCurve({ f, time, from: time ? 0 : -6, to: 6, norm: !time }) });

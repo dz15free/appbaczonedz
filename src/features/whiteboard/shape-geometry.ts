@@ -13,6 +13,7 @@
 
 import { CHALK_FONT } from "@/features/whiteboard/night";
 import { measureMath, looksLikeMath } from "@/features/whiteboard/math-render";
+import { REF_H, REF_W, layoutCard, layoutTable, stored } from "@/features/whiteboard/rich";
 
 export interface GeoPoint { x: number; y: number }
 
@@ -51,12 +52,17 @@ function measureTextPx(text: string, px: number): number {
         : document.createElement("canvas").getContext("2d");
   }
   if (!measureCtx) return text.length * px * 0.62;
-  measureCtx.font = night ? `600 ${px}px ${CHALK_FONT}` : `bold ${px}px sans-serif`;   // مطابق تماماً لخطّ الرسم
+  measureCtx.font = night ? `700 ${px}px ${CHALK_FONT}` : `bold ${px}px sans-serif`;   // مطابق تماماً لخطّ الرسم
   return measureCtx.measureText(text).width;
 }
 
 export function boundsOf(s: GeoShape): Bounds | null {
   if (!s.points?.length) return null;
+
+  if (s.kind === "table" || (night && s.kind === "note")) {
+    const l = s.kind === "table" ? layoutTable(s) : layoutCard(s);
+    return { x0: l.x / REF_W, y0: l.y / REF_H, x1: (l.x + l.w) / REF_W, y1: (l.y + l.h) / REF_H };
+  }
 
   if (s.kind === "note") {
     /* البطاقة صندوق من نقطتين — فحدودها **هي** نقطتاها، بلا أي تقدير.
@@ -84,6 +90,7 @@ export function boundsOf(s: GeoShape): Bounds | null {
       const t = s.text ?? "";
       const W = 1100, H = (1100 * 9) / 16;
       let w = 0, h = px * 1.45;
+      if (t.includes("\n")) { const b = stored(t, px); return { x0: a.x - PAD, y0: a.y - PAD, x1: a.x + b.w / W + PAD, y1: a.y + b.h / H + PAD }; }
       if (looksLikeMath(t)) {
         measureTextPx("", px);
         if (measureCtx) { const m = measureMath(measureCtx, t, px); w = m.w; h = m.h; } else w = t.length * px * 0.4;
@@ -141,6 +148,7 @@ export function hitTest(s: GeoShape, p: GeoPoint, v: Viewport, tolPx = 12): bool
 
   switch (s.kind) {
     case "text":
+    case "table":
     case "note":
       /* البطاقة والنصّ **كتلتان مصمتتان**: كل ما داخل حدودهما قابل
          للإصابة. وبدون هذه الحالة تسقط البطاقة إلى المسار العامّ الذي
@@ -243,6 +251,7 @@ export function describeShape(s: GeoShape): string {
   switch (s.kind) {
     case "text": return looksLikeMath(s.text ?? "") ? "معادلة" : s.text ? `نص: ${s.text.slice(0, 24)}` : "نص";
     case "note": return s.text ? `بطاقة: ${s.text.slice(0, 24)}` : "بطاقة";
+    case "table": return "جدول";
     case "arc": return "قوس";
     case "angle": return "زاوية";
     case "rect": return "مستطيل";

@@ -74,6 +74,7 @@ export function useRoomLogic({
   const [ownerStatus, setOwnerStatus] = useState<OwnerStatus>("available");
   const [voiceOpen, setVoiceOpenState] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [lastMsg, setLastMsg] = useState<{ name: string; text: string } | null>(null);
   const chatOpen = useRef(false);
   /** آخر رسالة وصلت والدردشة مغلقة: لمحة قصيرة فوق الزرّ */
   const [peek, setPeek] = useState<{ id: string; name: string; text: string } | null>(null);
@@ -100,6 +101,8 @@ export function useRoomLogic({
         const last = msgs[msgs.length - 1];
         const before = seen.current;
         seen.current = last?.id ?? null;
+        const say = (m: (typeof msgs)[number]) => (m.type === "image" ? "صورة" : m.type === "file" ? m.fileName || "ملفّ" : m.text || "");
+        setLastMsg(last ? { name: last.userName, text: say(last) } : null);
         if (before === undefined || !last || last.id === before || chatOpen.current) return;
         const at = before ? msgs.findIndex((m) => m.id === before) : -1;
         if (before && at < 0) return;                       // حُذفت رسالة، لم تصل واحدة
@@ -107,7 +110,7 @@ export function useRoomLogic({
         if (!fresh.length) return;
         setUnread((c) => c + fresh.length);
         const m = fresh[fresh.length - 1];
-        setPeek({ id: m.id, name: m.userName, text: m.type === "image" ? "صورة" : m.type === "file" ? m.fileName || "ملفّ" : m.text || "" });
+        setPeek({ id: m.id, name: m.userName, text: say(m) });
         if (Date.now() - rang.current > 8000) { rang.current = Date.now(); try { playMessageSound(); } catch { /* الصوت مساعد */ } }
       }),
       onValue(ref(rtdb, `roomLive/${roomId}/voiceOpen`), (s) => setVoiceOpenState(s.val() === true), () => {}),
@@ -203,7 +206,7 @@ export function useRoomLogic({
   return {
     roomId, isOwner, isMod, isPrivileged, live, mods, members, tool, pickTool, setTool, roomState, setRoomState,
     split, openSecond, closeSecond, setRatio, swapPanes, expandPane, banned, exam, poll, anon, hands, ownerStatus,
-    voiceOpen, setVoiceOpen, unread, peek, onChat, startExam, setStartExam, myHand, toggleHand, grant, revoke, lower,
+    voiceOpen, setVoiceOpen, unread, peek, lastMsg, onChat, startExam, setStartExam, myHand, toggleHand, grant, revoke, lower,
   };
 }
 

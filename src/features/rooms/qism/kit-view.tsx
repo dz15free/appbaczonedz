@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { toChalk, CHALK_FONT, BOARD_REF_W, type KitShape } from "@/features/whiteboard/night";
+import { drawTable } from "@/features/whiteboard/rich";
 import { drawMath, looksLikeMath } from "@/features/whiteboard/math-render";
 
 /* صورة مصغّرة لرسم جاهز، بألوان السبورة نفسها: يرى الأستاذ ما سيُضاف قبل أن يضيفه */
@@ -32,6 +33,7 @@ export function KitView({ shapes, crop, className = "q-kv" }: { shapes: KitShape
       const U = (W * k) / BOARD_REF_W;
       cx.lineCap = "round"; cx.lineJoin = "round";
       for (const s of shapes) {
+        if (s.kind === "table") { cx.save(); cx.translate(ox, oy); cx.scale(U, U); drawTable(cx, { points: s.points, size: s.size ?? 2.6, text: s.text }, true); cx.restore(); continue; }
         const col = toChalk(s.color), [a, b] = s.points;
         cx.strokeStyle = col; cx.fillStyle = col;
         cx.lineWidth = Math.max(d * 0.9, (s.size ?? 3) * U);
@@ -40,7 +42,7 @@ export function KitView({ shapes, crop, className = "q-kv" }: { shapes: KitShape
           /* أصغر من أن يُقرأ: سطر مكانه، كي يُعرف أنّ هنا كتابة */
           if (px < 4 * d) { cx.globalAlpha = 0.6; cx.fillRect(X(a.x), Y(a.y) + px * 0.35, Math.max(5 * d, s.text.length * px * 0.42), Math.max(d, px * 0.4)); cx.globalAlpha = 1; continue; }
           if (looksLikeMath(s.text)) drawMath(cx, s.text, X(a.x), Y(a.y), px);
-          else { cx.font = `600 ${px}px ${CHALK_FONT}`; cx.textBaseline = "top"; cx.textAlign = "left"; cx.direction = /[\u0600-\u06FF]/.test(s.text) ? "rtl" : "ltr"; cx.fillText(s.text, X(a.x), Y(a.y)); }
+          else { cx.font = `700 ${px}px ${CHALK_FONT}`; cx.textBaseline = "top"; cx.textAlign = "left"; cx.direction = /[\u0600-\u06FF]/.test(s.text) ? "rtl" : "ltr"; cx.fillText(s.text, X(a.x), Y(a.y)); }
           continue;
         }
         cx.beginPath();

@@ -3,18 +3,19 @@
 import { useMemo, useState } from "react";
 import { Glyph } from "@/features/rooms/qism/glyph";
 import { KitView } from "@/features/rooms/qism/kit-view";
-import { KITS, kitForSubject, type KitItem } from "@/features/rooms/qism/kits";
+import { KITS, TABLE, kitForSubject, type KitItem } from "@/features/rooms/qism/kits";
 import type { KitShape } from "@/features/whiteboard/night";
 
 const defaults = (x: KitItem) => Object.fromEntries((x.fields ?? []).map((f) => [f.k, f.value]));
 
-export function KitPanel({ subject, start, onInsert, onEquation, onCurve, onClose }: {
+export function KitPanel({ subject, start, onInsert, onEquation, onCurve, onCard, onClose }: {
   subject?: string | null;
   /** يفتح نموذج هذا الرسم مباشرة */
   start?: string;
   onInsert: (s: KitShape[]) => void;
   onEquation: () => void;
   onCurve: () => void;
+  onCard: () => void;
   onClose: () => void;
 }) {
   const [k, setK] = useState(() => kitForSubject(subject));
@@ -68,8 +69,12 @@ export function KitPanel({ subject, start, onInsert, onEquation, onCurve, onClos
               <button type="button" className="q-btn q-soft" onClick={onCurve}><Glyph name="graph" />منحنى</button>
             </div>
           )}
+          <div className="q-kit-top">
+            <button type="button" className="q-btn q-soft" onClick={() => { const s = TABLE.build({}); if (s) onInsert(s); }}><Glyph name="table" />جدول</button>
+            <button type="button" className="q-btn q-soft" onClick={onCard}><Glyph name="note" />بطاقة</button>
+          </div>
           <div className="q-kit-items">
-            {kit.items.filter((x) => !(x.curve && hasMath)).map((x) => (
+            {kit.items.filter((x) => !(x.curve && hasMath) && x !== TABLE).map((x) => (
               <button
                 key={x.id} type="button"
                 onClick={() => {
