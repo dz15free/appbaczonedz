@@ -30,7 +30,7 @@ export type ExamStatus = "running" | "ended";
 export interface ExamGuardOpts {
   /** فرض ملء الشاشة */
   fs: boolean;
-  /** رصد مغادرة الشاشة (مكافحة الغش) */
+  /** تسجيل مغادرة صفحة الامتحان بمدّتها */
   ac: boolean;
   /** المؤثّرات الصوتية (جرس البداية · تكّة آخر ٥ دقائق) */
   sfx: boolean;
@@ -79,6 +79,9 @@ export interface ExamPaper {
   submittedAt: number;
   /** عدد مخالفات المراقبة كما سجّلها محرّك المحاكاة */
   violations?: number;
+  /** مجموع ثواني الغياب، والسبب كما كتبه التلميذ */
+  awaySeconds?: number;
+  why?: string;
   /** سُلّمت آلياً عند انتهاء الوقت */
   auto?: boolean;
   /** سُلّمت بعد انتهاء الوقت */
@@ -227,6 +230,8 @@ export interface SubmitInput {
   text: string;
   attachments: ChallengeAttachment[];
   violations: number;
+  awaySeconds?: number;
+  why?: string;
   auto?: boolean;
 }
 
@@ -259,6 +264,8 @@ export async function submitPaper(
     submittedAt: Date.now(),
     violations: Math.max(0, Math.round(input.violations || 0)),
   };
+  if (input.awaySeconds) paper.awaySeconds = Math.round(input.awaySeconds);
+  if (input.violations && input.why?.trim()) paper.why = input.why.trim().slice(0, 120);
   if (text) paper.text = text;
   if (atts.length) paper.attachments = atts;
   if (input.auto) paper.auto = true;

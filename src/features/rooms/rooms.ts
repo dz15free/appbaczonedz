@@ -509,6 +509,7 @@ export async function scheduleSession(input: {
     ownerRole: input.ownerRole,
     isPaid: input.isPaid,
     price: input.price,
+    branches: input.branches,
   });
 
   const sData: Record<string, unknown> = {

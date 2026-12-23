@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faChevronDown, faCircleCheck, faTriangleExclamation, faPaperPlane,
+  faChevronDown, faCircleCheck, faPaperPlane,
   faSpinner, faFloppyDisk, faClock, faShieldHalved, faInbox, faBullhorn,
 } from "@fortawesome/free-solid-svg-icons";
+import { awayText } from "@/features/rooms/exam-sim/exam-guard";
 import { AttachmentView } from "@/features/rooms/attachment-view";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { LiveAvatar } from "@/components/ui/live-avatar";
@@ -162,9 +163,8 @@ function PaperCard({
             {paper.late && <span className="font-bold text-amber-600">متأخّرة</span>}
             {paper.auto && <span>تسليم آلي</span>}
             {(paper.violations ?? 0) > 0 && (
-              <span className="inline-flex items-center gap-1 font-bold text-danger">
-                <FontAwesomeIcon icon={faTriangleExclamation} className="h-2.5 w-2.5" />
-                {paper.violations} مخالفة
+              <span className="font-bold text-amber-700">
+                {paper.awaySeconds ? `غاب ${awayText(paper.awaySeconds)}` : `مغادرة: ${paper.violations}`}
               </span>
             )}
           </span>
@@ -184,15 +184,15 @@ function PaperCard({
         <div className="space-y-3 border-t border-border bg-background p-3">
           {/* مؤشّر النزاهة — رقم كما سجّله المحرّك، بلا حكم */}
           <p className={`flex items-start gap-1.5 rounded-xl px-3 py-2 text-[11px] leading-relaxed ${
-            (paper.violations ?? 0) === 0 ? "bg-emerald-500/10 text-emerald-700" : "bg-danger/10 text-danger"
+            (paper.violations ?? 0) === 0 ? "bg-primary/5 text-text-primary" : "bg-amber-400/15 text-amber-800"
           }`}>
             <FontAwesomeIcon
-              icon={(paper.violations ?? 0) === 0 ? faShieldHalved : faTriangleExclamation}
+              icon={faShieldHalved}
               className="mt-0.5 h-3 w-3 shrink-0"
             />
             {(paper.violations ?? 0) === 0
-              ? "لم تُسجَّل أي مغادرة لشاشة الامتحان."
-              : `سُجّلت ${paper.violations} مغادرة لشاشة الامتحان. القرار لك — النظام لا يحكم.`}
+              ? "لم تُسجَّل أيّ مغادرة لصفحة الامتحان."
+              : `عدد المغادرات: ${paper.violations}${paper.awaySeconds ? `، ومجموعها ${awayText(paper.awaySeconds)}` : ""}. ${paper.why ? `السبب كما كتبه: «${paper.why}».` : "لم يُكتب سبب."} القرار لك.`}
           </p>
 
           {paper.text && (

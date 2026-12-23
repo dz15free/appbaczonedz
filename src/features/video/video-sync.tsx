@@ -13,45 +13,22 @@ declare global {
   interface Window { YT: any; onYouTubeIframeAPIReady?: () => void; }
 }
 
-type SourceType = "youtube" | "gdrive" | "direct";
-
-interface VideoState {
-  sourceType: SourceType;
-  videoId?: string;
-  videoUrl?: string;
-  isPlaying: boolean;
-  currentTime: number;
-  muted?: boolean; // كتم الصوت — يتحكّم به المالك ويُطبَّق على الجميع
-  updatedAt: number;
-}
-
-function detectSource(url: string): SourceType {
-  if (/youtu\.be|youtube\.com/i.test(url)) return "youtube";
-  if (/drive\.google\.com|docs\.google\.com/i.test(url)) return "gdrive";
-  return "direct";
-}
-
-function extractYouTubeId(input: string): string | null {
-  const s = input.trim();
-  const m = s.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([\w-]{11})/);
-  if (m) return m[1];
-  if (/^[\w-]{11}$/.test(s)) return s;
-  return null;
-}
-
-function gdriveEmbed(url: string): string {
-  const m = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
-  if (m) return `https://drive.google.com/file/d/${m[1]}/preview`;
-  const m2 = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-  if (m2) return `https://drive.google.com/file/d/${m2[1]}/preview`;
-  return url;
-}
+import { detectSource, videoStateFor, type VideoState } from "@/features/video/video-url";
 
 /* واجهة BacZone Player للمالك — أزرارنا فوق المشغّل، والتزامن أدناه كما هو */
 import { PlayerChrome, youtubeAdapter, html5Adapter, type MediaAdapter } from "@/components/player/bz-player";
 import { DEFAULT_LOGO } from "@/lib/brand-assets";
 
-export function VideoSync({ roomId, isOwner }: { roomId: string; isOwner: boolean }) {
+export function VideoSync({ roomId, isOwner, onEnded, onPicking }: {
+  roomId: string;
+  isOwner: boolean;
+  /** انتهى الفيديو عند المالك — تُشغَّل به قائمة الانتظار */
+  onEnded?: () => void;
+  /** المنتقي مفتوح: يحتاج مساحة أكبر من إطار الفيديو على الهاتف */
+  onPicking?: (open: boolean) => void;
+}) {
+  const endedRef = useRef(onEnded);
+  endedRef.current = onEnded;
   /* بعد تشغيل فيديو يُطوى حقل الرابط إلى سطر واحد: على الهاتف كان الحقل
      والزرّ والنصيحة يأخذون المسرح كلّه فلا يظهر من الفيديو إلّا أزراره. */
   const [editingUrl, setEditingUrl] = useState(false);
@@ -268,6 +245,7 @@ export function VideoSync({ roomId, isOwner }: { roomId: string; isOwner: boolea
             const YT = window.YT;
             if (e.data === YT.PlayerState.PLAYING) pushYTState(true);
             else if (e.data === YT.PlayerState.PAUSED) pushYTState(false);
+            else if (e.data === YT.PlayerState.ENDED) endedRef.current?.();
           },
         },
       });
@@ -307,7 +285,9 @@ export function VideoSync({ roomId, isOwner }: { roomId: string; isOwner: boolea
     const s = stateRef.current;
     const vid = ytPlayerRef.current?.getVideoData?.()?.video_id ?? s?.videoId;
     if (!vid) return;
+    const title = (ytPlayerRef.current?.getVideoData?.()?.title || s?.title || "").slice(0, 160);
     set(ref(rtdb, statePath), {
+      ...(title ? { title } : {}),
       sourceType: "youtube", videoId: vid, isPlaying,
       currentTime: ytPlayerRef.current?.getCurrentTime?.() ?? 0,
       muted: s?.muted ?? false,
@@ -320,6 +300,7 @@ export function VideoSync({ roomId, isOwner }: { roomId: string; isOwner: boolea
     const s = stateRef.current;
     if (!s?.videoUrl) return;
     set(ref(rtdb, statePath), {
+      ...(s.title ? { title: s.title } : {}),
       sourceType: "direct", videoUrl: s.videoUrl,
       isPlaying, currentTime: v?.currentTime ?? 0,
       muted: s.muted ?? false,
@@ -354,26 +335,19 @@ export function VideoSync({ roomId, isOwner }: { roomId: string; isOwner: boolea
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOwner]);
 
-  function loadNewVideo(picked: string) {
-    const url = picked.trim();
-    if (!url) return;
-    const src = detectSource(url);
-    if (src === "youtube") {
-      const id = extractYouTubeId(url);
-      if (!id) { toast.error("رابط YouTube غير صالح"); return; }
-      rememberVideo(url, "youtube", id);
-      set(ref(rtdb, statePath), { sourceType: "youtube", videoId: id, isPlaying: true, currentTime: 0, updatedAt: Date.now() });
-    } else if (src === "gdrive") {
-      rememberVideo(url, "gdrive");
-      set(ref(rtdb, statePath), { sourceType: "gdrive", videoUrl: gdriveEmbed(url), isPlaying: true, currentTime: 0, updatedAt: Date.now() });
-    } else {
-      rememberVideo(url, "direct");
-      set(ref(rtdb, statePath), { sourceType: "direct", videoUrl: url, isPlaying: true, currentTime: 0, updatedAt: Date.now() });
-    }
+  function loadNewVideo(picked: string, title?: string) {
+    const next = videoStateFor(picked, title);
+    if (!next) { if (picked.trim()) toast.error("رابط YouTube غير صالح"); return; }
+    rememberVideo(picked.trim(), detectSource(picked), next.videoId);
+    void set(ref(rtdb, statePath), next);
   }
 
   const src = state?.sourceType;
   const hasVideo = !!state;
+  const picking = isOwner && (!hasVideo || editingUrl);
+  const pickingRef = useRef(onPicking);
+  pickingRef.current = onPicking;
+  useEffect(() => { pickingRef.current?.(picking); }, [picking]);
   const showYT = src === "youtube" || !hasVideo;
   const showGD = src === "gdrive" && !!state?.videoUrl;
   const showMP4 = src === "direct" && !!state?.videoUrl;
@@ -397,7 +371,7 @@ export function VideoSync({ roomId, isOwner }: { roomId: string; isOwner: boolea
             }`}
           >
             <FontAwesomeIcon icon={state?.muted ? faVolumeXmark : faVolumeHigh} className="h-4 w-4" />
-            <span>{state?.muted ? "مكتوم" : "كتم للكل"}</span>
+            <span>{state?.muted ? "مكتوم" : "كتم للجميع"}</span>
           </button>
         </div>
       )}
@@ -469,6 +443,7 @@ export function VideoSync({ roomId, isOwner }: { roomId: string; isOwner: boolea
             onCanPlay={() => setBuffering(false)}
             onPlay={() => isOwner && !applyingRemote.current && pushMP4State(true)}
             onPause={() => isOwner && !applyingRemote.current && pushMP4State(false)}
+            onEnded={() => isOwner && endedRef.current?.()}
             onSeeked={() => isOwner && !applyingRemote.current && pushMP4State(!mp4Ref.current?.paused)}
           />
         )}
@@ -507,7 +482,7 @@ export function VideoSync({ roomId, isOwner }: { roomId: string; isOwner: boolea
 
         {isOwner && (!hasVideo || editingUrl) && (
           <VideoPicker
-            onPick={(u) => { loadNewVideo(u); setEditingUrl(false); }}
+            onPick={(u, title) => { loadNewVideo(u, title); setEditingUrl(false); }}
             onCancel={hasVideo ? () => setEditingUrl(false) : undefined}
           />
         )}

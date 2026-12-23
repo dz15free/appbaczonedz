@@ -84,7 +84,15 @@ function Attachment({
   );
 }
 
-export function ChatPanel({ roomId, isOwner = false, canModerate = false }: { roomId: string; isOwner?: boolean; canModerate?: boolean }) {
+export function ChatPanel({ roomId, isOwner = false, canModerate = false, lead, start }: {
+  roomId: string;
+  isOwner?: boolean;
+  canModerate?: boolean;
+  /** يُعرض في أعلى الرسائل ويتحرّك معها (بطاقات غرفة المشاهدة) */
+  lead?: React.ReactNode;
+  /** يُعرض في أوّل شريط الكتابة (زرّ الميكروفون) */
+  start?: React.ReactNode;
+}) {
   const { user } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [text, setText] = useState("");
@@ -146,6 +154,7 @@ export function ChatPanel({ roomId, isOwner = false, canModerate = false }: { ro
   return (
     <div className="flex h-full flex-col">
       <div className="flex-1 space-y-3 overflow-y-auto p-4">
+        {lead}
         {messages.length === 0 && (
           <p className="mt-8 text-center text-sm text-text-muted">لا رسائل بعد — كن أوّل من يكتب</p>
         )}
@@ -186,6 +195,7 @@ export function ChatPanel({ roomId, isOwner = false, canModerate = false }: { ro
       <TypingIndicator typers={othersTyping} />
 
       <div className="flex items-center gap-2 border-t border-border p-3">
+        {start}
         <input ref={imageInput} type="file" accept="image/*" hidden onChange={handleUpload} />
         <input ref={fileInput} type="file" hidden onChange={handleUpload} />
         <button

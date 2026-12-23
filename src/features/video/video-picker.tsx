@@ -143,7 +143,7 @@ async function authHeader(): Promise<Record<string, string>> {
   } catch { return {}; }
 }
 
-export function VideoPicker({ onPick, onCancel }: { onPick: (url: string) => void; onCancel?: () => void }) {
+export function VideoPicker({ onPick, onCancel }: { onPick: (url: string, title?: string) => void; onCancel?: () => void }) {
   const [tab, setTab] = useState<Kind>("youtube");
   const [recent, setRecent] = useState<Recent[]>([]);
   // البحث
@@ -316,7 +316,7 @@ export function VideoPicker({ onPick, onCancel }: { onPick: (url: string) => voi
                     <button
                       key={r.id}
                       type="button"
-                      onClick={() => onPick(`https://www.youtube.com/watch?v=${r.id}`)}
+                      onClick={() => onPick(`https://www.youtube.com/watch?v=${r.id}`, r.title)}
                       className="group text-start"
                       title="شغّل للجميع"
                     >

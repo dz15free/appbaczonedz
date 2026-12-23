@@ -54,7 +54,7 @@ export function RoomActivityToasts({ members, hands, mods, activePoll, isOwner, 
     const prev = prevMembers.current!;
     for (const m of members) {
       if (!prev.has(m.uid) && m.uid !== myUid) {
-        push({ icon: faUserPlus, text: `${m.name || "تلميذ"} انضمّ إلى الغرفة`, accent: "emerald" });
+        push({ icon: faUserPlus, text: `حضور جديد: ${m.name || "تلميذ"}`, accent: "primary" });
       }
     }
     prevMembers.current = ids;
@@ -66,7 +66,7 @@ export function RoomActivityToasts({ members, hands, mods, activePoll, isOwner, 
     const ids = new Set(hands.map((h) => h.uid));
     for (const h of hands) {
       if (!prevHands.current.has(h.uid)) {
-        push({ icon: faHand, text: `${h.name} رفع يده`, accent: "amber" });
+        push({ icon: faHand, text: `يد مرفوعة: ${h.name}`, accent: "amber" });
       }
     }
     prevHands.current = ids;
