@@ -231,7 +231,7 @@ export default function LibraryPage() {
                     <label className="flex cursor-pointer items-center justify-between">
                       <span className="flex items-center gap-2 text-sm font-bold">
                         <FontAwesomeIcon icon={faLock} className="h-3.5 w-3.5 text-amber-500" />
-                        محتوى مدفوع (يحتاج كود)
+                        محتوى مدفوع
                       </span>
                       <button type="button" onClick={() => setForm({ ...form, isPaid: !form.isPaid })}>
                         <FontAwesomeIcon icon={form.isPaid ? faToggleOn : faToggleOff} className={`h-7 w-7 ${form.isPaid ? "text-amber-500" : "text-text-muted"}`} />
@@ -243,7 +243,8 @@ export default function LibraryPage() {
                         <input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })}
                           placeholder="2000" min="1"
                           className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:border-primary" />
-                        <p className="mt-1.5 text-[11px] text-text-muted">سيتواصل التلميذ مع الأدمن للدفع والحصول على كود الوصول.</p>
+                        <p data-app-hide className="mt-1.5 text-[11px] leading-relaxed text-text-muted">يدفع التلميذ بالبطاقة الذهبية أو CIB ويُفتح له الملفّ (السعر من 75 دج فما فوق)، أو يأخذ كود وصول من الإدارة.</p>
+                        <p data-app-only className="mt-1.5 text-[11px] leading-relaxed text-text-muted">يُفتح هذا المصدر بكود وصول.</p>
                       </div>
                     )}
                   </div>
