@@ -49,6 +49,15 @@ export const playLesson = (courseId: string, lessonId: string, video?: LessonVid
   });
 export const videoAdmin = <T = unknown>(body: Record<string, unknown>) => api<T>("admin", body);
 
+export interface SiteCopies { builds: number; bytes: number; removed: number; freedBytes: number; liveFound: boolean }
+/** نسخ الموقع القديمة في التخزين: `clean` يحذفها، وبدونه يحسبها فقط (للإدارة) */
+export async function siteCopies(clean: boolean): Promise<SiteCopies> {
+  const res = await fetch("/api/storage", { method: clean ? "POST" : "GET", headers: { Authorization: `Bearer ${await token()}` }, cache: "no-store" });
+  const data = (await res.json().catch(() => ({}))) as { site?: SiteCopies; error?: string };
+  if (!res.ok || !data.site) throw new VideoApiError(data.error || "تعذّر الاتّصال بالخادم.", res.status);
+  return data.site;
+}
+
 export const MAX_VIDEO_BYTES = 2 * 1024 ** 3;
 export const VIDEO_ACCEPT = "video/mp4,video/webm";
 

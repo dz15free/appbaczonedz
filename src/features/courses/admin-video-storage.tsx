@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { videoAdmin, fmtBytes } from "./video-client";
+import { siteCopies, videoAdmin, fmtBytes, type SiteCopies } from "./video-client";
 
 /* ════════════════════════════════════════════════════════════
    مساحة الفيديو — للإدارة
@@ -66,7 +66,7 @@ export function AdminVideoStorage() {
         <div className="mt-2 space-y-3">
           <div>
             <div className="flex justify-between text-[11px] font-bold text-text-muted">
-              <span>المنصّة · {o.files} فيديو</span>
+              <span>المنصّة · {o.files} ملفّ</span>
               <span dir="ltr">{fmtBytes(o.platformUsedBytes)} / {fmtBytes(o.platformLimitBytes)}</span>
             </div>
             <div className="mt-1 h-2 overflow-hidden rounded-full bg-border">
@@ -102,6 +102,8 @@ export function AdminVideoStorage() {
             </button>
           </div>
 
+          <SiteCopiesRow />
+
           {o.teachers.length > 0 && (
             <ul className="divide-y divide-border rounded-lg border border-border">
               {o.teachers.map((t) => (
@@ -113,6 +115,46 @@ export function AdminVideoStorage() {
           {msg && <p className="text-[11px] font-bold text-text-primary">{msg}</p>}
         </div>
       )}
+    </div>
+  );
+}
+
+/* كلّ تحديث يترك نسخة من صفحات الموقع في التخزين نفسه. الحذف آليّ كلّ 6 ساعات. */
+function SiteCopiesRow() {
+  const [s, setS] = useState<SiteCopies | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  const load = useCallback(async () => {
+    try { setS(await siteCopies(false)); } catch (e) { setMsg((e as Error).message); }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  async function clean() {
+    setBusy(true); setMsg("");
+    try {
+      const r = await siteCopies(true);
+      setMsg(r.removed ? `حُذفت ${r.removed} نسخة قديمة وتحرّر ${fmtBytes(r.freedBytes)}.` : "لا نسخ قديمة للحذف.");
+      await load();
+    } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
+  }
+
+  return (
+    <div className="rounded-lg border border-border p-2.5">
+      <div className="flex justify-between text-[11px] font-bold text-text-muted">
+        <span>نسخ الموقع{s ? ` · ${s.builds}` : ""}</span>
+        <span dir="ltr">{s ? fmtBytes(s.bytes) : "…"}</span>
+      </div>
+      <p className="mt-1 text-[10.5px] text-text-muted">
+        كلّ تحديث يترك نسخة. تُحذف القديمة آليّاً كلّ 6 ساعات، وتبقى النسخة الحاليّة وآخر نسختين قبلها.
+      </p>
+      {s && s.removed > 0 && (
+        <button type="button" disabled={busy} onClick={() => void clean()}
+          className="mt-2 min-h-[40px] rounded-lg border border-border px-3 text-xs font-bold text-text-primary disabled:opacity-60">
+          {busy ? "جارٍ الحذف…" : `احذف ${s.removed} نسخة قديمة الآن (${fmtBytes(s.freedBytes)})`}
+        </button>
+      )}
+      {msg && <p className="mt-1.5 text-[11px] font-bold text-text-primary" role="status">{msg}</p>}
     </div>
   );
 }
