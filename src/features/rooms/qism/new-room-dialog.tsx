@@ -130,7 +130,7 @@ export function NewRoomDialog({ later = false, onClose }: { later?: boolean; onC
           <>
             <div className="q-nr-done">
               <strong>{new Date(done.ts).toLocaleString("ar-DZ", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</strong>
-              <p>أرسل الرابط لمن تريد حضورهم. يفتح في الموعد نفسه.</p>
+              <p>أرسل الرابط لمن تريد حضورهم، ويظهر الموعد في «الجلسات القادمة».</p>
               <code>{link}</code>
             </div>
             <footer>
