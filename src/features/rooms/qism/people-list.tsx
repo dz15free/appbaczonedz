@@ -39,7 +39,7 @@ export function PeopleList({
       <ul className="q-ppl">
         {list.map((m) => {
           const own = m.uid === ownerId, mod = mods.has(m.uid), hand = turn.get(m.uid), talk = !!mics[m.uid]?.allowed;
-          const note = own ? boss : hand ? (hands.length > 1 ? `يده مرفوعة (${hand})` : "يده مرفوعة") : mod ? "مشرف" : pens.has(m.uid) ? "يكتب على السبورة" : isOwner && m.visible === false ? "خارج الصفحة الآن" : "";
+          const note = own ? boss : hand ? (hands.length > 1 ? `اليد مرفوعة (${hand})` : "اليد مرفوعة") : mod ? "مشرف" : pens.has(m.uid) ? "يكتب على السبورة" : isOwner && m.visible === false ? "خارج الصفحة الآن" : "";
           return (
             <li key={m.uid} data-uid={m.uid}>
               <LiveAvatar uid={m.uid} name={m.name} size="sm" />

@@ -49,6 +49,8 @@ import { Tips, useTips } from "@/features/rooms/qism/tips";
 import { Guide, guideTitle } from "@/features/rooms/qism/guide";
 import { Door, markInside, wasInside } from "@/features/rooms/qism/door";
 import { Desks } from "@/features/rooms/qism/desks";
+import { shortName } from "@/features/rooms/qism/short-name";
+import { MatesRow } from "@/features/rooms/qism/mates-row";
 import { Halqa, HalqaSetup, TURN_SEC } from "@/features/rooms/qism/halqa";
 import { setStuck } from "@/features/rooms/use-presence";
 import { Tools, type ToolGroup } from "@/features/rooms/qism/tools";
@@ -216,7 +218,9 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   useEffect(() => {
     if (!small) { setKb(false); return; }
     let t: ReturnType<typeof setTimeout> | undefined;
-    const typing = (e: EventTarget | null) => e instanceof HTMLElement && e.matches('textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="file"])') && !!e.closest(".q-under, .q-feed");
+    const typing = (e: EventTarget | null) => e instanceof HTMLElement && e.matches('textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="file"])') && !!e.closest(".q-under, .q-feed")
+      /* والمطويّة: من يكتبها من هاتفه يحتاج الأسطر أكثر من الأزرار السفليّة */
+      || e instanceof HTMLElement && e.matches(".bz-sheet[contenteditable]");
     const inn = (e: FocusEvent) => { if (typing(e.target)) { clearTimeout(t); low = tall(); setKb(true); } };
     const out = (e: FocusEvent) => { if (typing(e.target)) { clearTimeout(t); t = setTimeout(() => setKb(false), 260); } };
     /* زرّ الرجوع في أندرويد يغلق لوحة المفاتيح ويُبقي المؤشّر في الخانة: نعرف
@@ -658,6 +662,10 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
     </>
   );
 
+  const matesRow = (card?: boolean) => (
+    <MatesRow card={card} members={x.members} hands={x.hands} mics={mics} speaking={speaking} ownerId={room.ownerId} myUid={user.uid} onAll={() => open("class")} />
+  );
+
   return (
     <CopyPage.Provider value={copyDoc}>
     <main
@@ -671,7 +679,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           <p>
             {isOwner ? !small && <button type="button" className="q-pres" data-s={away ? pres : "in"} onClick={() => open("status")} title="حالتي كما يراها الجميع">{x.ownerStatus === "busy" ? "مشغول" : x.ownerStatus === "brb" ? "سأعود بعد قليل" : "متاح"}<Glyph name="down" size={14} /></button>
               : (!small || away || gone) && <b className="q-pres" data-s={pres}>{small ? presText : <span><bdi>{ownerName}</bdi>: {presText}</span>}</b>}
-            {small ? (isOwner || !(away || gone)) && (stepLine || subject) : <span>{[subject, others > 0 && `${others} في القسم`].filter(Boolean).join("، ")}</span>}
+            {small ? (isOwner || !(away || gone)) && (stepLine || subject) : <><span>{subject}</span>{others > 0 && (isOwner || !!exam || night || !!watch || docked) && <button type="button" className="q-count" onClick={() => open(panel === "class" ? null : "class")} title="كلّ الحاضرين"><Glyph name="group" size={16} />{others} في القسم</button>}</>}
           </p>
         </div>
         {!small && !flat && !exam && steps.length > 0 && (
@@ -738,7 +746,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
               {isOwner && stuck.length > 0 && !exam && (
                 <button type="button" className="q-stuck" role="status" onClick={() => setCleared(Object.fromEntries(stuck.map((m) => [m.uid, m.stuck!])))} title="اضغط بعد إعادة الشرح">
                   <Glyph name="q" size={18} />
-                  <span>{stuck.length === 1 ? `${stuck[0].name}: ما فهمتش هنا` : `لم يفهموا هنا: ${stuck.slice(0, 3).map((m) => m.name.split(" ")[0]).join("، ")}${stuck.length > 3 ? ` و${stuck.length - 3} غيرهم` : ""}`}</span>
+                  <span>{stuck.length === 1 ? `${stuck[0].name}: ما فهمتش هنا` : `لم يفهموا هنا: ${stuck.slice(0, 3).map((m) => shortName(m.name)).join("، ")}${stuck.length > 3 ? ` و${stuck.length - 3} غيرهم` : ""}`}</span>
                   <Glyph name="x" size={16} />
                 </button>
               )}
@@ -768,6 +776,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
               <LiveAvatar uid={room.ownerId} name={room.ownerName || "؟"} size="lg" />
               <div><strong>{ownerName}</strong><span><b className="q-pres" data-s={pres}>{presText}</b></span></div>
             </div>
+            {matesRow(true)}
             <div className="q-book" data-tour="copy"><h2><Glyph name="book" />كرّاسي</h2><Notebook book={book} info={sheetInfo} onCopy={copyBoard} canCopy={onBoard} /></div>
           </aside>
         )}
@@ -793,6 +802,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
             <button type="button" className="q-mini" data-tour="copy" data-icon={(canDraw && onBoard) || undefined} onClick={onBoard ? copyBoard : copySheet} disabled={!onBoard && !sheet} aria-label={(!onBoard && sheet) || "انسخ السبورة"}><Glyph name="book" size={17} /><span>{(!onBoard && sheet) || "انسخ السبورة"}</span></button>
             {canDraw && onBoard && <button type="button" className="q-mini q-mini-pen" aria-pressed={penning} onClick={() => setPen((p) => !p)}><Glyph name={penning ? "check" : "pen"} size={17} />{penning ? "انتهيت" : "اكتب"}</button>}
           </div>
+          {!two && matesRow()}
           {two ? (
             <button type="button" className="q-lastmsg" onClick={() => open("chat")} aria-label={x.unread > 0 ? `افتح الدردشة، ${x.unread} رسائل جديدة` : "افتح الدردشة"}>
               <Glyph name="chat" /><span><strong>الدردشة</strong><em>{x.lastMsg ? `${x.lastMsg.name}: ${x.lastMsg.text}` : "اكتب أوّل رسالة"}</em></span>{chatBadge}<Glyph name="chevL" size={20} />
@@ -800,6 +810,8 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           ) : <div className="q-under-chat"><ChatPanel roomId={roomId} isOwner={false} canModerate={isPrivileged} /></div>}
         </section>
       )}
+
+      {!isOwner && !small && !wide && !flat && !exam && !night && !watch && matesRow()}
 
       {small && isOwner && !exam && !night && !watch && <Desks peers={mates} {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods, pens: x.pens }} openTalk={x.voiceOpen} openPen={openBoard} ownerId={room.ownerId} myUid={user.uid} onGrant={x.grant} onRevoke={x.revoke} onLower={x.lower} onMod={setMod} onPen={setPenFor} onKick={kick} onAll={() => open("class")} max={30} />}
 

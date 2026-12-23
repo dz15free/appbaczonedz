@@ -887,3 +887,48 @@ button.q-pres::after { content: ""; position: absolute; inset: -8px 0; }
 .q-ppl p .q-ppl-b { flex: 1 1 0; justify-content: center; padding: 0 6px; }
 /* المعروض نفسه يقول من يعرض: لا بطاقة فوق الشريحة في مساحة صغيرة */
 .q-room[data-two] .bz-screen-frame, .q-room[data-small] .bz-screen-frame { display: none; }
+
+/* ═══ الصفّ كما يراه التلميذ ═══ */
+.q-count { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 30px; margin-block: -4px; padding: 0 10px; border: 0; border-radius: 10px; background: #fff; color: var(--ink); font: 600 13.5px var(--body, inherit); white-space: nowrap; }
+.q-count svg { color: var(--blue); }
+.q-room:is([data-night], [data-watch]) .q-count { background: rgba(255, 255, 255, .12); color: #fff; }
+.q-room:is([data-night], [data-watch]) .q-count svg { color: #A9B5FF; }
+.q-mates { flex: none; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.q-mates button { border: 0; background: none; color: var(--ink); font: inherit; }
+.q-mates-n { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 14px; white-space: nowrap; }
+.q-mates-n svg { color: var(--blue); }
+.q-mates-n b { font: 700 15px var(--head); }
+.q-mates > p { min-width: 0; color: var(--mut); font-size: 13.5px; line-height: 1.5; }
+.q-mates ul { min-width: 0; display: flex; align-items: center; list-style: none; margin: 0; padding: 0; }
+.q-mates li { flex: none; }
+.q-mates li button { display: flex; align-items: center; }
+.q-mates i { position: relative; flex: none; border-radius: 50%; }
+.q-mates i > b { position: absolute; top: -7px; inset-inline-start: -7px; min-width: 20px; height: 20px; padding: 0 3px; border-radius: 10px; background: var(--amb); color: var(--amb-ink); font: 700 11px/1 var(--head); display: flex; align-items: center; justify-content: center; }
+.q-mates li[data-talk] i { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--blue); }
+.q-mates li[data-loud] i { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--blue); }
+@keyframes q-mate-in { from { opacity: 0; transform: scale(.7); } }
+.q-mates li[data-new] { animation: q-mate-in .35s cubic-bezier(.2, .9, .3, 1.2); }
+/* صفّ الهاتف واللوحيّ */
+.q-mates[data-v="row"] { padding: 0 14px; border-bottom: 1px solid var(--line); }
+.q-mates[data-v="row"] .q-mates-n { min-height: 48px; padding-inline-end: 10px; border-inline-end: 1px solid var(--line); }
+.q-mates[data-v="row"] > p { padding-block: 6px; }
+.q-mates[data-v="row"] ul { flex: 1; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 8px 6px; margin-inline-end: -14px; }
+.q-mates[data-v="row"] ul::-webkit-scrollbar { display: none; }
+.q-mates[data-v="row"] li button { min-height: 44px; gap: 9px; padding: 0 4px; border-radius: 14px; font-size: 14px; font-weight: 600; }
+.q-mates[data-v="row"] li button > span { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-mates[data-v="row"] li[data-new] button { background: var(--tint); color: var(--blue-d); padding-inline: 6px 12px; }
+.q-mates .q-mates-more { min-width: 44px; justify-content: center; color: var(--blue-d); font-weight: 700; }
+.q-room:not([data-small]) > .q-mates { margin: 10px var(--gx, 14px) 0; background: #fff; border: 0; border-radius: 18px; }
+/* بطاقة الحاسوب فوق الكرّاس */
+.q-mates[data-v="card"] { flex-wrap: wrap; gap: 6px 10px; padding: 10px 14px 12px; background: #fff; border-radius: 20px; }
+.q-mates[data-v="card"] .q-mates-n { flex: 1 0 100%; min-height: 28px; }
+.q-mates[data-v="card"] ul { gap: 7px; }
+.q-mates[data-v="card"] li button { padding: 0; min-height: 36px; border-radius: 50%; }
+.q-mates[data-v="card"] li button > span { display: none; }
+.q-mates[data-v="card"] li[data-new] i { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--amb); }
+.q-mates[data-v="card"] .q-mates-more { min-width: 36px; background: var(--tint); }
+@media (hover: hover) { .q-mates-n:hover, .q-count:hover { color: var(--blue-d); } .q-mates[data-v="row"] li button:hover { background: #F4F6FD; } }
+@media (max-width: 345px) { .q-mates-n > span { display: none; } }
+@media (max-height: 640px) { .q-mates[data-v="row"] ul { padding-block: 3px; } .q-mates[data-v="row"] .q-mates-n { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .q-mates li[data-new] { animation: none; } }
+@media (max-width: 1100px) and (min-width: 700px) { .q-room[data-kind="host"] .q-title p > span { display: none; } }
