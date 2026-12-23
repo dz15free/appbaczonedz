@@ -180,12 +180,12 @@ export function plotCurve(o: CurveSpec): KitShape[] | null {
 function variation(): KitShape[] {
   const x = 380, y = 250, w = 840;
   return [
-    box(x, y, w, 330), line(x + 130, y, x + 130, y + 330), line(x, y + 80, x + w, y + 80), line(x, y + 160, x + w, y + 160),
-    mid("x", x + 65, y + 40), mid("f'(x)", x + 65, y + 120), mid("f(x)", x + 65, y + 245),
-    text("−∞", x + 146, y + 24, 2.2), mid("a", x + 485, y + 40, 2.2), text("+∞", x + w - 74, y + 24, 2.2),
-    line(x + 485, y + 80, x + 485, y + 160, WHITE, 2), mid("0", x + 485, y + 120, 2.2, YELLOW),
-    mid("+", x + 310, y + 120, 2.4, BLUE), mid("−", x + 660, y + 120, 2.4, RED),
-    arrow(x + 180, y + 305, x + 430, y + 200, BLUE), arrow(x + 540, y + 200, x + w - 50, y + 305, RED), mid("f(a)", x + 485, y + 188, 2),
+    box(x, y, w, 350), line(x + 140, y, x + 140, y + 350), line(x, y + 80, x + w, y + 80), line(x, y + 160, x + w, y + 160),
+    mid("x", x + 70, y + 40, 3.4), mid("f'(x)", x + 70, y + 120, 3.4), mid("f(x)", x + 70, y + 255, 3.4),
+    mid("−∞", x + 190, y + 40, 3.2), mid("a", x + 490, y + 40, 3.4), mid("+∞", x + w - 52, y + 40, 3.2),
+    line(x + 490, y + 80, x + 490, y + 160, WHITE, 2), mid("0", x + 490, y + 120, 3.2, YELLOW),
+    mid("+", x + 315, y + 120, 3.6, BLUE), mid("−", x + 665, y + 120, 3.6, RED),
+    arrow(x + 185, y + 325, x + 420, y + 215, BLUE), arrow(x + 560, y + 215, x + w - 45, y + 325, RED), mid("f(a)", x + 490, y + 195, 3),
   ];
 }
 

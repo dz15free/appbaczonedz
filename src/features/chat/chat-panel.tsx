@@ -118,9 +118,24 @@ export function ChatPanel({ roomId, isOwner = false, canModerate = false, lead, 
     return () => { if (typeof unsub === "function") unsub(); };
   }, [roomId, user?.uid]);
 
+  /* آخر رسالة ظاهرة دائماً: عند الفتح، وحين يضيق المكان (لوحة المفاتيح، سؤال
+     الأستاذ). ومن صعد ليقرأ القديم لا نعيده. نمرّر القائمة وحدها لا الصفحة. */
+  const stick = useRef(true);
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    const box = bottomRef.current?.parentElement;
+    if (!box) return;
+    const down = () => { if (stick.current) box.scrollTop = box.scrollHeight; };
+    const onScroll = () => { stick.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80; };
+    const ro = new ResizeObserver(down);
+    ro.observe(box);
+    box.addEventListener("scroll", onScroll, { passive: true });
+    return () => { ro.disconnect(); box.removeEventListener("scroll", onScroll); };
+  }, []);
+  useEffect(() => {
+    const box = bottomRef.current?.parentElement;
+    if (messages[messages.length - 1]?.userId === user?.uid) stick.current = true;
+    if (box && stick.current) box.scrollTop = box.scrollHeight;
+  }, [messages, user?.uid]);
 
   async function handleSend() {
     const trimmed = text.trim();

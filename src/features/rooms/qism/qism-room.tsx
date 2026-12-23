@@ -141,8 +141,10 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
      والتطبيق يسأل `__bzBack` قبل أن يغلق الشاشة (true: عولج هنا). */
   const panelRef = useRef(panel);
   panelRef.current = panel;
+  const tipsRef = useRef(tips);
+  tipsRef.current = tips;
   useEffect(() => {
-    const back = () => { open(panelRef.current ? null : "exit"); };
+    const back = () => { if (tipsRef.current.i >= 0) { tipsRef.current.stop(); return; } open(panelRef.current ? null : "exit"); };
     const w = window as unknown as { __bzBack?: () => boolean };
     w.__bzBack = () => { if (panelRef.current === "exit") return false; back(); return true; };
     window.history.pushState({ bzRoom: 1 }, "");
@@ -162,11 +164,22 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
     if (!small) { setKb(false); return; }
     let t: ReturnType<typeof setTimeout> | undefined;
     const typing = (e: EventTarget | null) => e instanceof HTMLElement && e.matches('textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="file"])') && !!e.closest(".q-under, .q-feed");
-    const inn = (e: FocusEvent) => { if (typing(e.target)) { clearTimeout(t); setKb(true); } };
+    const inn = (e: FocusEvent) => { if (typing(e.target)) { clearTimeout(t); low = tall(); setKb(true); } };
     const out = (e: FocusEvent) => { if (typing(e.target)) { clearTimeout(t); t = setTimeout(() => setKb(false), 260); } };
+    /* زرّ الرجوع في أندرويد يغلق لوحة المفاتيح ويُبقي المؤشّر في الخانة: نعرف
+       ذلك من عودة الارتفاع، فتعود الأدوات */
+    const vv = window.visualViewport, tall = () => vv?.height ?? window.innerHeight;
+    let low = tall();
+    const size = () => {
+      const el = document.activeElement;
+      if (!typing(el)) return;
+      low = Math.min(low, tall());
+      if (tall() - low > 120) (el as HTMLElement).blur();
+    };
     document.addEventListener("focusin", inn);
     document.addEventListener("focusout", out);
-    return () => { clearTimeout(t); document.removeEventListener("focusin", inn); document.removeEventListener("focusout", out); };
+    vv?.addEventListener("resize", size);
+    return () => { clearTimeout(t); document.removeEventListener("focusin", inn); document.removeEventListener("focusout", out); vv?.removeEventListener("resize", size); };
   }, [small]);
 
   useEffect(() => {
@@ -343,7 +356,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const panelTitle: Record<PanelId, string> = {
     class: `الحاضرون (${others})`, chat: "الدردشة", ask: "اسأل الأستاذ", questions: "أسئلة بلا أسماء", tools: isOwner ? "أدوات الحصّة" : "أدواتي", files: "ملفّات القسم",
     notes: "مطويّة الدرس", book: "كرّاسي", equation: edit ? "تعديل المعادلة" : "معادلة", curve: "منحنى دالّة", guide: guideTitle(kind), halqa: "الجلسة", pin: "يبقى مكتوباً", steps: "مسار الحصّة", poll: "الاستطلاع",
-    exit: isOwner ? "إنهاء الحصّة" : "الخروج من القسم", kit: "حقيبة المادّة", status: "حالتي", privacy: "من يدخل إلى القسم؟",
+    exit: isOwner && !peers ? "إنهاء الحصّة" : "الخروج من القسم", kit: "حقيبة المادّة", status: "حالتي", privacy: "من يدخل إلى القسم؟",
   };
   const panelBody = (): ReactNode => {
     switch (panel) {
@@ -524,7 +537,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           <button type="button" className="q-btn q-sq" onClick={() => open(panel === "guide" ? null : "guide")} aria-label={guideTitle(kind)} title={guideTitle(kind)}><Glyph name="q" /></button>
           {watch && isOwner && <button type="button" className="q-btn" onClick={() => x.pickTool("whiteboard")}><Glyph name="pen" />السبورة</button>}
           {small && (!isOwner || watch) && <button type="button" className="q-btn q-sq" onClick={() => open("tools")} aria-label={isOwner ? "أدوات الحصّة" : "أدواتي"}><Glyph name="more" /></button>}
-          <button type="button" className="q-btn q-sq q-out" onClick={() => open("exit")} aria-label={isOwner ? "إنهاء الحصّة" : "الخروج من القسم"}><Glyph name="out" /></button>
+          <button type="button" className="q-btn q-sq q-out" onClick={() => open("exit")} aria-label={isOwner && !peers ? "إنهاء الحصّة" : "الخروج من القسم"}><Glyph name="out" /></button>
         </div>
       </header>
 
@@ -609,7 +622,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
         </section>
       )}
 
-      {small && isOwner && !exam && !night && !watch && <Desks {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods }} ownerId={room.ownerId} myUid={user.uid} onGrant={x.grant} onRevoke={x.revoke} onLower={x.lower} onMod={(uid) => void (x.mods.has(uid) ? demoteMod(roomId, uid) : promoteToMod(roomId, uid))} onKick={(uid) => void kickUser(roomId, uid)} onAll={() => open("class")} max={30} />}
+      {small && isOwner && !exam && !night && !watch && <Desks peers={peers} {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods }} ownerId={room.ownerId} myUid={user.uid} onGrant={x.grant} onRevoke={x.revoke} onLower={x.lower} onMod={(uid) => void (x.mods.has(uid) ? demoteMod(roomId, uid) : promoteToMod(roomId, uid))} onKick={(uid) => void kickUser(roomId, uid)} onAll={() => open("class")} max={30} />}
 
       {!(watch && small && !flat) && <footer className="q-foot">
         {isOwner ? (small ? (
@@ -623,14 +636,14 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
         ) : (
           <>
             <div className="q-micbox">{micBtn}<div><strong>{micText}</strong><span>{sc.micOn ? "اضغط لإغلاق الميكروفون" : "اضغط لتتكلّم"}</span></div></div>
-            <Desks {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods }} ownerId={room.ownerId} myUid={user.uid} onGrant={x.grant} onRevoke={x.revoke} onLower={x.lower} onMod={(uid) => void (x.mods.has(uid) ? demoteMod(roomId, uid) : promoteToMod(roomId, uid))} onKick={(uid) => void kickUser(roomId, uid)} onAll={() => open("class")} max={!wide ? 4 : mid ? 6 : 11} />
+            <Desks peers={peers} {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods }} ownerId={room.ownerId} myUid={user.uid} onGrant={x.grant} onRevoke={x.revoke} onLower={x.lower} onMod={(uid) => void (x.mods.has(uid) ? demoteMod(roomId, uid) : promoteToMod(roomId, uid))} onKick={(uid) => void kickUser(roomId, uid)} onAll={() => open("class")} max={!wide ? 4 : mid ? 6 : 11} />
             {!flat && !exam && pulseBox}
             <button type="button" className="q-btn q-toolsbtn" data-tour="tools" aria-pressed={panel === "tools"} onClick={() => open(panel === "tools" ? null : "tools")}><Glyph name="gear" />أدوات الحصّة{unanswered > 0 && <b className="q-badge">{unanswered}</b>}</button>
           </>
         )) : (
           <>
             {!exam && (peers ? (
-              !small && <Desks {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods }} ownerId="" myUid={user.uid} onAll={() => open("class")} max={!wide ? 4 : mid ? 6 : 11} />
+              !small && <Desks peers={peers} {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods }} ownerId="" myUid={user.uid} onAll={() => open("class")} max={!wide ? 4 : mid ? 6 : 11} />
             ) : actions)}
             <div className="q-micbox">{micBtn}{!small && <div><strong>{micText}</strong><span>{sc.micOn ? "اضغط لإغلاقه" : canTalk ? "اضغط لتتكلّم" : "ارفع يدك أوّلاً"}</span></div>}</div>
             {!small && <button type="button" className="q-act" aria-pressed={panel === "tools"} onClick={() => open(panel === "tools" ? null : "tools")}><Glyph name="more" /><span>المزيد</span></button>}

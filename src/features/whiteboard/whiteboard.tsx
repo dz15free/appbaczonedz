@@ -2971,7 +2971,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
             كان الإيقاف **ضمنياً** فقط: يحدث حين يتصفّح التلميذ صفحة أخرى،
             ولا مؤشّر يقول له إنّه متابع أصلاً. صار مفتاحاً صريحاً يعرض
             الحالة دائماً، فيعرف التلميذ لماذا تقفز الصفحة تحته. */}
-        {!canDraw && (!night || pageCount > 1) && (
+        {!canDraw && (!night || (pageCount > 1 && !rewinding)) && (
           <button
             onClick={() => {
               if (following) { setFollowing(false); return; }

@@ -45,6 +45,9 @@ function fromUrl() {
 
 function nextHour(): string {
   const d = new Date(Date.now() + 3600_000);
+  /* لا نقترح ساعة من الليل: السادسة مساءً، اليوم أو غداً */
+  if (d.getHours() < 8) d.setHours(18);
+  else if (d.getHours() > 21) { d.setDate(d.getDate() + 1); d.setHours(18); }
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:00`;
 }
