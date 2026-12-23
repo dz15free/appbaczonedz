@@ -110,7 +110,7 @@ export function FeatureCards() {
             <h3 className="flex items-center gap-1.5 font-display text-base font-extrabold">
               محاكاة البكالوريا
             </h3>
-            <p className="mt-0.5 text-xs leading-relaxed text-text-muted">عِش تجربة الامتحان الحقيقي قبل الموعد</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-text-muted">مواضيع 2008–2026 بوقتها الرسمي، والتصحيح بعدها</p>
           </div>
           <FontAwesomeIcon icon={faArrowLeft} className="h-4 w-4 shrink-0 text-text-muted transition group-hover:-translate-x-1 group-hover:text-rose-500" />
         </div>

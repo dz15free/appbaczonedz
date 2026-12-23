@@ -209,17 +209,18 @@ export default async function LandingPage() {
               <div className="lp-row-copy">
                 <span className="lp-kicker"><FontAwesomeIcon icon={faChalkboard} className="h-3 w-3" /> غرف الدراسة</span>
                 <h2 className="lp-h3">قسم كامل داخل متصفّح الهاتف</h2>
-                <p>سبورة بأدوات الرياضيات والأشكال، صوت جماعي يتحكّم فيه الأستاذ، فيديو YouTube يُشغَّل للجميع في اللحظة نفسها، ملفّات تُعرض بلا تحميل، وتحدّيات ومحاكاة بكالوريا بالتوقيت.</p>
+                <p>سبورة فيها رسوم مادّتك ومعادلاتها جاهزة، صوت على طريقة القسم، فيديو أو ملفّ بجانب السبورة، تمارين مباشرة، ومحاكاة بكالوريا بمواضيع 2008–2026.</p>
                 <ul className="lp-checks">
                   <li>رفع اليد بالدور، والكلمة بإذن الأستاذ</li>
-                  <li>ملاحظات الدرس تبقى مكتوبة بعد الحصّة</li>
+                  <li>«ما فهمتش هنا» بضغطة، أو سؤال دون اسمك</li>
+                  <li>انسخ السبورة إلى كرّاسك لتراجعها بعد الحصّة</li>
                   <li>خفيفة على الشبكات الضعيفة</li>
                 </ul>
                 <Link href="/features/study-rooms" className="lp-link">كيف تعمل الغرف <FontAwesomeIcon icon={faArrowLeft} className="h-3 w-3" /></Link>
               </div>
               <div className="lp-row-art" aria-hidden="true">
                 <div className="lp-art-card">
-                  <div className="lp-art-head"><b>تحدّي الأستاذ</b><span>12 حلّاً وصل</span></div>
+                  <div className="lp-art-head"><b>تمرين مباشر</b><span>12 حلّاً وصل</span></div>
                   <div className="lp-art-grid">
                     {["أ", "س", "م", "ر", "ن", "ل"].map((x, i) => (
                       <span key={x} className={i % 3 === 0 ? "is-ok" : i % 3 === 1 ? "is-mid" : ""}><i>{x}</i><em /></span>

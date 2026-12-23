@@ -114,7 +114,7 @@ export default function OnboardingPage() {
             <ul className="bz-onb-points">
               {isTeacher ? (
                 <>
-                  <li><FontAwesomeIcon icon={faChalkboardUser} /> غرف تدريس بالصوت والسبورة</li>
+                  <li><FontAwesomeIcon icon={faChalkboardUser} /> غرف تدريس بالصوت وسبورة فيها رسوم مادّتك جاهزة</li>
                   <li><FontAwesomeIcon icon={faPenToSquare} /> دورات تنشرها وتتابع تلاميذها</li>
                   <li><FontAwesomeIcon icon={faComments} /> مجتمع تجيب فيه عن أسئلتهم</li>
                 </>
@@ -122,7 +122,7 @@ export default function OnboardingPage() {
                 <>
                   <li><FontAwesomeIcon icon={faDoorOpen} /> غرف مراجعة مباشرة بالصوت والسبورة</li>
                   <li><FontAwesomeIcon icon={faComments} /> مجتمع تسأل فيه ويجيبك زملاؤك والأساتذة</li>
-                  <li><FontAwesomeIcon icon={faCalculator} /> أدوات: حاسبة المعدّل، المؤقّت، دليل التخصّصات</li>
+                  <li><FontAwesomeIcon icon={faCalculator} /> أدوات: حاسبة المعدّل، محاكاة البكالوريا، دليل التخصّصات</li>
                 </>
               )}
             </ul>
