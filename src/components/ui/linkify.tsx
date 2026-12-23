@@ -19,7 +19,12 @@ import { faLink } from "@fortawesome/free-solid-svg-icons";
 
 // يلتقط: روابط http(s) الكاملة، وروابط www.، والنطاقات الشائعة بلا بروتوكول
 // (مثل baczonedz.com و t.me/... ) مع تجنّب التقاط عناوين البريد الإلكتروني.
-const URL_RE = /((?:https?:\/\/|www\.)[^\s<>"')\]]+|(?<![@\w])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:com|net|org|dz|io|me|co|tv|app|dev|info|edu|gov|ly|gg|xyz|online|store|site|link)(?:\/[^\s<>"')\]]*)?)/gi;
+const URL_RE = /((?:https?:\/\/|www\.)[^\s<>"')\]]+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:com|net|org|dz|io|me|co|tv|app|dev|info|edu|gov|ly|gg|xyz|online|store|site|link)(?:\/[^\s<>"')\]]*)?)/gi;
+
+/* نطاق مجرّد يسبقه `@` أو حرف ليس رابطاً (‎name@gmail.com‎). الفحص هنا لا في
+   النمط: `(?<!…)` يُسقط الصفحة كلّها في آيفون بنظام أقدم من 16.4. */
+const isUrlAt = (text: string, at: number, match: string) =>
+  /^(?:https?:\/\/|www\.)/i.test(match) || at === 0 || !/[@\w]/.test(text[at - 1]);
 
 /** يضمن أنّ الرابط يبدأ ببروتوكول (يضيف https:// للنطاقات المجرّدة) */
 function normalizeHref(match: string): string {
@@ -39,8 +44,8 @@ const memory = new Map<string, PreviewData | null>();
 const inflight = new Map<string, Promise<PreviewData | null>>();
 
 export function extractFirstUrl(text: string): string | null {
-  const m = text.match(URL_RE);
-  return m?.[0] ? normalizeHref(m[0]) : null;
+  for (const m of text.matchAll(URL_RE)) if (isUrlAt(text, m.index ?? 0, m[0])) return normalizeHref(m[0]);
+  return null;
 }
 
 async function fetchPreview(url: string): Promise<PreviewData | null> {
@@ -81,7 +86,7 @@ async function fetchPreview(url: string): Promise<PreviewData | null> {
    وتطبيق الهاتف (splitMath في post_screen.dart). لا يُعدّ `$` معادلة إن
    لاصقه فراغ من الداخل («5$ و10$») أو امتدّ على أكثر من سطر. */
 const MathInline = dynamic(() => import("./math-inline"), { ssr: false });
-const MATH_RE = /\$\$([^$]{1,600}?)\$\$|\$(?![\s$])([^$\n]{1,300}?)(?<!\s)\$/g;
+const MATH_RE = /\$\$([^$]{1,600}?)\$\$|\$(?![\s$])([^$\n]{0,299}[^$\s])\$/g;
 
 export function splitMath(text: string): { text: string; math: boolean; display: boolean }[] {
   const out: { text: string; math: boolean; display: boolean }[] = [];
@@ -115,6 +120,7 @@ function linkifyLinks(text: string, keyBase: string): ReactNode[] {
   let i = 0;
 
   text.replace(URL_RE, (match, _g, offset: number) => {
+    if (!isUrlAt(text, offset, match)) return match;
     if (offset > last) parts.push(text.slice(last, offset));
     parts.push(
       <a
@@ -165,9 +171,9 @@ export function Linkify({ text, className, mentions }: {
     /* `@all` تُعرض شارة «الكل» أنيقة لا نصّاً خامّاً.
        ليست إشارة إلى شخص فلا `uid` لها، ولذلك تُعالَج هنا لا في خريطة
        الإشارات. والتقسيم يحترم حدود الكلمة فلا يلتقط `@allan`. */
-    const parts = seg.text.split(/(?<=^|\s)(@all)(?=\s|$|[.,!؟:])/gi);
+    const parts = seg.text.split(/(@all)(?=\s|$|[.,!؟:])/gi);
     parts.forEach((part, pi) => {
-      if (/^@all$/i.test(part)) {
+      if (/^@all$/i.test(part) && (!parts[pi - 1] || /\s$/.test(parts[pi - 1]))) {
         out.push(
           <span key={`a${si}-${pi}`} className="bz-all-chip">
             <span aria-hidden>@</span>الكل

@@ -29,7 +29,11 @@ const MORE: { id: ToolId; label: string; glyph: GlyphName }[] = [
   { id: "note", label: "بطاقة", glyph: "note" },
 ];
 
+/** زرّ خاصّ بمادّة الغرفة */
+export interface TrayQuick { id: string; label: string; glyph: GlyphName; on?: boolean; run: () => void }
+
 export interface ChalkTrayProps {
+  quick?: TrayQuick[];
   tool: string | null;
   onTool: (t: ToolId) => void;
   colors: string[];
@@ -78,8 +82,8 @@ export function ChalkTray(p: ChalkTrayProps) {
   const main = p.colors.filter((c) => MAIN.includes(c)).sort((a, b) => MAIN.indexOf(a) - MAIN.indexOf(b));
   const extra = p.colors.filter((c) => !MAIN.includes(c));
 
-  const Tool = ({ id, label, glyph }: { id: ToolId; label: string; glyph: GlyphName }) => (
-    <button type="button" className="bz-tr-btn" aria-pressed={p.tool === id} onClick={() => p.onTool(id)}>
+  const Tool = ({ id, label, glyph, big }: { id: ToolId; label: string; glyph: GlyphName; big?: boolean }) => (
+    <button type="button" className={`bz-tr-btn${big ? " bz-tr-big" : ""}`} aria-pressed={p.tool === id} onClick={() => p.onTool(id)}>
       <Glyph name={glyph} /><span>{label}</span>
     </button>
   );
@@ -102,8 +106,13 @@ export function ChalkTray(p: ChalkTrayProps) {
         {main.map((c) => <Chalk key={c} c={c} />)}
         <button type="button" className="bz-duster" aria-label="الممحاة" aria-pressed={p.tool === "eraser"} onClick={() => p.onTool("eraser")}><i /></button>
         <i className="bz-tr-sep" aria-hidden="true" />
-        <Tool id="line" label="مسطرة" glyph="ruler" />
-        <Tool id="arc" label="مدوّر" glyph="compass" />
+        {p.quick?.map((q) => (
+          <button key={q.id} type="button" className="bz-tr-btn bz-tr-q" aria-pressed={!!q.on} onClick={q.run} data-tour={q.id === "eq" ? "eq" : undefined}>
+            {q.glyph === "fx" ? <b className="bz-tr-fx" dir="ltr">f(x)</b> : <Glyph name={q.glyph} />}<span>{q.label}</span>
+          </button>
+        ))}
+        <Tool big id="line" label="مسطرة" glyph="ruler" />
+        <Tool big id="arc" label="مدوّر" glyph="compass" />
         <Tool id="text" label="كتابة" glyph="text" />
         <Tool id="select" label="اختيار" glyph="pointer" />
         <button type="button" className="bz-tr-btn" onClick={p.onUndo} aria-label="تراجع"><Glyph name="undo" /></button>
@@ -130,8 +139,8 @@ export function ChalkTray(p: ChalkTrayProps) {
       {more && (
         <div className="bz-tray-more">
           <div className="bz-tm-grid">
-            {MORE.map((m) => (
-              <button key={m.id} type="button" aria-pressed={p.tool === m.id} onClick={() => { p.onTool(m.id); setMore(false); }}>
+            {([{ id: "line", label: "مسطرة", glyph: "ruler", small: true }, { id: "arc", label: "مدوّر", glyph: "compass", small: true }, ...MORE] as ((typeof MORE)[number] & { small?: boolean })[]).map((m) => (
+              <button key={m.id} type="button" className={m.small ? "bz-tm-small" : undefined} aria-pressed={p.tool === m.id} onClick={() => { p.onTool(m.id); setMore(false); }}>
                 <Glyph name={m.glyph} /><span>{m.label}</span>
               </button>
             ))}

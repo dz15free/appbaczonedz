@@ -3,10 +3,11 @@
 import { authHeader } from "@/lib/firebase/auth-header";
 import { useCallback, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChalkTray } from "@/features/whiteboard/chalk-tray";
+import { ChalkTray, type TrayQuick } from "@/features/whiteboard/chalk-tray";
 import { NIGHT, CHALK_FONT, toChalk, BOARD_REF_W, type BoardApi, type KitShape } from "@/features/whiteboard/night";
-import { pickShape, boundsOf, describeShape, closedPathName, type Bounds } from "@/features/whiteboard/shape-geometry";
+import { pickShape, boundsOf, describeShape, closedPathName, setTextRef, type Bounds } from "@/features/whiteboard/shape-geometry";
 import { drawMath, looksLikeMath } from "@/features/whiteboard/math-render";
+import { plainToTex } from "@/features/rooms/qism/plain-math";
 import { ShapeActionsSheet } from "@/features/whiteboard/shape-actions";
 import {
   listenMarks, listenSavedMarks, recordMarkSaved, tagInfo,
@@ -124,7 +125,7 @@ const TOOLS: { id: ToolId; icon: typeof faPen; label: string }[] = [
   { id: "eraser", icon: faEraser, label: "ممحاة" },
 ];
 
-export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleExtras, look = "paper", apiRef, kitOpen, onToggleKit, onRewind }: {
+export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleExtras, look = "paper", apiRef, kitOpen, onToggleKit, onRewind, quick, onEditMath }: {
   roomId: string; canDraw?: boolean; roomName?: string; subject?: string | null;
   /** «night»: سبورة القسم الليلية بالطباشير. البيانات نفسها، والعرض وحده يتغيّر. */
   look?: "paper" | "night";
@@ -132,6 +133,10 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
   apiRef?: MutableRefObject<BoardApi | null>;
   kitOpen?: boolean;
   onToggleKit?: () => void;
+  /** أزرار المادّة الظاهرة في حافّة الطباشير (معادلة، منحنى، خطّ زمني…) */
+  quick?: TrayQuick[];
+  /** تعديل معادلة موجودة في محرّر المعادلات */
+  onEditMath?: (id: string, tex: string) => void;
   /** يُخبر الغرفة أنّ التلميذ يشاهد ما قبل دقيقة */
   onRewind?: (on: boolean) => void;
   /* منطقة إضافية تُحقن في كونسول اللوح من صفحة الغرفة.
@@ -151,6 +156,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
   const night = look === "night";
   const nightRef = useRef(night);
   nightRef.current = night;
+  setTextRef(night);
   /* لحظة وصول كلّ شكل، وما مُحي حديثاً: بهما يرى التلميذ السبورة كما
      كانت قبل دقيقة، في جهازه وحده، بلا طلب من الخادم. */
   const arrivedAt = useRef<Map<string, number>>(new Map());
@@ -580,7 +586,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
         ctx.lineWidth = 1.5 * k;
         ctx.strokeRect(X, Y, W, H);
         // شارة العدد — تؤكّد للمستخدم كم عنصراً التقط الإطار
-        const lbl = `${multiRef.current.size} عنصراً`;
+        const lbl = isKitGroup() ? "رسم جاهز" : `${multiRef.current.size} عنصراً`;
         ctx.font = `600 ${11 * k}px system-ui, sans-serif`;
         ctx.direction = "rtl";
         ctx.textBaseline = "middle";
@@ -779,6 +785,11 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
      شبكة التلميذ وأدقّ في القراءة. ثم نُرسله إلى Gemini ونضع الناتج
      كعنصر معادلة أسفل ما كُتب بخطّ اليد — كما في المرجع الذي أرسلته. */
   const [mathBusy, setMathBusy] = useState(false);
+  /** المحدَّد كلّه من رسم جاهز واحد؟ لا معنى لتحويله إلى معادلة */
+  function isKitGroup(): boolean {
+    const gs = new Set([...multiRef.current].map((id) => (shapes.current.find((x) => x.id === id) as (Shape & { g?: string }) | undefined)?.g));
+    return gs.size === 1 && !gs.has(undefined);
+  }
 
   /* `latexToUnicode` حُذفت: كانت تُسطّح المعادلة إلى حروف Unicode
      مرتفعة، وأيّ أسّ خارج خريطتها الصغيرة كان يُطبع بالرمز `^`. صار
@@ -1005,7 +1016,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
         const now = Date.now();
         /* النقر المزدوج يُعيد الملء — لكن **فقط إن كان مكبّراً**. بلا
            هذا الشرط كان كل نقر مزدوج على لوح عادي يستهلك الحدث. */
-        if (now - lastTap < 300 && viewRef.current.k > 1.02) {
+        if (!canDrawRef.current && now - lastTap < 300 && viewRef.current.k > 1.02) {
           setView({ k: 1, tx: 0, ty: 0 });
           lastTap = 0;
           e.preventDefault();
@@ -1017,7 +1028,9 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
            مستحيلاً، فتبدو الشاشة كأنّها تقفز وحدها. الآن التحريك
            بإصبع واحد لا يعمل إلّا واللوح مكبّر فعلاً؛ وما دام بحجمه
            الطبيعي يمرّر التلميذ الصفحة كأيّ صفحة أخرى. */
-        if (viewRef.current.k > 1.02) {
+        /* من يرسم: إصبعه للكتابة وحدها. كان اللوح المكبّر ينزلق تحت الخطّ
+           وهو يُكتب، والتنقّل عنده بإصبعين أو من الخريطة الصغيرة. */
+        if (!canDrawRef.current && viewRef.current.k > 1.02) {
           const v = viewRef.current;
           pan = { x: e.touches[0].clientX, y: e.touches[0].clientY, tx: v.tx, ty: v.ty };
         }
@@ -1439,9 +1452,52 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
     return s;
   }
 
+  /* ── أصابع اللمس ──
+     إصبع ثانٍ يعني تحريكاً أو تكبيراً: تُلغى الضربة التي بدأها الأوّل، ولا
+     يُكتب شيء حتى تُرفع الأصابع كلّها. ومع القلم الضوئي تُهمل راحة اليد. */
+  const touches = useRef(new Set<number>());
+  const gesture = useRef(false);
+  const penAt = useRef(0);
+  function abortStroke() {
+    cancelLongPress();
+    drawing.current = false;
+    currentShape.current = null;
+    arcStart.current = null;
+    arcPrev.current = null;
+    arcSweep.current = 0;
+    setArcHint(null);
+    marquee.current = null;
+    if (groupDrag.current) {
+      const { orig } = groupDrag.current;
+      for (const [id, pts] of orig) {
+        const sh = shapes.current.find((x) => x.id === id);
+        if (sh) sh.points = pts;
+      }
+      streamGroup(orig.keys(), true);
+      groupDrag.current = null;
+    }
+    if (dragRef.current) {
+      const d = dragRef.current, sh = shapes.current.find((x) => x.id === selectedRef.current);
+      dragRef.current = null;
+      if (sh) {
+        sh.points = d.orig;
+        if (d.origSize) sh.size = d.origSize;
+        void update(ref(rtdb, `${strokesPath}/${sh.id}`), { points: sh.points, size: sh.size });
+      }
+    }
+    clearPreview();
+    fullRedraw();
+  }
+
   function onPointerDown(e: React.PointerEvent) {
     if (!user) return;
     e.preventDefault();
+    if (e.pointerType === "pen") penAt.current = Date.now();
+    if (e.pointerType === "touch") {
+      if (Date.now() - penAt.current < 1200) return;
+      touches.current.add(e.pointerId);
+      if (touches.current.size > 1) { gesture.current = true; abortStroke(); return; }
+    }
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
     const p = getPoint(e);
     const t = toolRef.current;
@@ -1596,6 +1652,8 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
   }
 
   function onPointerMove(e: React.PointerEvent) {
+    if (e.pointerType === "pen" && e.buttons) penAt.current = Date.now();
+    if (e.pointerType === "touch" && (gesture.current || !touches.current.has(e.pointerId))) return;
     // تحريك الإصبع يعني تمريراً لا ضغطاً مطوّلاً
     if (longPress.current && pressStart.current) {
       const d = Math.hypot(e.clientX - pressStart.current.x, e.clientY - pressStart.current.y);
@@ -1931,7 +1989,9 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
       }
       return;
     }
-    const sh = newShape("text", { x: ed.x, y: ed.y }, v);
+    /* ‎x^2+1‎ أو ‎(2x+1)/(x-1)‎ بأداة الكتابة: تُرسم معادلة لا حروفاً متتالية */
+    const tex = night && !/[\u0600-\u06FF\\]|https?:/.test(v) && /[\^_]|sqrt|[\w)]\/\(|\)\//.test(v) ? plainToTex(v) : v;
+    const sh = newShape("text", { x: ed.x, y: ed.y }, tex);
     sh.size = textSizeRef.current;
     commit(sh);
   }
@@ -2017,7 +2077,12 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
     fullRedraw();
   }
 
-  function onPointerUp() {
+  function onPointerUp(e?: React.PointerEvent) {
+    if (e?.pointerType === "touch") {
+      const mine = touches.current.delete(e.pointerId);
+      if (gesture.current) { if (!touches.current.size) gesture.current = false; return; }
+      if (!mine) return;
+    }
     cancelLongPress();
 
     // نهاية سحب المجموعة → كتابة واحدة لكل عنصر
@@ -2200,6 +2265,31 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
     return null;
   }
 
+  /* ما يُضاف يجب أن يُرى: في اللوح المكبّر نحرّك النظر إليه، ونبتعد إن كان أعرض من الشاشة */
+  function reveal(b: Bounds | null) {
+    const v = viewRef.current, w = wrapRef.current, bd = boardRef.current;
+    if (!night || !b || !w || !bd || v.k <= 1.02) return;
+    const fit = Math.min(w.clientWidth * 0.94 / (bd.clientWidth * Math.max(0.01, b.x1 - b.x0)), w.clientHeight * 0.94 / (bd.clientHeight * Math.max(0.01, b.y1 - b.y0)));
+    const k = Math.max(1, Math.min(v.k, fit));
+    setView(lookAt(k, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2));
+  }
+  /** النظر إلى نقطة من اللوح (نسبة 0..1) دون الخروج عن حافّته */
+  function lookAt(k: number, fx: number, fy: number) {
+    const w = wrapRef.current, bd = boardRef.current;
+    if (!w || !bd || k <= 1.02) return { k: 1, tx: 0, ty: 0 };
+    const W = bd.clientWidth * k, H = bd.clientHeight * k;
+    const mx = Math.max(0, (W - w.clientWidth) / 2), my = Math.max(0, (H - w.clientHeight) / 2);
+    return { k, tx: Math.min(mx, Math.max(-mx, -(fx - 0.5) * W)), ty: Math.min(my, Math.max(-my, -(fy - 0.5) * H)) };
+  }
+  /** الجزء الظاهر من اللوح */
+  function seen(): Bounds {
+    const v = viewRef.current, w = wrapRef.current, bd = boardRef.current;
+    if (!w || !bd || v.k <= 1.02) return { x0: 0, y0: 0, x1: 1, y1: 1 };
+    const W = bd.clientWidth * v.k, H = bd.clientHeight * v.k;
+    const x0 = Math.max(0, ((W - w.clientWidth) / 2 - v.tx) / W), y0 = Math.max(0, ((H - w.clientHeight) / 2 - v.ty) / H);
+    return { x0, y0, x1: Math.min(1, x0 + w.clientWidth / W), y1: Math.min(1, y0 + w.clientHeight / H) };
+  }
+
   function insertKit(kit: KitShape[]) {
     if (!user || !canDraw || kit.length === 0) return;
     const placed = placeKit(kit);
@@ -2218,11 +2308,71 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
     void update(ref(rtdb, path), patch);
     /* محدَّد كمجموعة: يسحبه الأستاذ لمكانه مباشرة */
     pickTool("select");
+    setSelectedId(null);
+    selectedRef.current = null;
     window.setTimeout(() => {
       multiRef.current = new Set(ids);
       setMultiCount(ids.length);
       scheduleRedraw();
+      reveal(multiBounds());
     }, placed ? 120 : 600);
+  }
+
+  /* نصّ خرج من محرّر المعادلات يُرسم دائماً بمحرّكها، ولو كان ‎F=ma‎ */
+  const asMath = (t: string) => (looksLikeMath(t) ? t : `${t}{}`);
+  const lastMath = useRef<string | null>(null);
+
+  /** المعادلات تتوالى سطراً تحت سطر كما يكتبها الأستاذ */
+  function writeMath(raw: string) {
+    if (!user || !canDraw) return;
+    const text = asMath(raw);
+    const at = (x: number, y: number): KitShape => ({ kind: "text", points: [{ x, y }], text, size: 3.4, color: colorRef.current });
+    const box = (k: KitShape) => boundsOf({ id: "", kind: "text", size: k.size!, points: k.points, text: k.text });
+    const busy = shapes.current.filter((x) => x.kind !== "eraser").map((x) => ({ id: x.id, b: boundsOf(x) }));
+    const free = (k: KitShape) => {
+      const b = box(k);
+      return !!b && b.x1 <= 0.99 && b.y1 <= 0.99 && busy.every(({ b: o }) => !o || o.x1 < b.x0 || o.x0 > b.x1 || o.y1 < b.y0 + 0.012 || o.y0 > b.y1 - 0.012);
+    };
+    const prev = shapes.current.find((x) => x.id === lastMath.current);
+    const pb = prev ? boundsOf(prev) : null;
+    const tries: KitShape[] = [];
+    const v = seen();
+    /* على الهاتف: نبدأ من الجزء الذي ينظر إليه الآن */
+    if (v.x1 - v.x0 < 0.97 && !(prev && pb && pb.x0 >= v.x0 - 0.01 && pb.x1 <= v.x1 + 0.01)) {
+      const x = Math.min(v.x0 + 0.02, 0.98 - (() => { const b = box(at(0, 0)); return b ? b.x1 - b.x0 : 0.2; })());
+      for (let y = Math.max(0.06, v.y0 + 0.03); y < Math.min(0.92, v.y1); y += 0.03) tries.push(at(Math.max(0.02, x), y));
+    }
+    if (prev && pb) for (let y = pb.y1 + 0.02; y < 0.92; y += 0.03) tries.push(at(prev.points[0].x, y));
+    for (const x of [0.05, 0.36, 0.66]) for (let y = 0.06; y < 0.92; y += 0.03) tries.push(at(x, y));
+    const spot = tries.find(free);
+    if (!spot) { insertKit([at(0.05, 0.06)]); return; }
+    const sh = newShape("text", spot.points[0], text);
+    sh.size = spot.size!;
+    commit(sh);
+    lastMath.current = sh.id;
+    reveal(boundsOf(sh));
+    /* محدَّدة وحدها: تُسحب أو تُعدَّل فوراً */
+    pickTool("select");
+    clearMulti();
+    setSelectedId(sh.id);
+    selectedRef.current = sh.id;
+    scheduleRedraw();
+  }
+
+  /** ضغطتان على نصّ أو معادلة في وضع الاختيار تفتحانها للتعديل */
+  function editText(shape: Shape) {
+    const a = shape.points[0];
+    if (!a) return;
+    if (shape.kind === "text" && onEditMath && looksLikeMath(shape.text ?? "")) { onEditMath(shape.id, (shape.text ?? "").replace(/\{\}$/, "")); return; }
+    setEditor({ x: a.x, y: a.y, value: shape.text ?? "", note: shape.kind === "note", editId: shape.id });
+    setTimeout(() => (shape.kind === "note" ? editorArea.current : editorInput.current)?.focus(), 0);
+  }
+  function onDoubleClick(e: React.MouseEvent) {
+    if (!canDraw || toolRef.current !== "select") return;
+    const r = previewRef.current?.getBoundingClientRect(), c = mainRef.current;
+    if (!r) return;
+    const hit = pickShape(shapes.current, { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }, { w: c?.clientWidth ?? 1, h: c?.clientHeight ?? 1 }, 14);
+    if (hit && (hit.kind === "text" || hit.kind === "note")) editText(hit);
   }
 
   const [rewinding, setRewinding] = useState(false);
@@ -2266,7 +2416,14 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
   if (apiRef) {
     apiRef.current = {
       insert: insertKit,
-      write: (t) => insertKit([{ kind: "text", points: [{ x: 0.3, y: 0.42 }], text: t, size: 3.6, color: "#111827" }]),
+      write: writeMath,
+      replace: (id, t) => {
+        const sh = shapes.current.find((x) => x.id === id);
+        if (!sh || !canDraw) return;
+        sh.text = asMath(t);
+        void update(ref(rtdb, `${strokesPath}/${id}`), { text: sh.text });
+        fullRedraw();
+      },
       snapshot,
       rewind: startRewind,
       live: stopRewind,
@@ -2308,6 +2465,11 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
     const t = window.setInterval(paint, 900);
     return () => window.clearInterval(t);
   }, [night, zoomed]);
+
+  function mapGo(e: React.PointerEvent<HTMLElement>) {
+    const r = e.currentTarget.getBoundingClientRect();
+    setView(lookAt(viewRef.current.k, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height));
+  }
 
   const overBoard = (node: ReactNode) => (night && wrapEl ? createPortal(node, wrapEl) : node);
 
@@ -2401,8 +2563,9 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
           <button
             type="button"
             className="bz-nb-map"
-            onClick={() => setView({ k: 1, tx: 0, ty: 0 })}
-            aria-label="السبورة كاملة"
+            aria-label="خريطة السبورة: اسحب لتتنقّل"
+            onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); mapGo(e); }}
+            onPointerMove={(e) => { if (e.buttons || e.pointerType === "touch") mapGo(e); }}
           >
             <canvas ref={mapRef} width={208} height={117} />
             <i
@@ -2464,18 +2627,20 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
             لا في أبعد نقطة عنه. */}
         {/* شريط سياقي للتحديد بالإطار — إجراءات تُطبَّق على المجموعة كلّها */}
         {multiCount > 0 && overBoard(
-          <ContextBar label={`${multiCount} عنصراً محدَّداً`} onClose={() => { clearMulti(); fullRedraw(); }}>
+          <ContextBar label={isKitGroup() ? "رسم جاهز" : `${multiCount} عنصراً محدَّداً`} onClose={() => { clearMulti(); fullRedraw(); }}>
             {canDraw && (
               <>
                 <ContextButton icon="target" label="مهم" tone="red" onClick={() => markMulti("important")} />
                 <ContextButton icon="star" label="للحفظ" tone="amber" onClick={() => markMulti("memorize")} />
-                <ContextButton
-                  icon="sigma"
-                  label={mathBusy ? "..." : "معادلة"}
-                  tone="primary"
-                  disabled={mathBusy}
-                  onClick={mathWrite}
-                />
+                {!isKitGroup() && (
+                  <ContextButton
+                    icon="sigma"
+                    label={mathBusy ? "..." : "معادلة"}
+                    tone="primary"
+                    disabled={mathBusy}
+                    onClick={mathWrite}
+                  />
+                )}
                 <ContextButton icon="trash" label="حذف" tone="red" onClick={deleteMulti} />
               </>
             )}
@@ -2516,20 +2681,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
                   icon="pen"
                   label="تعديل"
                   tone="primary"
-                  onClick={() => {
-                    const a = shape.points[0];
-                    if (!a) return;
-                    setEditor({
-                      x: a.x, y: a.y,
-                      value: shape.text ?? "",
-                      note: shape.kind === "note",
-                      editId: shape.id,
-                    });
-                    setTimeout(
-                      () => (shape.kind === "note" ? editorArea.current : editorInput.current)?.focus(),
-                      0,
-                    );
-                  }}
+                  onClick={() => editText(shape)}
                 />
               )}
               <ContextButton
@@ -2609,6 +2761,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
           onPointerLeave={canDraw || selecting ? onPointerUp : undefined}
           onPointerCancel={canDraw || selecting ? onPointerUp : undefined}
           onContextMenu={canDraw || selecting ? onContextMenu : undefined}
+          onDoubleClick={onDoubleClick}
         />
 
         {/* ── محرّر النصّ في مكانه على اللوح ──
@@ -2961,6 +3114,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
           onAddPage={addPage}
           kitOpen={kitOpen}
           onToggleKit={onToggleKit}
+          quick={quick}
           zoomed={zoomed}
           onZoom={() => (zoomed ? setView({ k: 1, tx: 0, ty: 0 }) : fitTall())}
           tall={isPhone && portrait}

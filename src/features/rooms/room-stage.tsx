@@ -14,6 +14,7 @@ import { RATIO_MIN, RATIO_MAX } from "@/features/rooms/use-stage-split";
 import type { RoomTool } from "@/features/rooms/use-active-tool";
 import type { OwnerStatus } from "@/features/rooms/rooms";
 import type { BoardApi } from "@/features/whiteboard/night";
+import type { TrayQuick } from "@/features/whiteboard/chalk-tray";
 
 /* ════════════════════════════════════════════════════════════
    مسرح الغرفة — سطحان بلا إعادة تركيب
@@ -91,6 +92,8 @@ export interface RoomStageProps {
   examPaused?: boolean;
   /** سبورة القسم الليلية. غيابها = الغرفة القديمة كما كانت */
   board?: {
+    quick?: TrayQuick[];
+    onEditMath?: (id: string, tex: string) => void;
     canDraw: boolean;
     apiRef: React.MutableRefObject<BoardApi | null>;
     kitOpen: boolean;
@@ -381,7 +384,7 @@ export function RoomStage({
             canDraw={board ? board.canDraw : isOwner}
             roomName={roomName}
             subject={subject}
-            {...(board ? { look: "night" as const, apiRef: board.apiRef, kitOpen: board.kitOpen, onToggleKit: board.onToggleKit, onRewind: board.onRewind } : {})}
+            {...(board ? { look: "night" as const, apiRef: board.apiRef, kitOpen: board.kitOpen, onToggleKit: board.onToggleKit, onRewind: board.onRewind, quick: board.quick, onEditMath: board.onEditMath } : {})}
           />
         </Pane>
       )}
