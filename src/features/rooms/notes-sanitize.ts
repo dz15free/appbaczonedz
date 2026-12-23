@@ -83,6 +83,7 @@ function sanitizeTree(root: Element, stored: boolean): void {
       else if (n === "src") ok = el.tagName === "IMG" && /^(https?:\/\/|data:image\/(png|jpe?g|gif|webp|bmp);)/i.test(v);
       else if (n === "colspan" || n === "rowspan" || n === "start") ok = /^\d{1,3}$/.test(v);
       else if (n === "alt") ok = true;
+      else if (n === "data-k") ok = el.tagName === "BLOCKQUOTE" && /^(def|law|ex|warn|task)$/.test(v);
       else if (n === "dir") ok = /^(rtl|ltr|auto)$/i.test(v);
       else if (n === "align") ok = /^(left|right|center|justify)$/i.test(v);
       else if (n === "color") ok = stored && el.tagName === "FONT" && SAFE_VALUE.test(v);

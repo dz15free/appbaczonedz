@@ -2,50 +2,41 @@
 
 import { bzPrompt } from "@/components/ui/confirm";
 import { toast } from "@/components/ui/toast";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getFullscreenHost } from "@/lib/fullscreen";
+import { saveFile } from "@/lib/save-image";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faFilePdf, faNoteSticky, faBold, faItalic, faUnderline, faStrikethrough,
+  faBold, faItalic, faUnderline, faStrikethrough,
   faListUl, faListOl, faAlignRight, faAlignCenter, faAlignLeft, faAlignJustify,
-  faQuoteRight, faMinus, faTable, faLink, faSquareRootVariable, faEye, faPen,
-  faRotateLeft, faRotateRight, faEraser, faFileWord, faSpinner, faPalette,
+  faQuoteRight, faMinus, faTable, faLink, faSquareRootVariable,
+  faRotateLeft, faRotateRight, faEraser, faPalette,
   faHighlighter, faCircleInfo, faXmark, faIndent, faOutdent, faCheck,
   faPlus, faTrashCan, faChevronLeft, faChevronRight,
 } from "@fortawesome/free-solid-svg-icons";
 import {
   saveRoomNotes, listenRoomNotes, saveRoomNotesDraft, listenRoomNotesDraft,
-  addRoomFile, setActiveFile, listenRoomFiles, type RoomFile,
 } from "@/features/rooms/rooms";
 import { useKatex } from "@/features/rooms/use-katex";
+import { Glyph } from "@/features/rooms/qism/glyph";
+import { COPY_EVENT, CopyPage, answersCopy } from "@/features/rooms/copy-page";
+import { uploadRoomFile } from "@/features/rooms/room-file-client";
+import { notesPages, notesPdf, pdfUrl } from "@/features/rooms/notes-paper";
+import "@/features/rooms/notes.css";
 import { cleanExternalHtml, cleanStoredNotes } from "@/features/rooms/notes-sanitize";
-import { useAuth } from "@/features/auth/auth-provider";
 import { getRoomOverlayRoot } from "@/features/rooms/room-overlay";
-import { connectDrive, initDrive, isDriveConfigured, hasDriveToken, uploadToDrive } from "@/lib/gdrive";
 
 /* ════════════════════════════════════════════════════════════
-   الملاحظات المشتركة — محرّر بأسلوب Word
+   مطويّة الدرس
 
-   ما كان قبل هذا: مربّع نصّ Markdown، والأستاذ يكتب `**عريض**` ثمّ
-   يبدّل إلى «معاينة» ليرى ما فعل. أي أنّه يكتب **شيفرة** لا مستنداً،
-   ولا يرى ما يكتب وهو يكتبه، ولصق مستند Word فيه يُلقي نصّاً عارياً
-   بلا عنوان ولا قائمة ولا جدول.
+   الأستاذ يكتب على الورقة نفسها كما في Word، ويضيف بطاقات (تعريف، قانون،
+   مثال، انتبه، تمرين) ومعادلات وجداول. ما يكتبه مسودّة له وحده حتى ينشر.
+   والتلميذ يقرأ آخر نسخة منشورة: يكبّر الخطّ، ينتقل بين العناوين، ينسخها
+   إلى كرّاسه أو يحفظها PDF.
 
-   الآن تحرير مباشر على المستند نفسه (WYSIWYG):
-     • شريط أدوات كامل: عناوين، عريض/مائل/تسطير/شطب، لون وتظليل،
-       محاذاة، قوائم، إزاحة، اقتباس، فاصل، جدول، رابط.
-     • **لصق من Word** يحفظ التنسيق ويُنظّف فضلات Word (`mso-*`
-       و`<o:p>` وأصناف Word) — بلا هذا التنظيف يجرّ اللصق أنماطاً
-       تفسد المستند كلّه.
-     • **رفع ملفّ .docx** يُفتح داخل المحرّر منسّقاً.
-     • **معادلات**: تُدرَج كعنصر غير قابل للتحرير يعرض المعادلة
-       مرسومة (KaTeX) ويحفظ أصلها في `data-tex` — فتبقى قابلة
-       للتعديل وإعادة الرسم بلا أن يتحوّل النصّ إلى فوضى.
-     • معاينة بشكل ورقة، وتصدير PDF كما كان.
-
-   التوافق الخلفي: الملاحظات المحفوظة سابقاً نصّ Markdown. أي محتوى
-   لا يبدأ بوسم HTML يُحوَّل عند القراءة — فلا تضيع ملاحظة قديمة.
+   المعادلة عنصر لا يُحرَّر بالمؤشّر، أصلها في `data-tex`. والمحتوى القديم
+   (Markdown) يُحوَّل عند القراءة.
    ════════════════════════════════════════════════════════════ */
 
 const MAX_CHARS = 180_000;   // حدّ عمليّ: ما بعده يُثقل التزامن الحيّ
@@ -139,51 +130,51 @@ const SYMS: { l: string; t: string }[] = [
   { l: "°", t: "^{\\circ}" }, { l: "⃗v", t: "\\vec{v}" },
 ];
 
-const TEXT_COLORS = ["#131722", "#2563eb", "#dc2626", "#059669", "#d97706", "#7c3aed"];
-const MARK_COLORS = ["#fef08a", "#bbf7d0", "#bfdbfe", "#fecaca", "#e9d5ff"];
+const TEXT_COLORS = ["#12163A", "#3044E0", "#D92D3A", "#B45309", "#7C3AED", "#6B7280"];
+const MARK_COLORS = ["#FFE9A8", "#DCE3FF", "#FFD6D9", "#E9DDFF", "#FFFFFF"];
 
-interface Html2PdfWorker {
-  set: (options: Record<string, unknown>) => Html2PdfWorker;
-  from: (source: HTMLElement) => Html2PdfWorker;
-  toCanvas: () => { get: (name: "canvas") => Promise<HTMLCanvasElement> };
-  toPdf: () => Html2PdfWorker;
-  outputPdf: (type: "datauristring") => Promise<string>;
-}
-type Html2PdfFactory = () => Html2PdfWorker;
+const CARDS = [
+  { k: "def", name: "تعريف", hint: "مفهوم أو مصطلح" },
+  { k: "law", name: "قانون", hint: "علاقة أو قاعدة تُحفظ" },
+  { k: "ex", name: "مثال", hint: "تطبيق محلول" },
+  { k: "warn", name: "انتبه", hint: "خطأ شائع" },
+  { k: "task", name: "تمرين", hint: "يحلّه التلميذ" },
+] as const;
 
-function canvasHasInk(canvas: HTMLCanvasElement): boolean {
-  if (canvas.width < 2 || canvas.height < 2) return false;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) return false;
-  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-  const stride = Math.max(1, Math.floor(pixels.length / 160_000 / 4));
-  for (let i = 0; i < pixels.length; i += stride * 4) {
-    const alpha = pixels[i + 3];
-    if (alpha > 0 && (pixels[i] < 238 || pixels[i + 1] < 238 || pixels[i + 2] < 238)) return true;
-  }
-  return false;
-}
-let html2pdfPromise: Promise<Html2PdfFactory | null> | null = null;
+const escapeText = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/** قالب درس: عناوين وبطاقات فارغة تُملأ. ما بقي فارغاً لا يصل إلى التلميذ */
+const templateOf = (title: string) => {
+  const card = (k: string) => `<blockquote data-k="${k}"><p><br></p></blockquote><p><br></p>`;
+  return `<h1>${escapeText(title)}</h1><h2>أهداف الدرس</h2><ul><li><br></li></ul><h2>المفاهيم</h2>${card("def")}<h2>القوانين</h2>${card("law")}${card("ex")}${card("warn")}<h2>تطبيق</h2>${card("task")}`;
+};
 
-function escapeHtmlText(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\"/g, "&quot;");
-}
-
-function loadHtml2Pdf(): Promise<Html2PdfFactory | null> {
-  if (typeof window === "undefined") return Promise.resolve(null);
-  const w = window as unknown as { html2pdf?: Html2PdfFactory };
-  if (w.html2pdf) return Promise.resolve(w.html2pdf);
-  if (html2pdfPromise) return html2pdfPromise;
-  html2pdfPromise = new Promise((resolve) => {
-    const script = document.createElement("script");
-    script.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
-    script.async = true;
-    script.onload = () => resolve((window as unknown as { html2pdf?: Html2PdfFactory }).html2pdf ?? null);
-    script.onerror = () => { html2pdfPromise = null; resolve(null); };
-    document.head.appendChild(script);
+/** النسخة التي تُقرأ: بلا بطاقة فارغة ولا نقطة فارغة ولا عنوان لا شيء تحته */
+function readable(html: string): string {
+  if (!html) return "";
+  const b = new DOMParser().parseFromString(html, "text/html").body;
+  const bare = (e: Element) => !e.textContent?.trim() && !e.querySelector("img, .bz-eqn, table, hr");
+  b.querySelectorAll("blockquote, li").forEach((e) => {
+    if (!bare(e)) return;
+    const after = e.nextElementSibling;
+    if (e.tagName === "BLOCKQUOTE" && after?.tagName === "P" && bare(after)) after.remove();
+    e.remove();
   });
-  return html2pdfPromise;
+  b.querySelectorAll("ul, ol").forEach((e) => { if (!e.children.length) e.remove(); });
+  const rank = (e: Element | null) => (e && /^H[1-4]$/.test(e.tagName) ? Number(e.tagName[1]) : 0);
+  [...b.querySelectorAll("h2, h3, h4")].reverse().forEach((h) => {
+    let n = h.nextElementSibling;
+    while (n && n.tagName === "P" && bare(n)) n = n.nextElementSibling;
+    const r = rank(n);
+    if (!n || (r && r <= rank(h))) h.remove();
+  });
+  b.querySelectorAll("blockquote + p").forEach((e) => { if (bare(e)) e.remove(); });
+  /* الفراغ في آخر الورقة */
+  while (b.lastElementChild && /^(P|DIV)$/.test(b.lastElementChild.tagName) && bare(b.lastElementChild)) b.lastElementChild.remove();
+  return b.innerHTML;
 }
+
+const SIZES = [0.9, 1, 1.15, 1.3, 1.5];
+const SIZE_KEY = "bz-notes-size";
 
 export function RoomNotes({
   roomId, isOwner, roomName, canEdit,
@@ -194,7 +185,6 @@ export function RoomNotes({
   /** الأستاذ أو مشرف الغرفة — مَن يملك حقّ الكتابة */
   canEdit?: boolean;
 }) {
-  const { user } = useAuth();
   const editable = isOwner && (canEdit ?? true);
   const [html, setHtml] = useState("");
   /** آخر نسخة **منشورة** — بها نعرف إن كانت المسودّة تحمل جديداً */
@@ -202,10 +192,14 @@ export function RoomNotes({
   const [saving, setSaving] = useState<"idle" | "saving" | "saved">("idle");
   const [publishing, setPublishing] = useState(false);
   const [notesError, setNotesError] = useState("");
-  const [pdfBusy, setPdfBusy] = useState(false);
-  const [pdfError, setPdfError] = useState("");
-
-  const [pdfNotice, setPdfNotice] = useState<RoomFile | null>(null);
+  /** ما يجري تجهيزه ورقاً الآن */
+  const [paper, setPaper] = useState<null | "pdf" | "files" | "book">(null);
+  const [blankSheet, setBlankSheet] = useState(false);
+  const [fresh, setFresh] = useState(false);
+  const [size, setSize] = useState(1);
+  const [menu, setMenu] = useState<null | "card" | "tools" | "more" | "toc">(null);
+  const [toc, setToc] = useState<{ t: string; l: string }[]>([]);
+  const copyPage = useContext(CopyPage);
   const [preview, setPreview] = useState(!editable);
   const [eqnOpen, setEqnOpen] = useState<null | { tex: string; block: boolean; el?: HTMLElement }>(null);
   const [docxBusy, setDocxBusy] = useState(false);
@@ -214,6 +208,7 @@ export function RoomNotes({
 
   const edRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
+  const deskRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
   const typing = useRef(false);
@@ -221,8 +216,10 @@ export function RoomNotes({
   const publishedRef = useRef<string | null>(null);
   const draftRef = useRef<string | null>(null);
   const publishedLoaded = useRef(false);
-  const seenPdfId = useRef<string | null>(null);
-  const pdfNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cardBtn = useRef<HTMLButtonElement>(null);
+  const toolsBtn = useRef<HTMLButtonElement>(null);
+  const moreBtn = useRef<HTMLButtonElement>(null);
+  const tocBtn = useRef<HTMLButtonElement>(null);
   const savedRange = useRef<Range | null>(null);
   const katexReady = useKatex();
 
@@ -231,6 +228,7 @@ export function RoomNotes({
     setHtml(next);
     if (edRef.current && edRef.current.innerHTML !== next) {
       edRef.current.innerHTML = next || "<p><br></p>";
+      renderEqns(edRef.current);
     }
   }, []);
 
@@ -255,11 +253,12 @@ export function RoomNotes({
     setPublished(null);
 
     const unsub = listenRoomNotes(roomId, (raw) => {
-      const next = norm(raw);
+      const next = norm(raw), had = publishedLoaded.current, was = publishedRef.current;
       publishedLoaded.current = true;
       publishedRef.current = next;
       setPublished(next);
       if (!editable && !typing.current) {
+        if (had && next && next !== was) setFresh(true);
         setEditorValue(next);
       } else if (editable && !typing.current && draftRef.current === null) {
         /* لا مسودّة: يفتح الأستاذ آخر نسخة منشورة، لا محرّراً فارغاً. */
@@ -287,38 +286,27 @@ export function RoomNotes({
   }, [roomId, editable, setEditorValue]);
 
   useEffect(() => {
-    let alive = true;
-    if (isDriveConfigured()) void initDrive();
-    const unsub = listenRoomFiles(roomId, (files) => {
-      const latest = files.find((file) => file.kind === "notes-pdf") ?? null;
-      if (!alive) return;
-      const nextId = latest?.id ?? null;
-      const previousId = seenPdfId.current;
-      if (!isOwner && latest && previousId && nextId !== previousId) {
-        setPdfNotice(latest);
-        if (pdfNoticeTimer.current) clearTimeout(pdfNoticeTimer.current);
-        pdfNoticeTimer.current = setTimeout(() => setPdfNotice(null), 5000);
-      }
-      seenPdfId.current = nextId;
-
-    });
-    return () => {
-      alive = false;
-      if (pdfNoticeTimer.current) clearTimeout(pdfNoticeTimer.current);
-      if (typeof unsub === "function") unsub();
-    };
-  }, [roomId, editable, isOwner]);
+    if (!fresh) return;
+    const t = setTimeout(() => setFresh(false), 6000);
+    return () => clearTimeout(t);
+  }, [fresh, published]);
+  useEffect(() => { try { const n = Number(localStorage.getItem(SIZE_KEY)); if (n >= 0 && n < SIZES.length && localStorage.getItem(SIZE_KEY)) setSize(n); } catch { /* تخزين محجوب */ } }, []);
+  const resize = (d: number) => {
+    const n = Math.max(0, Math.min(SIZES.length - 1, size + d));
+    setSize(n);
+    try { localStorage.setItem(SIZE_KEY, String(n)); } catch { /* تخزين محجوب */ }
+  };
 
   useLayoutEffect(() => {
     if (!editable || preview || !edRef.current || edRef.current.innerHTML) return;
     edRef.current.innerHTML = html || "<p><br></p>";
     renderEqns(edRef.current);
-  }, [editable, preview, roomId, html]);
+  }, [editable, preview, roomId, html, blankSheet]);
 
   /* الرسم يُستدعى دائماً لا عند جهوز KaTeX فقط: الدالّة نفسها تتولّى
      حالة عدم توفّره (تعرض الصيغة الخام)، ولو انتظرناها بقيت المعادلة
      فراغاً أبيض على شبكة لا تصل إلى CDN. */
-  useEffect(() => { renderEqns(edRef.current); }, [katexReady, html, preview]);
+  useEffect(() => { renderEqns(edRef.current); }, [katexReady, html, preview, blankSheet]);
   useEffect(() => { if (preview) renderEqns(viewRef.current); }, [katexReady, preview, html]);
 
   const push = useCallback((next: string) => {
@@ -337,16 +325,14 @@ export function RoomNotes({
         setSaving("saved");
       } catch {
         setSaving("idle");
-        setNotesError("تعذّر حفظ المسودّة. سيبقى المحتوى في هذا المحرّر حتى تعود الشبكة.");
+        setNotesError("لم تُحفظ المسودّة. ابقَ في هذه الصفحة حتى تعود الإنترنت.");
       } finally {
         typing.current = false;
       }
     }, 800);
   }, [roomId]);
 
-  /* ── النشر ──
-     زرّ «معاينة» نفسه ينشر — كما طلبت: الأستاذ يعاين فيرى الشكل النهائي،
-     وفي اللحظة نفسها تصل النسخة إلى التلاميذ كاملةً لا نصف جملة. */
+  /* ما يُنشر يصل كاملاً دفعة واحدة، لا جملة جملة وهي تُكتب */
   const publish = useCallback(async () => {
     const next = edRef.current ? serialize(edRef.current) : htmlRef.current || html;
     /* بالتنقية نفسها التي تُطبَّق عند القراءة: فتتطابق النسختان ولا
@@ -367,11 +353,10 @@ export function RoomNotes({
       setHtml(body);
       setPublished(body);
       setSaving("saved");
-      return true;
+      toast.success("وصلت المطويّة إلى التلاميذ");
     } catch {
       setSaving("idle");
-      setNotesError("تعذّر نشر الملاحظة. لم نغيّر النسخة التي يراها المنضمون.");
-      return false;
+      setNotesError("لم تُنشر المطويّة. ما زال التلاميذ يرون النسخة السابقة. أعد المحاولة.");
     } finally {
       typing.current = false;
       setPublishing(false);
@@ -380,6 +365,7 @@ export function RoomNotes({
 
   const sync = useCallback(() => {
     if (!edRef.current) return;
+    setBlankSheet(true);
     push(serialize(edRef.current));
   }, [push]);
 
@@ -552,6 +538,66 @@ export function RoomNotes({
     sync();
   }
 
+  /* ── البطاقات ──
+     المؤشّر في بطاقة: يتغيّر نوعها، والنوع نفسه مرّة ثانية يفكّها. وفي نصّ:
+     تحيط به البطاقة. وفي سطر فارغ: بطاقة جديدة جاهزة للكتابة. */
+  function caretIn(el: Node) {
+    const sel = window.getSelection(), r = document.createRange();
+    r.selectNodeContents(el); r.collapse(false);
+    sel?.removeAllRanges(); sel?.addRange(r);
+  }
+  function cardOf(n: Node | null): HTMLElement | null {
+    const el = n instanceof HTMLElement ? n : n?.parentElement;
+    const c = el?.closest<HTMLElement>("blockquote[data-k]") ?? null;
+    return c && edRef.current?.contains(c) ? c : null;
+  }
+  function putCard(k: string) {
+    const ed = edRef.current;
+    if (!ed) return;
+    ed.focus();
+    const sel = window.getSelection();
+    const range = savedRange.current ?? (sel?.rangeCount && ed.contains(sel.anchorNode) ? sel.getRangeAt(0) : null);
+    savedRange.current = null;
+    const old = cardOf(range?.startContainer ?? null);
+    if (old) {
+      if (old.dataset.k === k) { const last = old.lastChild; old.replaceWith(...Array.from(old.childNodes)); if (last) caretIn(last); }
+      else { old.dataset.k = k; caretIn(old.lastChild ?? old); }
+      sync();
+      return;
+    }
+    const hit = range ? Array.from(ed.childNodes).filter((n) => range.intersectsNode(n) && !(n.nodeType === 3 && !n.textContent?.trim())) : [];
+    const card = document.createElement("blockquote");
+    card.dataset.k = k;
+    if (hit.length) hit[0].before(card); else ed.append(card);
+    for (const n of hit) {
+      if (n.nodeType === 1 && /^(P|DIV|H[1-4]|UL|OL|TABLE|PRE|BLOCKQUOTE|HR)$/.test((n as HTMLElement).tagName)) card.append(n);
+      else { if (card.lastElementChild?.tagName !== "P" || !card.lastElementChild.hasAttribute("data-w")) { const w = document.createElement("p"); w.setAttribute("data-w", ""); card.append(w); } card.lastElementChild!.append(n); }
+    }
+    card.querySelectorAll("[data-w]").forEach((w) => w.removeAttribute("data-w"));
+    if (!card.childNodes.length) card.innerHTML = "<p><br></p>";
+    /* سطر بعد البطاقة، وإلّا لا مكان للكتابة تحتها */
+    if (!card.nextElementSibling) { const p = document.createElement("p"); p.innerHTML = "<br>"; card.after(p); }
+    caretIn(card.lastChild!);
+    card.scrollIntoView({ block: "nearest" });
+    sync();
+  }
+  /** Enter على سطر فارغ في آخر البطاقة يخرج منها */
+  function onKeyDown(e: React.KeyboardEvent) {
+    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+    const sel = window.getSelection(), card = cardOf(sel?.anchorNode ?? null);
+    if (!card || !sel?.isCollapsed) return;
+    let line: Node | null = sel.anchorNode;
+    while (line && line.parentNode !== card) line = line.parentNode;
+    if (!(line instanceof HTMLElement) || line !== card.lastElementChild || card.childElementCount < 2 || line.textContent?.trim() || line.querySelector("img, .bz-eqn, li, td")) return;
+    e.preventDefault();
+    line.remove();
+    const p = document.createElement("p");
+    p.innerHTML = "<br>";
+    card.after(p);
+    caretIn(p);
+    sync();
+  }
+
   async function insertLink() {
     // النافذة تأخذ التركيز، فنحفظ التحديد ونعيده قبل إنشاء الرابط
     rememberRange();
@@ -642,15 +688,22 @@ export function RoomNotes({
       if (!mammoth) { toast.error("تعذّر تحميل قارئ Word. تحقّق من الاتصال."); return; }
       const buf = await f.arrayBuffer();
       const out = await mammoth.convertToHtml({ arrayBuffer: buf });
-      const cleaned = cleanExternalHtml(out.value || "");
+      let cleaned = cleanExternalHtml(out.value || "");
       if (!cleaned.trim()) { toast.error("الملفّ فارغ أو غير مقروء."); return; }
+      /* صور المستند أثقل من المطويّة: النصّ يبقى، والمستند بصوره مكانه «الملفّات» */
+      if (cleaned.length > MAX_CHARS * 0.8 && /<img/i.test(cleaned)) {
+        cleaned = cleaned.replace(/<img[^>]*>/gi, "");
+        toast.info("أُضيف النصّ دون الصور. لعرض المستند كما هو، ارفعه في «الملفّات».");
+      } else if (out.messages?.some((m) => /oMath/.test(m.message ?? ""))) {
+        toast.info("معادلات المستند لا تنتقل إلى هنا. أضفها بزرّ «معادلة»، أو ارفع المستند في «الملفّات» فيظهر كاملاً.");
+      }
       const ed = edRef.current;
       if (ed) {
         const keep = ed.innerHTML.replace(/<p><br><\/p>/g, "").trim();
         ed.innerHTML = keep ? `${ed.innerHTML}<hr/>${cleaned}` : cleaned;
         renderEqns(ed);
         sync();
-      }
+      } else { setBlankSheet(true); push(cleaned); }
     } catch {
       toast.error("تعذّرت قراءة الملفّ. تأكّد أنّه بصيغة .docx (لا .doc القديمة).");
     } finally {
@@ -658,278 +711,199 @@ export function RoomNotes({
     }
   }
 
-  /* ── تصدير PDF ونشره في ملفات الغرفة ── */
-  async function exportPDF() {
-    if (!editable || !user || pdfBusy) return;
-    const liveEditorHtml = edRef.current?.innerHTML?.trim();
-    const body = (liveEditorHtml ? serialize(edRef.current as HTMLDivElement) : htmlRef.current || html || publishedRef.current || "").slice(0, MAX_CHARS);
-    if (blank(body)) return;
-    setPdfBusy(true);
-    setPdfError("");
-    const source = document.createElement("article");
-    source.className = "bz-notes-pdf-source bz-doc";
-    source.dir = "rtl";
-    source.lang = "ar";
-    source.innerHTML = `<header><strong>ملاحظات الدرس</strong><span>BacZone</span></header><p class="bz-pdf-meta">${escapeHtmlText(roomName)} · ${escapeHtmlText(new Date().toLocaleDateString("ar-DZ", { dateStyle: "long" }))}</p><div class="bz-pdf-body">${body}</div><footer>تمّ إنشاؤه عبر منصّة BacZone</footer>`;
-    /* html2canvas يحتاج العنصر داخل التدفق الطبيعي؛ absolute/fixed أعادا
-       canvas بارتفاع صفر، وtransform التقط محتوى ناقصاً. نُبعده بصرياً
-       عبر هامش أفقي فقط ثم نحذفه فوراً بعد التصدير. */
-    source.style.position = "static";
-    source.style.display = "block";
-    source.style.transform = "";
-    source.style.marginLeft = "100vw";
-    source.style.width = "688px";
-    source.style.maxWidth = "688px";
-    source.style.boxSizing = "border-box";
-    source.style.height = "auto";
-    source.style.overflowX = "hidden";
-    source.style.overflowWrap = "anywhere";
-    source.style.opacity = "1";
-    source.style.pointerEvents = "none";
-    source.setAttribute("aria-hidden", "true");
-    document.body.appendChild(source);
-
+  /* ── الورقة: PDF في الجهاز، أو ملفّ في الغرفة، أو صفحات في الكرّاس ── */
+  async function makePaper(kind: "pdf" | "files" | "book") {
+    if (paper) return;
+    const body = readable(cleanStoredNotes(edRef.current ? serialize(edRef.current) : html));
+    if (!body.trim()) { toast.info(editable ? "المطويّة فارغة" : "لم تُنشر المطويّة بعد"); return; }
+    setPaper(kind);
     try {
-      const factory = await loadHtml2Pdf();
-      if (!factory) throw new Error("pdf-engine");
-      renderEqns(source);
-      /* ننتظر الخطوط ودورتين للرسم حتى تُحسب أبعاد النص قبل الالتقاط. */
-      if (document.fonts?.ready) await document.fonts.ready;
-      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-      const worker = factory().set({
-        margin: [12, 14, 16, 14],
-        filename: `baczone-notes-${Date.now()}.pdf`,
-        image: { type: "jpeg", quality: 0.96 },
-        html2canvas: {
-          scale: 2,
-          useCORS: true,
-          backgroundColor: "#ffffff",
-          logging: false,
-          scrollX: 0,
-          scrollY: 0,
-          onclone: (clonedDocument: Document) => {
-            const cloned = clonedDocument.querySelector<HTMLElement>(".bz-notes-pdf-source");
-            if (cloned) {
-              cloned.style.transform = "none";
-              cloned.style.position = "static";
-              cloned.style.display = "block";
-              cloned.style.marginLeft = "0";
-              cloned.style.width = "688px";
-              cloned.style.maxWidth = "688px";
-              cloned.style.boxSizing = "border-box";
-              cloned.style.overflowX = "hidden";
-              cloned.style.overflowWrap = "anywhere";
-              cloned.style.visibility = "visible";
-              cloned.style.opacity = "1";
-              cloned.style.direction = "rtl";
-              cloned.style.textAlign = "right";
-              cloned.style.fontFamily = 'var(--font-tajawal), var(--font-cairo), "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif';
-              cloned.querySelectorAll<HTMLElement>(".bz-pdf-body, .bz-pdf-body p, .bz-pdf-body h1, .bz-pdf-body h2, .bz-pdf-body h3, .bz-pdf-body h4, .bz-pdf-body li, .bz-pdf-body table, .bz-pdf-body th, .bz-pdf-body td, .bz-pdf-body blockquote").forEach((node) => {
-                node.style.direction = "rtl";
-                node.style.textAlign = "right";
-                node.style.fontFamily = "inherit";
-              });
-            }
-          },
-        },
-        jsPDF: { unit: "mm", format: "a4", orientation: "portrait", putOnlyUsedFonts: true },
-        pagebreak: { mode: ["css", "legacy"] },
-      }).from(source);
-      const canvas = await worker.toCanvas().get("canvas");
-      if (!canvasHasInk(canvas)) throw new Error("pdf-empty-canvas");
-      const dataUri = await worker.toPdf().outputPdf("datauristring");
-      if (!dataUri.startsWith("data:application/pdf") || dataUri.length < 4000) {
-        throw new Error("pdf-empty-output");
+      const doc = new DOMParser().parseFromString(body, "text/html").body;
+      const title = (doc.querySelector("h1")?.textContent || roomName).replace(/\s+/g, " ").trim().slice(0, 90) || "مطويّة الدرس";
+      const pages = await notesPages(body, title, renderEqns);
+      if (kind === "book") { copyPage?.(pages, "المطويّة"); return; }
+      const pdf = notesPdf(pages, title);
+      const file = `${title.replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim().slice(0, 60) || "مطويّة الدرس"}.pdf`;
+      if (kind === "files") {
+        await uploadRoomFile(roomId, new File([pdf as BlobPart], file, { type: "application/pdf" }), new AbortController().signal, () => {});
+        toast.success("أُضيفت المطويّة إلى «الملفّات»");
+        return;
       }
-      if (!isDriveConfigured()) throw new Error("drive-not-configured");
-      if (!hasDriveToken()) {
-        await initDrive();
-        if (!hasDriveToken()) await connectDrive();
-      }
-      const pdfBlob = await (await fetch(dataUri)).blob();
-      const safeRoom = roomName.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "الغرفة";
-      const fileName = `ملاحظات-${safeRoom}-${Date.now()}.pdf`;
-      const uploaded = await uploadToDrive(new File([pdfBlob], fileName, { type: "application/pdf" }));
-      const file = await addRoomFile(roomId, {
-        uploaderId: user.uid,
-        uploaderName: user.displayName || "الأستاذ",
-        name: uploaded.name || fileName,
-        kind: "notes-pdf",
-        driveId: uploaded.id,
-      });
-      await setActiveFile(roomId, file.id);
-
-    } catch {
-      setPdfError("تعذّر إنشاء أو نشر PDF. لم نغيّر محتوى الملاحظة المنشور.");
-    } finally {
-      source.remove();
-      setPdfBusy(false);
-    }
+      const r = await saveFile(pdfUrl(pdf), file);
+      if (r === "saved") toast.success("حُفظت المطويّة في التنزيلات");
+      else if (r === "old-app") toast.info("حدّث التطبيق من Google Play لحفظ المطويّة في هاتفك.");
+      else if (r === "failed") toast.error("لم تُحفظ المطويّة. أعد المحاولة.");
+    } catch (e) {
+      toast.error(kind === "files" && e instanceof Error && /[\u0600-\u06FF]/.test(e.message) ? e.message : "لم نستطع تجهيز المطويّة. تحقّق من الإنترنت ثمّ أعد المحاولة.");
+    } finally { setPaper(null); }
   }
 
-  const empty = !html || html === "<p><br></p>";
-  const blank = (s: string | null) => !s || s === "<p><br></p>";
-  /* «غير منشور» = المسودّة تختلف عن المنشور فعلاً. المقارنة على النصّ
-     المُسلسَل نفسه، فلا تُطلق شارةً لأنّ المتصفّح أعاد ترتيب سمة. */
+  const blank = (s: string | null) => !s || /^(\s|<p>|<\/p>|<div>|<\/div>|<br\s*\/?>)*$/.test(s);
+  const view = useMemo(() => readable(html), [html]);
+  /* الكائن نفسه ما دام النصّ نفسه: وإلّا أعاد React كتابته في كلّ رسم ومحا المعادلات المرسومة */
+  const viewHtml = useMemo(() => ({ __html: view }), [view]);
+  const empty = blank(html);
+  /* المقارنة على النصّ المُسلسَل نفسه، فلا يظهر «لم تُنشر» لأنّ المتصفّح رتّب سمة */
   const unpublished = editable && !(blank(html) && blank(published)) && html !== (published ?? "");
-  const roomOverlayRoot = typeof document !== "undefined" ? (getRoomOverlayRoot() ?? getFullscreenHost()) : null;
+  const starting = editable && !preview && empty && !blankSheet && published !== null;
+
+  useEffect(() => {
+    const at = preview ? viewRef.current : null;
+    setToc(at ? [...at.querySelectorAll("h1, h2")].map((h) => ({ t: h.textContent?.trim() ?? "", l: h.tagName })) : []);
+  }, [preview, view]);
+  const goTo = (i: number) => {
+    const desk = deskRef.current, h = viewRef.current?.querySelectorAll("h1, h2")[i];
+    if (desk && h) desk.scrollTo({ top: h.getBoundingClientRect().top - desk.getBoundingClientRect().top + desk.scrollTop - 12, behavior: "smooth" });
+  };
+
+  /* زرّ «انسخ المطويّة» تحت الجدار، خارج هذا المكوّن */
+  const paperRef = useRef(makePaper);
+  paperRef.current = makePaper;
+  useEffect(() => {
+    if (editable) return;
+    const f = (e: Event) => { if (answersCopy(e, deskRef.current)) void paperRef.current("book"); };
+    window.addEventListener(COPY_EVENT, f);
+    return () => window.removeEventListener(COPY_EVENT, f);
+  }, [editable]);
+
+  const start = (next: string) => {
+    setBlankSheet(true);
+    if (next) push(next);
+    window.setTimeout(() => { const ed = edRef.current; if (ed && !next) { ed.focus(); caretIn(ed.lastChild ?? ed); } }, 60);
+  };
+  /** زرّ قائمة: يفتحها دون أن يضيع التحديد في الورقة */
+  const opener = (m: "card" | "tools" | "more" | "toc") => ({
+    "aria-expanded": menu === m, "aria-haspopup": "menu" as const,
+    onMouseDown: (e: React.MouseEvent) => e.preventDefault(),
+    onClick: () => { if (m === "card" || m === "tools") rememberRange(); setMenu(menu === m ? null : m); },
+  });
+  const pick = (f: () => void) => ({ onMouseDown: (e: React.MouseEvent) => e.preventDefault(), onClick: () => { setMenu(null); f(); } });
+  const tool = (icon: typeof faBold | string, t: string, f: () => void) => (
+    <button key={t} type="button" title={t} aria-label={t} {...pick(f)}>{typeof icon === "string" ? icon : <FontAwesomeIcon icon={icon} />}</button>
+  );
+  const closeMenu = useCallback(() => setMenu(null), []);
+
+  const say = editable
+    ? saving === "saving" ? "يُحفظ…" : unpublished ? "مسودّة لم تُنشر بعد" : published && !empty ? "يراها التلاميذ الآن" : "لا يراها أحد حتى تنشرها"
+    : fresh ? "حدّثها الأستاذ الآن" : published && view ? "آخر نسخة نشرها الأستاذ" : "";
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background">
-      {/* ── الترويسة ── */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-border bg-surface px-3 py-2">
-        <FontAwesomeIcon icon={faNoteSticky} className="h-4 w-4 shrink-0 text-amber-500" />
-        <span className="bz-own-t text-[13.5px] font-extrabold text-text-primary">مطويّة الدرس</span>
-        {editable && saving === "saving" && <span className="text-[11px] font-bold text-text-muted">جارٍ الحفظ…</span>}
-        {editable && saving === "saved" && !unpublished && <span className="text-[11px] font-bold text-secondary">محفوظ ✓</span>}
-
-        {/* حالة النشر — الأستاذ يجب أن يعرف بنظرة أنّ التلاميذ لم يروا
-            آخر ما كتبه، وإلّا ظنّ أنّه وصلهم وهو لم يصل. */}
-        {editable && unpublished && (
-          <span className="bz-nchip is-draft">
-            <FontAwesomeIcon icon={faPen} className="h-2.5 w-2.5" /> مسودّة — لم تُنشر بعد
+    <div className="bz-nt" style={{ "--n-k": preview ? SIZES[size] : 1 } as React.CSSProperties}>
+      <header>
+        <div>
+          <strong className="bz-own-t">مطويّة الدرس</strong>
+          {say && <small data-s={editable ? (unpublished ? "draft" : published && !empty ? "live" : undefined) : fresh ? "live" : undefined} role="status">{say}</small>}
+        </div>
+        {preview && toc.length > 2 && (
+          <button ref={tocBtn} type="button" className="bz-nt-ib" title="عناوين المطويّة" aria-label="عناوين المطويّة" {...opener("toc")}><Glyph name="list" /></button>
+        )}
+        {preview && view && (
+          <span className="bz-nt-size" role="group" aria-label="حجم الخطّ">
+            <button type="button" onClick={() => resize(-1)} disabled={size === 0} aria-label="خطّ أصغر">أ</button>
+            <button type="button" onClick={() => resize(1)} disabled={size === SIZES.length - 1} aria-label="خطّ أكبر">أ</button>
           </span>
         )}
-        {editable && !unpublished && published !== null && !empty && (
-          <span className="bz-nchip is-live">
-            <FontAwesomeIcon icon={faCheck} className="h-2.5 w-2.5" /> منشور للتلاميذ
-          </span>
+        {!editable && view && (
+          <>
+            {copyPage && <button type="button" className="bz-nt-tb" data-fold data-book onClick={() => void makePaper("book")} disabled={!!paper} aria-label="انسخ المطويّة إلى كرّاسي"><Glyph name="book" size={18} /><span>{paper === "book" ? "تُنسخ…" : "إلى كرّاسي"}</span></button>}
+            <button type="button" className="bz-nt-tb" data-fold onClick={() => void makePaper("pdf")} disabled={!!paper} aria-label="حفظ المطويّة PDF"><Glyph name="save" size={18} /><span>{paper === "pdf" ? "تُجهَّز…" : "حفظ PDF"}</span></button>
+          </>
         )}
+        {editable && !starting && (
+          <>
+            <button type="button" className="bz-nt-tb" data-fold onClick={() => { if (!preview) sync(); setPreview(!preview); }} disabled={empty && !preview} aria-label={preview ? "العودة إلى الكتابة" : "معاينة كما يراها التلميذ"}><Glyph name={preview ? "pen" : "eye"} size={18} /><span>{preview ? "الكتابة" : "معاينة"}</span></button>
+            <button type="button" className="bz-nt-tb" data-main onClick={() => void publish()} disabled={publishing || !unpublished}><Glyph name="check" size={18} /><span>{publishing ? "تُنشر…" : unpublished || empty ? "نشر" : "منشورة"}</span></button>
+          </>
+        )}
+        {editable && <button ref={moreBtn} type="button" className="bz-nt-ib" title="خيارات المطويّة" aria-label="خيارات المطويّة" {...opener("more")}><Glyph name="more" /></button>}
+      </header>
+      {notesError && <p className="bz-nt-err" role="alert">{notesError}</p>}
+      {tooBig && <p className="bz-nt-err" role="alert">المطويّة أطول من الحدّ، وما زاد عنه لا يُحفظ. ارفع المستند الكامل في «الملفّات» واترك هنا الخلاصة.</p>}
 
-        <span className="ms-auto flex items-center gap-1">
-          <HBtn icon={faCircleInfo} label="كيف أستعمل المحرّر" onClick={() => setHelpOpen(true)} />
-          {editable && (
-            <>
-              <button
-                onClick={() => { sync(); setPreview(true); }}
-                disabled={publishing}
-                title="معاينة عملك قبل نشره"
-                className={`flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-extrabold transition disabled:opacity-60 ${
-                  preview ? "text-primary/60" : "text-primary hover:bg-primary/10"}`}
-              >
-                <FontAwesomeIcon icon={faEye} className="h-3.5 w-3.5" />
-                معاينة
-              </button>
-              <button
-                onClick={async () => { if (await publish()) setPreview(true); }}
-                disabled={publishing || empty}
-                title="نشر الملاحظة للمنضمين إلى الغرفة"
-                className="flex min-h-9 items-center gap-1.5 rounded-lg bg-gradient-primary px-3 text-[12px] font-extrabold text-white shadow-sm transition hover:brightness-105 disabled:opacity-60"
-              >
-                <FontAwesomeIcon icon={publishing ? faSpinner : faCheck} className={`h-3.5 w-3.5 ${publishing ? "animate-spin" : ""}`} />
-                {publishing ? "جارٍ النشر…" : "نشر للمنضمين"}
-              </button>
-              {preview && (
-                <button
-                  onClick={() => setPreview(false)}
-                  title="العودة إلى تحرير المحتوى"
-                  className="flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-extrabold text-primary transition hover:bg-primary/10"
-                >
-                  <FontAwesomeIcon icon={faPen} className="h-3.5 w-3.5" />
-                  تحرير
-                </button>
-              )}
-            </>
-          )}
-      {editable && !empty && (
-        <button onClick={() => { void exportPDF(); }} disabled={pdfBusy}
-          title="إنشاء PDF ونشره للمنضمين"
-          className="flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-extrabold text-red-500 transition hover:bg-red-500/10 disabled:opacity-60">
-          <FontAwesomeIcon icon={pdfBusy ? faSpinner : faFilePdf} className={`h-3.5 w-3.5 ${pdfBusy ? "animate-spin" : ""}`} /> {pdfBusy ? "جارٍ إنشاء PDF…" : "PDF"}
-        </button>
-      )}
-        </span>
-      </div>
-      {notesError && <p className="border-b border-danger/20 bg-danger/5 px-3 py-2 text-[11.5px] font-bold text-danger" role="alert">{notesError}</p>}
-      {pdfError && <p className="border-b border-danger/20 bg-danger/5 px-3 py-2 text-[11.5px] font-bold text-danger" role="alert">{pdfError}</p>}
-      {!isOwner && pdfNotice && typeof document !== "undefined" && createPortal(
-        <div className="pointer-events-auto bz-room-file-notice" role="status" aria-live="polite">
-          <span className="bz-room-file-notice-icon"><FontAwesomeIcon icon={faFilePdf} /></span>
-          <span className="bz-room-file-notice-copy">
-            <span className="bz-room-file-notice-kicker">ملف جديد في الغرفة</span>
-            <b>أضاف صاحب الغرفة ملاحظات جديدة</b>
-            <p>تم نشر «{pdfNotice.name}». ستجده الآن في تبويب «الملفات».</p>
-            <span className="bz-room-file-notice-progress" aria-hidden="true" />
-          </span>
-          <button type="button" onClick={() => setPdfNotice(null)} aria-label="إغلاق إشعار الملف" title="إغلاق"><FontAwesomeIcon icon={faXmark} /></button>
-        </div>,
-        roomOverlayRoot ?? getFullscreenHost(),
-      )}
-
-      {/* ── شريط الأدوات ──
-          رفّ أفقي منزلق على الهاتف بدل أن ينكسر إلى أربعة صفوف */}
-      {editable && !preview && (
+      {editable && !preview && !starting && (
         <ScrollBar>
           <TBtn icon={faRotateRight} t="تراجع" on={() => cmd("undo")} />
           <TBtn icon={faRotateLeft} t="إعادة" on={() => cmd("redo")} />
           <Sep />
-          <select
-            aria-label="نمط النصّ"
-            className="bz-wsel"
-            onChange={(e) => { block(e.target.value); e.currentTarget.selectedIndex = 0; }}
-            defaultValue=""
-          >
-            <option value="" disabled>النمط</option>
-            <option value="P">نصّ عادي</option>
-            <option value="H1">عنوان ١</option>
-            <option value="H2">عنوان ٢</option>
-            <option value="H3">عنوان ٣</option>
-            <option value="H4">عنوان ٤</option>
-            <option value="PRE">شيفرة</option>
+          <select aria-label="نوع السطر" className="bz-wsel" onChange={(e) => { block(e.target.value); e.currentTarget.selectedIndex = 0; }} defaultValue="">
+            <option value="" disabled>نوع السطر</option>
+            <option value="H1">عنوان الدرس</option>
+            <option value="H2">عنوان</option>
+            <option value="H3">عنوان فرعيّ</option>
+            <option value="P">نصّ عاديّ</option>
           </select>
+          <button ref={cardBtn} type="button" className={`bz-wbtn ${menu === "card" ? "is-on" : ""}`} data-key {...opener("card")}><Glyph name="note" size={18} />بطاقة</button>
+          <button type="button" className="bz-wbtn" data-key onMouseDown={(e) => { e.preventDefault(); openEqn(false); }}><FontAwesomeIcon icon={faSquareRootVariable} className="h-[15px] w-[15px]" />معادلة</button>
           <Sep />
           <TBtn icon={faBold} t="عريض" on={() => cmd("bold")} />
-          <TBtn icon={faItalic} t="مائل" on={() => cmd("italic")} />
           <TBtn icon={faUnderline} t="تسطير" on={() => cmd("underline")} />
-          <TBtn icon={faStrikethrough} t="شطب" on={() => cmd("strikeThrough")} />
-          <Sep />
-          <Swatches icon={faPalette} title="لون النصّ" colors={TEXT_COLORS} onPick={(c) => cmd("foreColor", c)} />
+          <Swatches icon={faPalette} title="لون الخطّ" colors={TEXT_COLORS} onPick={(c) => cmd("foreColor", c)} />
           <Swatches icon={faHighlighter} title="تظليل" colors={MARK_COLORS} onPick={(c) => cmd("hiliteColor", c)} />
           <Sep />
-          <TBtn icon={faListUl} t="قائمة نقطية" on={() => cmd("insertUnorderedList")} />
+          <TBtn icon={faListUl} t="قائمة بنقاط" on={() => cmd("insertUnorderedList")} />
           <TBtn icon={faListOl} t="قائمة مرقّمة" on={() => cmd("insertOrderedList")} />
-          <TBtn icon={faIndent} t="زيادة الإزاحة" on={() => cmd("indent")} />
-          <TBtn icon={faOutdent} t="تقليل الإزاحة" on={() => cmd("outdent")} />
-          <Sep />
-          <TBtn icon={faAlignRight} t="لليمين" on={() => cmd("justifyRight")} />
-          <TBtn icon={faAlignCenter} t="توسيط" on={() => cmd("justifyCenter")} />
-          <TBtn icon={faAlignLeft} t="لليسار" on={() => cmd("justifyLeft")} />
-          <TBtn icon={faAlignJustify} t="ضبط" on={() => cmd("justifyFull")} />
-          <Sep />
-          <Sep />
-          {/* اتجاه النصّ — المستند عربي، والفقرة اللاتينية تحتاج LTR */}
-          <TBtn label="ع" t="اتجاه عربي (يمين ← يسار)" on={() => setDir("rtl")} />
-          <TBtn label="A" t="اتجاه لاتيني (يسار → يمين)" on={() => setDir("ltr")} />
-          <Sep />
-          <TBtn icon={faQuoteRight} t="اقتباس" on={() => block("BLOCKQUOTE")} />
-          <TBtn icon={faMinus} t="خطّ فاصل" on={() => cmd("insertHorizontalRule")} />
           <TablePicker onInsert={insertTable} onOp={tableOp} onOpen={rememberRange} />
-          <TBtn icon={faLink} t="رابط" on={insertLink} />
-          <Sep />
-          <TBtn icon={faSquareRootVariable} t="معادلة داخل السطر" on={() => openEqn(false)} />
-          <TBtn label="∑" t="معادلة في سطر مستقلّ" on={() => openEqn(true)} />
-          <Sep />
-          <TBtn
-            icon={docxBusy ? faSpinner : faFileWord}
-            t="رفع ملفّ Word (.docx)"
-            spin={docxBusy}
-            on={() => fileRef.current?.click()}
-          />
-          <TBtn icon={faEraser} t="إزالة التنسيق" on={() => cmd("removeFormat")} />
-          <input ref={fileRef} type="file" accept=".docx" hidden onChange={onDocx} />
+          <button ref={toolsBtn} type="button" title="أدوات أخرى" aria-label="أدوات أخرى" className={`bz-wbtn ${menu === "tools" ? "is-on" : ""}`} {...opener("tools")}><Glyph name="more" size={18} /></button>
         </ScrollBar>
       )}
+      <input ref={fileRef} type="file" accept=".docx" hidden onChange={onDocx} />
 
-      {tooBig && (
-        <p className="border-b border-amber-400/40 bg-amber-400/10 px-3 py-2 text-[11.5px] font-bold text-amber-700">
-          المستند طويل جداً — سيُحفظ أوّل {MAX_CHARS.toLocaleString("ar-DZ")} حرف فقط. جزّئه على غرفتين أو صدّره PDF.
-        </p>
+      {menu === "card" && (
+        <Pop anchor={cardBtn} onClose={closeMenu} className="bz-nt-menu">
+          {CARDS.map((c) => <button key={c.k} type="button" {...pick(() => putCard(c.k))}><i data-k={c.k} /><span>{c.name}<small>{c.hint}</small></span></button>)}
+        </Pop>
+      )}
+      {menu === "tools" && (
+        <Pop anchor={toolsBtn} onClose={closeMenu} className="bz-nt-menu">
+          <div className="bz-nt-grid">
+            {tool(faAlignRight, "إلى اليمين", () => cmd("justifyRight"))}
+            {tool(faAlignCenter, "في الوسط", () => cmd("justifyCenter"))}
+            {tool(faAlignLeft, "إلى اليسار", () => cmd("justifyLeft"))}
+            {tool(faAlignJustify, "ضبط الجانبين", () => cmd("justifyFull"))}
+            {tool("ع", "كتابة من اليمين", () => setDir("rtl"))}
+            {tool("A", "كتابة من اليسار", () => setDir("ltr"))}
+            {tool(faIndent, "زيادة الإزاحة", () => cmd("indent"))}
+            {tool(faOutdent, "إنقاص الإزاحة", () => cmd("outdent"))}
+            {tool(faItalic, "مائل", () => cmd("italic"))}
+            {tool(faStrikethrough, "شطب", () => cmd("strikeThrough"))}
+            {tool(faQuoteRight, "اقتباس", () => block("BLOCKQUOTE"))}
+            {tool(faMinus, "خطّ فاصل", () => cmd("insertHorizontalRule"))}
+          </div>
+          <hr />
+          <button type="button" {...pick(() => openEqn(true))}><FontAwesomeIcon icon={faSquareRootVariable} /><span>معادلة في سطر وحدها</span></button>
+          <button type="button" {...pick(() => void insertLink())}><FontAwesomeIcon icon={faLink} /><span>رابط</span></button>
+          <button type="button" {...pick(() => cmd("removeFormat"))}><FontAwesomeIcon icon={faEraser} /><span>إزالة التنسيق</span></button>
+        </Pop>
+      )}
+      {menu === "more" && (
+        <Pop anchor={moreBtn} onClose={closeMenu} className="bz-nt-menu">
+          <button type="button" {...pick(() => void makePaper("pdf"))} disabled={empty || !!paper}><Glyph name="save" size={18} /><span>حفظ PDF في جهازي</span></button>
+          <button type="button" {...pick(() => void makePaper("files"))} disabled={empty || !!paper}><Glyph name="file" size={18} /><span>إضافتها إلى ملفّات الغرفة<small>تبقى PDF لمن يعود بعد الحصّة</small></span></button>
+          <hr />
+          <button type="button" {...pick(() => fileRef.current?.click())} disabled={docxBusy || preview}><Glyph name="text" size={18} /><span>إدخال نصّ من Word</span></button>
+          <button type="button" {...pick(() => setHelpOpen(true))}><Glyph name="q" size={18} /><span>كيف تعمل المطويّة؟</span></button>
+        </Pop>
+      )}
+      {menu === "toc" && (
+        <Pop anchor={tocBtn} onClose={closeMenu} className="bz-nt-menu">
+          {toc.map((h, i) => h.t && <button key={i} type="button" data-l={h.l} {...pick(() => goTo(i))}><span>{h.t}</span></button>)}
+        </Pop>
       )}
 
-      {/* ── سطح المستند ── */}
-      <div className="bz-notes-scroll min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">
-        {editable && !preview ? (
+      <div ref={deskRef} className="bz-nt-desk bz-notes-scroll">
+        {starting ? (
+          <div key="start" className="bz-nt-start">
+            <h3>خلاصة الدرس، يقرؤها التلميذ ويحتفظ بها</h3>
+            <p>اكتب على راحتك: لا يرى التلاميذ شيئاً حتى تنشرها.</p>
+            <div>
+              <button type="button" onClick={() => start(templateOf(roomName))}><Glyph name="cap" size={26} /><b>قالب درس</b><span>أهداف وتعريف وقانون ومثال وتمرين، والفارغ منها لا يظهر</span></button>
+              <button type="button" onClick={() => fileRef.current?.click()} disabled={docxBusy}><Glyph name="file" size={26} /><b>{docxBusy ? "يُفتح الملفّ…" : "من ملفّ Word"}</b><span>النصّ والعناوين والجداول تُفتح هنا للتعديل</span></button>
+              <button type="button" onClick={() => start("")}><Glyph name="pen" size={26} /><b>ورقة فارغة</b><span>ابدأ الكتابة مباشرة، أو الصق ما كتبته</span></button>
+            </div>
+          </div>
+        ) : editable && !preview ? (
           <div
+            key="write"
             ref={edRef}
             className="bz-doc bz-sheet"
             contentEditable
@@ -937,34 +911,25 @@ export function RoomNotes({
             dir="auto"
             role="textbox"
             aria-multiline="true"
-            aria-label="محرّر الملاحظات"
+            aria-label="ورقة المطويّة"
+            onFocus={() => { try { document.execCommand("defaultParagraphSeparator", false, "p"); } catch { /* غير مدعوم */ } }}
             onInput={sync}
-            onBlur={sync}
+            onBlur={() => { if (edRef.current && serialize(edRef.current) !== htmlRef.current) sync(); }}
+            onKeyDown={onKeyDown}
             onPaste={onPaste}
             onClick={onEditorClick}
           />
-        ) : empty ? (
-          <div className="grid h-full place-items-center text-center">
-            <div>
-              <FontAwesomeIcon icon={faNoteSticky} className="h-10 w-10 text-amber-400 opacity-25" />
-              <p className="mt-3 text-[13.5px] font-bold text-text-muted">
-                {editable ? "ابدأ الكتابة، أو ارفع ملفّ Word." : "لم ينشر الأستاذ ملاحظات بعد…"}
-              </p>
-              {!editable && (
-                <p className="mt-1.5 text-[11.5px] font-bold text-text-muted/70">
-                  تظهر هنا بعد أن ينشرها صاحب الغرفة
-                </p>
-              )}
-            </div>
+        ) : view.trim() ? (
+          <div key="read" ref={viewRef} className="bz-doc bz-sheet is-read" dir="auto" dangerouslySetInnerHTML={viewHtml} />
+        ) : published !== null && (
+          <div key="none" className="bz-nt-none">
+            <Glyph name="note" size={40} />
+            <b>{editable ? "لا شيء للمعاينة بعد" : "لم تُنشر المطويّة بعد"}</b>
+            <span>{editable ? "اكتب أوّلاً، ثمّ ترى هنا ما يراه التلميذ." : "تظهر هنا وحدها حين ينشرها الأستاذ."}</span>
           </div>
-        ) : (
-          <div ref={viewRef} className="bz-doc bz-sheet is-read" dir="auto"
-            dangerouslySetInnerHTML={{ __html: html }} />
         )}
-
       </div>
 
-      {/* ── نافذة المعادلة ── */}
       {eqnOpen && (
         <EqnDialog
           init={eqnOpen}
@@ -974,8 +939,7 @@ export function RoomNotes({
         />
       )}
 
-      {/* ── التعليمات ── */}
-      {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} editable={editable} />}
+      {helpOpen && <HelpDialog onClose={() => setHelpOpen(false)} />}
     </div>
   );
 }
@@ -1083,69 +1047,24 @@ function EqnDialog({
   );
 }
 
-/* ════════════════════════════════════════════════════════════
-   التعليمات — ما يستطيع الأستاذ فعله فعلاً
-   ════════════════════════════════════════════════════════════ */
-function HelpDialog({ onClose, editable }: { onClose: () => void; editable: boolean }) {
+/* ── التعليمات ── */
+function HelpDialog({ onClose }: { onClose: () => void }) {
   return (
-    <div className="bz-eqd-back" onClick={onClose} role="dialog" aria-modal="true" aria-label="تعليمات">
+    <div className="bz-eqd-back" onClick={onClose} role="dialog" aria-modal="true" aria-label="كيف تعمل المطويّة؟">
       <div className="bz-eqd" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-border px-3.5 py-2.5">
           <FontAwesomeIcon icon={faCircleInfo} className="h-4 w-4 text-primary" />
-          <span className="text-[13.5px] font-extrabold">كيف تستعمل الملاحظات</span>
-          <button onClick={onClose} aria-label="إغلاق"
-            className="ms-auto grid h-9 w-9 place-items-center rounded-lg text-text-muted transition hover:bg-danger/10 hover:text-danger">
+          <span className="text-[15px] font-bold">كيف تعمل المطويّة؟</span>
+          <button onClick={onClose} aria-label="إغلاق" className="ms-auto grid h-11 w-11 place-items-center rounded-lg text-text-muted transition hover:bg-danger/10 hover:text-danger">
             <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />
           </button>
         </div>
-        <div className="space-y-3 p-3.5 text-[13px] leading-[1.9] text-text-primary">
-          {editable ? (
-            <>
-              <Help t="اكتب كما تكتب في Word">
-                التنسيق مباشر: تختار النصّ وتضغط زرّ التنسيق فيتغيّر أمامك. لا رموز
-                ولا أكواد.
-              </Help>
-              <Help t="انسخ من Word والصق هنا">
-                افتح مستندك في Word، انسخ ما تريد (Ctrl+C)، والصقه هنا (Ctrl+V) — تبقى
-                العناوين والقوائم والجداول والعريض كما هي.
-              </Help>
-              <Help t="أو ارفع ملفّ .docx كاملاً">
-                زرّ <b>Word</b> في شريط الأدوات يفتح الملفّ داخل المحرّر مباشرةً.
-                الصيغة المدعومة <code className="font-mono">.docx</code> (لا
-                <code className="font-mono"> .doc</code> القديمة). المعادلات المرسومة
-                بمحرّر معادلات Word لا تُنقل — أدرجها هنا بزرّ المعادلة.
-              </Help>
-              <Help t="المعادلات الرياضية والفيزيائية">
-                زرّ <b>√</b> يُدرج معادلة داخل السطر، وزرّ <b>∑</b> يُدرجها في سطر
-                مستقلّ. تكتبها بصيغة LaTeX وترى نتيجتها فوراً قبل الإدراج، وتضغط عليها
-                لاحقاً لتعديلها. ويمكنك أيضاً <b>لصق معادلة جاهزة</b> بصيغة
-                <code className="font-mono"> $…$ </code> أو
-                <code className="font-mono"> $$…$$ </code> فتتحوّل تلقائياً.
-              </Help>
-              <Help t="لا يرى التلاميذ شيئاً حتى تنشر">
-                ما تكتبه يُحفظ تلقائياً في <b>مسودّتك الخاصّة</b> — لا يراها التلاميذ.
-                وحين تضغط <b>معاينة ونشر</b> ترى الشكل النهائي، وتصل النسخة كاملةً
-                إلى الجميع في اللحظة نفسها. وما دامت لديك تغييرات لم تُنشر تبقى شارة
-                <b> مسودّة — لم تُنشر بعد</b> ظاهرة أمامك.
-              </Help>
-              <Help t="الحفظ وتصدير PDF">
-                الحفظ تلقائي فلا يضيع عملك إن أُغلقت الصفحة، والمسودّة تتبعك على أيّ
-                جهاز تدخل منه. وزرّ <b>PDF</b> يُخرج المستند بترويسة المنصّة جاهزاً
-                للطباعة أو للمشاركة.
-              </Help>
-            </>
-          ) : (
-            <>
-              <Help t="هذه ملاحظات الدرس">
-                يكتبها الأستاذ أو مشرف الغرفة، وتظهر لك حين ينشرها — نسخةً كاملة لا
-                نصف جملة — بلا أن تُحدّث الصفحة.
-              </Help>
-              <Help t="خُذها معك">
-                زرّ <b>PDF</b> يُخرج الملاحظات كاملة بترويسة المنصّة — راجعها بعد
-                الحصّة أو اطبعها.
-              </Help>
-            </>
-          )}
+        <div className="space-y-3 p-3.5">
+          <Help t="المسودّة ثمّ النشر">ما تكتبه يُحفظ وحده ولا يراه التلاميذ. اضغط «نشر» فيصل إليهم كاملاً، وإذا عدّلته بعد ذلك انشره من جديد.</Help>
+          <Help t="البطاقات">«بطاقة» تُبرز التعريف أو القانون أو المثال. وأنت في آخرها اضغط Enter مرّتين لتخرج منها، واختر النوع نفسه مرّة ثانية لإزالتها.</Help>
+          <Help t="المعادلات">«معادلة» تفتح نافذة فيها الرموز جاهزة وترى النتيجة قبل إضافتها. ولتعديل معادلة اضغط عليها.</Help>
+          <Help t="من Word">الصق ما نسخته من Word، أو أدخل ملفّ docx من قائمة الخيارات. ولعرض المستند كما هو بصوره، ارفعه في «الملفّات».</Help>
+          <Help t="بعد الحصّة">يحفظها التلميذ PDF أو ينسخها إلى كرّاسه. ويمكنك إضافتها إلى ملفّات الغرفة من قائمة الخيارات.</Help>
         </div>
       </div>
     </div>
@@ -1155,21 +1074,20 @@ function HelpDialog({ onClose, editable }: { onClose: () => void; editable: bool
 function Help({ t, children }: { t: string; children: React.ReactNode }) {
   return (
     <div className="rounded-xl border border-border bg-background p-3">
-      <p className="text-[13px] font-extrabold text-primary">{t}</p>
-      <p className="mt-1 text-[12.5px] leading-[1.85] text-text-muted">{children}</p>
+      <p className="text-[15px] font-bold text-primary">{t}</p>
+      <p className="mt-1 text-[14px] leading-[1.8] text-text-primary">{children}</p>
     </div>
   );
 }
 
 /* ── أزرار الشريط ── */
 function TBtn({
-  icon, label, t, on, spin,
+  icon, label, t, on,
 }: {
   icon?: typeof faBold;
   label?: string;
   t: string;
   on: () => void;
-  spin?: boolean;
 }) {
   return (
     <button type="button" title={t} aria-label={t}
@@ -1178,16 +1096,7 @@ function TBtn({
          على ما اخترته. */
       onMouseDown={(e) => { e.preventDefault(); on(); }}
       className="bz-wbtn">
-      {icon ? <FontAwesomeIcon icon={icon} className={`h-[15px] w-[15px] ${spin ? "animate-spin" : ""}`} /> : <span>{label}</span>}
-    </button>
-  );
-}
-
-function HBtn({ icon, label, onClick }: { icon: typeof faBold; label: string; onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick} title={label} aria-label={label}
-      className="grid h-9 w-9 place-items-center rounded-lg text-text-muted transition hover:bg-primary/10 hover:text-primary">
-      <FontAwesomeIcon icon={icon} className="h-4 w-4" />
+      {icon ? <FontAwesomeIcon icon={icon} className="h-[15px] w-[15px]" /> : <span>{label}</span>}
     </button>
   );
 }
@@ -1461,7 +1370,7 @@ function Swatches({
 
 /* ── قارئ Word: يُحمَّل عند الطلب فقط ── */
 interface MammothLike {
-  convertToHtml: (opt: { arrayBuffer: ArrayBuffer }) => Promise<{ value: string }>;
+  convertToHtml: (opt: { arrayBuffer: ArrayBuffer }) => Promise<{ value: string; messages?: { message?: string }[] }>;
 }
 let mammothPromise: Promise<MammothLike | null> | null = null;
 

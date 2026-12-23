@@ -21,6 +21,7 @@ import { PeopleList } from "@/features/rooms/qism/people-list";
 import { RoomPollPanel, CreatePollModal } from "@/features/rooms/room-poll";
 import { RoomTimerButton, RoomTimerDisplay } from "@/features/rooms/room-timer";
 import { RoomActivityToasts } from "@/features/rooms/room-activity-toasts";
+import { COPY_EVENT, CopyPage, type CopiedPage } from "@/features/rooms/copy-page";
 import { RoomFiles } from "@/features/rooms/room-files";
 import { RoomNotes } from "@/features/rooms/room-notes";
 import { InviteSheet } from "@/features/rooms/invite-sheet";
@@ -379,6 +380,12 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
     /* يرى صفحته في الكرّاس مباشرة. على الشاشة العريضة الكرّاس ظاهر بجانبه أصلاً */
     if (panel !== "exit" && !(wide && !panel && !isOwner && !exam && !watch)) open("book");
   };
+  /** ورقة الملفّ وعليها ما كتبه الأستاذ، إلى الكرّاس */
+  const copyDoc = (pages: CopiedPage[], what = "الورقة") => {
+    if (!pages.length) { toast.error("لا تُنسخ هذه الورقة. نزّل الملفّ بدل ذلك."); return; }
+    for (const p of pages) book.addPage({ img: p.img, text: p.text ?? "", from: what === "الورقة" ? "الملفّات" : what });
+    toast.success(`نُسخت ${what} إلى كرّاسك`);
+  };
   const share = () => {
     const url = `${window.location.origin}/rooms/${roomId}`;
     navigator.clipboard?.writeText(url).then(() => toast.success("نُسخ رابط القسم"))
@@ -410,6 +417,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const others = x.members.length;
   const unanswered = x.anon.filter((a) => !a.answered).length;
   const subject = room.subject ? subjectName(room.subject) : "";
+  const copySheet = () => { if (window.dispatchEvent(new Event(COPY_EVENT, { cancelable: true }))) toast.info("لا شيء معروض لنسخه الآن"); };
   const sheetInfo: SheetInfo = { room: room.name, subject: subject || undefined, student: isOwner ? undefined : user.displayName || undefined };
   const night = !!halqa && !exam;
   /* غرفة المشاهدة: الفيديو وحده على الجدار ⇒ الدردشة وبطاقات الدعوة بجانبه */
@@ -441,6 +449,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
 
   /* ── اللوحة الجانبيّة ── */
   const second = x.split.b && (exam || x.split.b !== tool) ? (x.split.b as WallId) : null;
+  const sheet = tool === "files" || second === "files" ? "انسخ الورقة" : tool === "notes" || second === "notes" ? "انسخ المطويّة" : null;
 
   const panelTitle: Record<PanelId, string> = {
     class: others > 0 ? `الحاضرون (${others})` : "الحاضرون", chat: "الدردشة", ask: mates ? "سؤال دون اسمك" : "اسأل الأستاذ", questions: "أسئلة بلا أسماء", tools: isOwner ? "أدوات الحصّة" : "أدواتي", files: "ملفّات القسم",
@@ -532,7 +541,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
             { g: "pen", t: "السبورة", d: "اكتب واشرح", on: tool === "whiteboard", run: wall("whiteboard") },
             { g: "play", t: "فيديو", d: "يوتيوب أو Drive، يُعرض عند الجميع معاً", on: tool === "video", run: wall("video") },
             { g: "file", t: "الملفّات", d: "PDF أو صورة من جهازك، تُعرض للجميع", on: tool === "files", run: wall("files") },
-            { g: "note", t: "مطويّة الدرس", d: "نصّ يكتبه الأستاذ ويقرؤه الجميع", on: tool === "notes", run: wall("notes") },
+            { g: "note", t: "مطويّة الدرس", d: "خلاصة ببطاقات ومعادلات، يحفظها التلميذ", on: tool === "notes", run: wall("notes") },
             sc.canShare && { g: "screen" as GlyphName, t: sc.sharing ? "أوقف مشاركة الشاشة" : "مشاركة الشاشة", d: "عرض شرائح أو برنامج من حاسوبك", on: sc.sharing, run: onWall(() => (sc.sharing ? sc.stop?.() : (sc.startWith ? sc.startWith("main") : sc.start?.()))) },
             { g: "split", t: "شاشة ثانية", d: second ? `الآن: ${WALL[tool]} و${WALL[second]}` : `افتح شيئاً آخر مع ${WALL[tool]}`, on: !!second, run: () => open("second") },
           ] },
@@ -650,9 +659,10 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   );
 
   return (
+    <CopyPage.Provider value={copyDoc}>
     <main
       ref={main} className="q-room" data-kind={isOwner ? "host" : "guest"} data-panel={docked || undefined} data-small={small || undefined} data-flat={flat || undefined}
-      data-watch={watch ? (picking ? "pick" : "on") : undefined} data-pen={penning || undefined} data-read={reading || undefined} data-exam={exam ? "" : undefined} data-night={night || undefined} data-kb={kb || undefined} data-two={second || beside ? (!small ? "wide" : stack ? "stack" : "tabs") : undefined} dir="rtl"
+      data-watch={watch ? (picking ? "pick" : "on") : undefined} data-pen={penning || undefined} data-read={reading || undefined} data-exam={exam ? "" : undefined} data-night={night || undefined} data-kb={kb || undefined} data-wall={!exam && !watch ? tool : undefined} data-two={second || beside ? (!small ? "wide" : stack ? "stack" : "tabs") : undefined} dir="rtl"
     >
       {watch && w.thumb && <div className="q-amb" aria-hidden="true"><i style={{ backgroundImage: `url(${w.thumb})` }} /></div>}
       <header className="q-head">
@@ -780,7 +790,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           <div className="q-under-top">
             <LiveAvatar uid={room.ownerId} name={room.ownerName || "؟"} size="sm" />
             <strong dir="auto">{ownerName}</strong><span><b className="q-pres" data-s={pres}>{presText}</b></span>
-            <button type="button" className="q-mini" data-tour="copy" data-icon={(canDraw && onBoard) || undefined} onClick={copyBoard} disabled={!onBoard} aria-label="انسخ السبورة"><Glyph name="book" size={17} /><span>انسخ السبورة</span></button>
+            <button type="button" className="q-mini" data-tour="copy" data-icon={(canDraw && onBoard) || undefined} onClick={onBoard ? copyBoard : copySheet} disabled={!onBoard && !sheet} aria-label={(!onBoard && sheet) || "انسخ السبورة"}><Glyph name="book" size={17} /><span>{(!onBoard && sheet) || "انسخ السبورة"}</span></button>
             {canDraw && onBoard && <button type="button" className="q-mini q-mini-pen" aria-pressed={penning} onClick={() => setPen((p) => !p)}><Glyph name={penning ? "check" : "pen"} size={17} />{penning ? "انتهيت" : "اكتب"}</button>}
           </div>
           {two ? (
@@ -857,6 +867,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
       <Tips kind={kind} i={tips.i} onGo={tips.setI} onStop={tips.stop} />
       <div id="bz-room-overlay-root" className="q-overlay" />
     </main>
+    </CopyPage.Provider>
   );
 }
 
