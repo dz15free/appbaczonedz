@@ -78,7 +78,7 @@
 .bz-sum-actions a { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; font-size: 14px; font-weight: 800; }
 .bz-sum-primary { background: #fff; color: #1B2160; box-shadow: 0 16px 30px -18px rgb(10 14 40 / .55); }
 .bz-sum-secondary { border: 1px solid rgb(255 255 255 / .32); background: rgb(255 255 255 / .1); color: #fff; }
-.bz-sum-detail { display: grid; gap: 18px; }
+.bz-sum-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 @media (min-width: 1024px) { .bz-sum-detail { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; } .bz-sum-side { position: sticky; top: 80px; } }
 .bz-sum-card { padding: 20px; border: 1px solid var(--bz-line); border-radius: 22px; background: var(--bz-surface); }
 .bz-sum-card + .bz-sum-card { margin-top: 14px; }
@@ -111,3 +111,21 @@
 .bz-sum-chips a:hover { border-color: var(--sum-color); color: var(--sum-color); }
 .bz-sum-note { display: flex; gap: 8px; margin-top: 14px; padding: 0 4px; color: var(--bz-ink-3); font-size: 12.5px; line-height: 1.9; }
 .bz-sum-note svg { flex: none; margin-top: 5px; }
+
+/* نصّ الملخّص داخل الصفحة */
+.bz-sum-text { --sum-color: #3044E0; margin-top: 14px; }
+.bz-sum-text[dir="ltr"] .bz-article { direction: ltr; }
+.bz-sum-text h2 { margin-top: 1.4em; }
+.bz-sum-text table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 14px; display: block; overflow-x: auto; }
+.bz-sum-text .bz-article table { width: fit-content; max-width: 100%; }
+.bz-sum-text .bz-box > :first-child, .bz-sum-text td > :first-child, .bz-sum-text th > :first-child { margin-top: 0; }
+.bz-sum-text th, .bz-sum-text td { border: 1px solid var(--bz-line); padding: 6px 8px; vertical-align: top; }
+.bz-sum-text th { background: color-mix(in srgb, var(--sum-color) 12%, transparent); }
+.bz-sum-text .bz-box { border: 1px solid var(--bz-line); border-inline-start: 4px solid var(--sum-color); border-radius: 14px; padding: 10px 14px; margin: 12px 0; background: var(--bz-surface); }
+.bz-sum-text .bz-box--warn { border-inline-start-color: #B35C00; }
+.bz-sum-text .bz-box--tip { border-inline-start-color: #3044E0; }
+.bz-sum-text .bz-box__title { font-weight: 800; margin-bottom: 4px; }
+.bz-sum-text .bz-math { text-align: center; overflow-x: auto; }
+@media (max-width: 480px) { .bz-sum-text .katex { font-size: 1.05em; } }
+.bz-sum-text figure { text-align: center; margin: 12px 0; }
+.bz-sum-text figure img { max-width: 100%; height: auto; }
