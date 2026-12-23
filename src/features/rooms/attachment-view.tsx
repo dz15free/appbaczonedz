@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 /* 🐛 كان `document.body` ثابتاً — وهو غير مرئي داخل ملء الشاشة
@@ -7,7 +8,11 @@ import { createPortal } from "react-dom";
    يُرسم. `getFullscreenHost` تُعيد الطبقة الصحيحة في الحالتين. */
 import { getFullscreenHost } from "@/lib/fullscreen";
 import { Icon } from "@/components/ui/icon";
+import { errorText } from "@/components/ui/toast";
 import type { ChallengeAttachment } from "@/features/rooms/challenge";
+import { fileLinks, uploadIdOf } from "@/features/rooms/room-file-client";
+
+const FilePreview = dynamic(() => import("@/features/files/file-preview").then((m) => m.FilePreview), { ssr: false });
 
 /* ════════════════════════════════════════════════════════════
    عارض مرفقات التحدّي
@@ -22,7 +27,7 @@ import type { ChallengeAttachment } from "@/features/rooms/challenge";
 
 /** رابط الفتح في تبويب: صيغة العرض لا صيغة المصغّرة */
 function openUrl(u: string): string {
-  const m = u.match(/[?&]id=([^&]+)/);
+  const m = u.startsWith("https://drive.google.com/") ? u.match(/[?&]id=([^&]+)/) : null;
   return m ? `https://drive.google.com/file/d/${m[1]}/view` : u;
 }
 
@@ -34,6 +39,20 @@ export function AttachmentView({
   compact?: boolean;
 }) {
   const [zoom, setZoom] = useState(false);
+  /* المرفوع عندنا (`bz:<id>`): رابطه مؤقّت، ويعطيه الخادم لمن له الحقّ.
+     القديم: رابط Drive كما هو */
+  const id = uploadIdOf(att.url);
+  const [src, setSrc] = useState(id ? "" : att.url);
+  const [bad, setBad] = useState("");
+  const [again, setAgain] = useState(0);
+  useEffect(() => {
+    setBad("");
+    if (!id) { setSrc(att.url); return; }
+    let off = false;
+    setSrc("");
+    fileLinks(id).then((l) => { if (!off) setSrc(l.url); }).catch((e) => { if (!off) setBad(errorText(e, "لم يُفتح الملفّ.")); });
+    return () => { off = true; };
+  }, [id, att.url, again]);
 
   // Escape يغلق — أسرع من البحث عن زرّ الإغلاق
   useEffect(() => {
@@ -49,9 +68,33 @@ export function AttachmentView({
     };
   }, [zoom]);
 
+  if (bad || !src) {
+    return (
+      <button type="button" className="bz-att-file w-full text-start" disabled={!bad} onClick={() => setAgain((n) => n + 1)}>
+        <span className="bz-att-file-icon"><Icon name={att.kind === "image" ? "image" : "file"} size={16} /></span>
+        <span className="min-w-0 flex-1" role={bad ? "alert" : undefined}>
+          <span className="block truncate text-[12.5px] font-bold">{att.name}</span>
+          <span className="block text-[12px] text-[var(--bz-ink-3)]">{bad ? `${bad} اضغط لإعادة المحاولة.` : "نفتح الملفّ…"}</span>
+        </span>
+      </button>
+    );
+  }
+
+  if (att.kind !== "image" && id) return (
+    <>
+      <button type="button" className="bz-att-file w-full text-start" onClick={() => setZoom(true)}>
+        <span className="bz-att-file-icon"><Icon name="file" size={16} /></span>
+        <span className="min-w-0 flex-1">
+          <span dir="auto" className="block truncate text-[12.5px] font-bold">{att.name}</span>
+          <span className="block text-[12px] text-[var(--bz-ink-3)]">اضغط لفتح الملفّ</span>
+        </span>
+      </button>
+      {zoom && <FilePreview id={id} name={att.name} onClose={() => setZoom(false)} />}
+    </>
+  );
   if (att.kind !== "image") {
     return (
-      <a href={openUrl(att.url)} target="_blank" rel="noreferrer" className="bz-att-file">
+      <a href={openUrl(src)} target="_blank" rel="noreferrer" className="bz-att-file">
         <span className="bz-att-file-icon"><Icon name="file" size={16} /></span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[12.5px] font-bold">{att.name}</span>
@@ -68,8 +111,8 @@ export function AttachmentView({
         className={`bz-att-img ${compact ? "is-compact" : ""}`}
         aria-label={`تكبير ${att.name}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={att.url} alt={att.name} loading="lazy"
-          onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />
+        <img src={src} alt={att.name} loading="lazy"
+          onError={(e) => { if (id) setBad("لم تظهر الصورة."); else e.currentTarget.style.display = "none"; }} />
         <span className="bz-att-zoom"><Icon name="expand" size={13} /> تكبير</span>
       </button>
 
@@ -79,8 +122,8 @@ export function AttachmentView({
             <Icon name="close" size={18} />
           </button>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={att.url} alt={att.name} onClick={(e) => e.stopPropagation()} />
-          <a href={openUrl(att.url)} target="_blank" rel="noreferrer" className="bz-att-open"
+          <img src={src} alt={att.name} onClick={(e) => e.stopPropagation()} />
+          <a href={openUrl(src)} target="_blank" rel="noreferrer" className="bz-att-open"
             onClick={(e) => e.stopPropagation()}>
             فتح الأصل
           </a>

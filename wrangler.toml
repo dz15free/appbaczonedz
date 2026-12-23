@@ -2,7 +2,8 @@
 # الخطّة المطلوبة: Workers Paid — الخطّة المجانية تحدّ وقت المعالجة بـ 10ms لكلّ طلب.
 # الأسرار لا تُكتب هنا أبداً: `npx wrangler secret put NAME` أو لوحة Cloudflare.
 name = "baczonedz"
-main = ".open-next/worker.js"
+# worker.mjs يلفّ ".open-next/worker.js" ويضيف مؤقّت تنظيف التخزين
+main = "worker.mjs"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 
@@ -13,6 +14,10 @@ routes = [
   { pattern = "baczone.app", custom_domain = true },
   { pattern = "cf.baczone.app", custom_domain = true },
 ]
+
+# كلّ 6 ساعات: حذف نسخ الموقع القديمة من R2. وعند 03:17 (UTC) الملفّات المنتهية أيضاً
+[triggers]
+crons = ["17 3,9,15,21 * * *"]
 
 [assets]
 directory = ".open-next/assets"

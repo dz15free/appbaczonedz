@@ -5,7 +5,7 @@ import {
   quotaOf, addUsage, releaseStaleUploads, getObject, markDone, removeVideo, newVid,
   createMultipart, presignPart, completeMultipart, headObject, deleteObject, listKeys, playUrl,
   driveStreamingEnabled, driveStreamToken, verifyDriveToken, driveMediaUrl, driveFileInfo,
-  VIDEO_TYPES, PART_SIZE, MAX_VIDEO_BYTES, PLAY_URL_TTL, STALE_UPLOAD_MS, DEFAULT_TEACHER_LIMIT, DEFAULT_PLATFORM_LIMIT,
+  VIDEO_TYPES, PART_SIZE, MAX_VIDEO_BYTES, PLAY_URL_TTL, STALE_UPLOAD_MS, DEFAULT_TEACHER_LIMIT, DEFAULT_PLATFORM_LIMIT, SMALL_FILES_RESERVE,
   type VideoObject,
 } from "@/lib/video/server";
 
@@ -60,11 +60,11 @@ async function start(req: NextRequest) {
 
   await releaseStaleUploads(uid);
   const q = await quotaOf(uid);
-  if (q.platformUsedBytes + size > q.platformLimitBytes) {
-    throw new HttpError(507, "امتلأت مساحة الفيديو في المنصّة حالياً. ارفع الفيديو إلى Google Drive الخاص بك من الخيار الثاني.");
+  if (q.platformUsedBytes + size > q.platformLimitBytes - SMALL_FILES_RESERVE) {
+    throw new HttpError(507, "امتلأت مساحة الفيديو في المنصّة حالياً. ضع الفيديو في YouTube (غير مدرج) أو Google Drive ثمّ ألصق رابطه هنا.");
   }
   if (q.usedBytes + size > q.limitBytes) {
-    throw new HttpError(507, `مساحتك ${gb(q.limitBytes)} GB ولم يبقَ منها ما يكفي (المستعمَل ${gb(q.usedBytes)} GB). احذف فيديو قديماً، أو ارفع إلى Google Drive الخاص بك.`);
+    throw new HttpError(507, `مساحتك ${gb(q.limitBytes)} GB ولم يبقَ منها ما يكفي (المستعمَل ${gb(q.usedBytes)} GB). احذف فيديو قديماً، أو ألصق رابط الفيديو من YouTube أو Drive.`);
   }
 
   const vid = newVid();
@@ -232,7 +232,7 @@ async function admin(req: NextRequest) {
   if (b.op === "settings") {
     const t = Number(b.teacherLimitGb), p = Number(b.platformLimitGb);
     if (!(t > 0 && t <= 1000 && p > 0 && p <= 10000)) throw new HttpError(400, "قيم غير صالحة.");
-    await dbUpdate("videoQuota/settings", { teacherLimitBytes: Math.round(t * 1024 ** 3), platformLimitBytes: Math.round(p * 1024 ** 3) });
+    await dbUpdate("videoQuota/settings", { teacherLimitBytes: Math.round(t * 1024 ** 3), capBytes: Math.round(p * 1024 ** 3) });
     return ok({ ok: true });
   }
   if (b.op === "teacher") {
@@ -256,7 +256,7 @@ async function admin(req: NextRequest) {
   }
   /* overview */
   const [settings, teachers, total, objects] = await Promise.all([
-    dbGet<{ teacherLimitBytes?: number; platformLimitBytes?: number }>("videoQuota/settings"),
+    dbGet<{ teacherLimitBytes?: number; capBytes?: number }>("videoQuota/settings"),
     dbGet<Record<string, { usedBytes?: number; limitBytes?: number }>>("videoQuota/teachers"),
     dbGet<number>("videoQuota/totalBytes"),
     dbGet<Record<string, VideoObject>>("videoObjects"),
@@ -264,7 +264,7 @@ async function admin(req: NextRequest) {
   const names = await Promise.all(Object.keys(teachers ?? {}).map((id) => dbGet<string>(`users/${id}/name`).catch(() => null)));
   return ok({
     teacherLimitBytes: settings?.teacherLimitBytes ?? DEFAULT_TEACHER_LIMIT,
-    platformLimitBytes: settings?.platformLimitBytes ?? DEFAULT_PLATFORM_LIMIT,
+    platformLimitBytes: settings?.capBytes ?? DEFAULT_PLATFORM_LIMIT,
     platformUsedBytes: total ?? 0,
     files: Object.keys(objects ?? {}).length,
     teachers: Object.entries(teachers ?? {}).map(([id, t], i) => ({ uid: id, name: names[i] ?? "", usedBytes: t.usedBytes ?? 0, limitBytes: t.limitBytes ?? null })),

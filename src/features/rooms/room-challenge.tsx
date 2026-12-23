@@ -1,7 +1,7 @@
 "use client";
 
 import { bzConfirm } from "@/components/ui/confirm";
-import { toast } from "@/components/ui/toast";
+import { toast, errorText } from "@/components/ui/toast";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -10,7 +10,7 @@ import {
   faTrophy, faLock, faPenToSquare, faLayerGroup,
 } from "@fortawesome/free-solid-svg-icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { initDrive, connectDrive, uploadToDrive, hasDriveToken, isDriveConfigured } from "@/lib/gdrive";
+import { PAPER_ACCEPT, attachPaper, dropPaper } from "@/features/rooms/attach";
 import { AttachmentView } from "@/features/rooms/attachment-view";
 import { MathText } from "@/features/rooms/use-katex";
 import { MathEditor } from "@/features/rooms/math-editor";
@@ -66,6 +66,19 @@ function ChallengeCountdown({ deadline }: { deadline: number }) {
   );
 }
 
+/** الحقل نفسه هو ما يُضغط: بعض المتصفّحات تتجاهل ‎click()‎ على حقل مخفيّ */
+function PaperPick({ busy, pct, label, onFile }: { busy: boolean; pct: number; label: string; onFile: (f?: File | null) => void }) {
+  return (
+    <label className={`relative flex min-h-[48px] items-center justify-center gap-2 rounded-lg border border-dashed border-border py-3 text-[13px] font-bold transition focus-within:border-primary ${busy ? "cursor-wait text-text-muted" : "cursor-pointer text-primary hover:border-primary"}`}>
+      <Icon name="image" size={16} />
+      {busy ? (pct ? `يُرفع الملفّ… ${pct}%` : "يُرفع الملفّ…") : label}
+      <input type="file" accept={PAPER_ACCEPT} aria-label={label} disabled={busy}
+        className="absolute inset-0 h-full w-full cursor-pointer text-[0] opacity-0"
+        onChange={(e) => { const f = e.target.files?.[0]; e.currentTarget.value = ""; onFile(f); }} />
+    </label>
+  );
+}
+
 export function StudentChallengeLayer({
   roomId, uid, name, subject, roomName,
 }: {
@@ -82,16 +95,7 @@ export function StudentChallengeLayer({
   const [myAtt, setMyAtt] = useState<ChallengeAttachment | null>(null);
   const [attErr, setAttErr] = useState("");
   const [uploading, setUploading] = useState(false);
-  const [driveReady, setDriveReady] = useState(false);
-
-  /* التهيئة عند فتح مساحة الحلّ لا عند تركيب الغرفة — لا نُحمّل سكربت
-     Google لكل تلميذ لم يفتح التحدّي أصلاً. */
-  useEffect(() => {
-    if (!open || !isDriveConfigured()) return;
-    let alive = true;
-    initDrive().then((ok) => { if (alive) setDriveReady(ok); });
-    return () => { alive = false; };
-  }, [open]);
+  const [pct, setPct] = useState(0);
 
   // نستعيد مرفق الحلّ المُسلَّم عند فتح المساحة للتعديل
   useEffect(() => {
@@ -131,24 +135,10 @@ export function StudentChallengeLayer({
      كان سيجعل الميزة نظرية. */
   async function pickAnswerFile(f: File | null | undefined) {
     if (!f) return;
-    setAttErr("");
-    if (f.size > 8 * 1024 * 1024) { setAttErr("الملفّ أكبر من 8 ميغابايت."); return; }
-    if (!driveReady) { setAttErr("جارٍ تهيئة الرفع… أعد المحاولة بعد لحظة."); return; }
-    setUploading(true);
-    try {
-      const up = await uploadToDrive(f);
-      setMyAtt({
-        /* 🐛 `uc?export=view` أوقفته Google للتضمين المباشر: يعمل عند
-           فتحه في تبويب (لأنّه يُعيد توجيهاً) ويفشل داخل <img> فتظهر
-           علامة استفهام — وهو ما رأيته على iPhone.
-           `thumbnail?sz=w1600` يُرجع الصورة نفسها ويصلح للتضمين. */
-        url: `https://drive.google.com/thumbnail?id=${up.id}&sz=w1600`,
-        name: up.name || f.name,
-        kind: f.type.startsWith("image/") ? "image" : "doc",
-      });
-    } catch {
-      setAttErr("تعذّر الرفع. تأكّد من ربط Google ثم أعد المحاولة.");
-    } finally { setUploading(false); }
+    setAttErr(""); setPct(0); setUploading(true);
+    try { setMyAtt(await attachPaper(roomId, "work", f, setPct)); }
+    catch (e) { setAttErr(errorText(e, "لم يُرفع الملفّ. أعد المحاولة.")); }
+    finally { setUploading(false); }
   }
 
   function saveToCards() {
@@ -228,42 +218,19 @@ export function StudentChallengeLayer({
                 {myAtt ? (
                   <div className="space-y-2">
                     <AttachmentView att={myAtt} compact />
-                    <button onClick={() => setMyAtt(null)}
+                    <button onClick={() => { if (myAtt.url !== myAnswer?.attachment?.url) dropPaper(myAtt); setMyAtt(null); }}
                       className="flex items-center gap-1.5 text-[11px] font-bold text-text-muted hover:text-danger">
                       <Icon name="trash" size={12} /> إزالة المرفق
                     </button>
                   </div>
-                ) : !isDriveConfigured() ? (
-                  <p className="text-[11px] text-text-muted">رفع الملفّات غير مُفعّل.</p>
-                ) : !hasDriveToken() ? (
-                  /* 🐛 التلميذ لم يكن له زرّ ربط إطلاقاً — فالرفع يفشل
-                     دائماً «تعذّر الرفع، تأكّد من ربط Google» بلا أي
-                     وسيلة للربط. النافذة تُفتح داخل النقرة فلا تُحجب. */
-                  <button
-                    onClick={async () => {
-                      if (!driveReady) { setAttErr("جارٍ التهيئة… أعد المحاولة بعد لحظة."); return; }
-                      try { await connectDrive(); setAttErr(""); setDriveReady(true); }
-                      catch { setAttErr("تعذّر ربط Google. أعد المحاولة."); }
-                    }}
-                    className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border py-3 text-xs font-bold text-primary hover:border-primary">
-                    <Icon name="clip" size={15} />
-                    {driveReady ? "اربط Google مرّة واحدة لرفع حلّك" : "جارٍ التهيئة…"}
-                  </button>
                 ) : (
-                  <label className={`flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-border py-3 text-xs font-bold transition ${
-                    uploading || !driveReady ? "cursor-wait text-text-muted" : "text-primary hover:border-primary"}`}>
-                    <Icon name="image" size={15} />
-                    {uploading ? "جارٍ الرفع…" : !driveReady ? "جارٍ التهيئة…" : "أرفق صورة أو ملفّ"}
-                    <input type="file" hidden accept="image/*,.pdf,.doc,.docx"
-                      disabled={uploading || !driveReady}
-                      onChange={(e) => pickAnswerFile(e.target.files?.[0])} />
-                  </label>
+                  <PaperPick busy={uploading} pct={pct} label="أرفق صورة أو ملفّاً" onFile={pickAnswerFile} />
                 )}
                 {attErr && <p className="mt-1.5 text-[11px] font-bold text-danger">{attErr}</p>}
               </div>
               <button
                 onClick={send}
-                disabled={(!draft.trim() && !myAtt) || busy}
+                disabled={(!draft.trim() && !myAtt) || busy || uploading}
                 className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-primary py-3 text-sm font-bold text-white transition active:scale-95 disabled:opacity-50"
               >
                 <FontAwesomeIcon icon={submitted ? faPenToSquare : faPaperPlane} className="h-4 w-4" />
@@ -319,62 +286,22 @@ export function CreateChallengeSheet({ roomId, open, onClose }: {
   const [minutes, setMinutes] = useState(0);
   const [att, setAtt] = useState<ChallengeAttachment | null>(null);
   const [upErr, setUpErr] = useState("");
-  const [connected, setConnected] = useState(false);
-  const [driveReady, setDriveReady] = useState(false);
-
-  /* 🐛 «لم تكتمل تهيئة Google بعد» — كنت أستدعي connectDrive() دون
-     initDrive() التي تُحمّل سكربت Google وتُنشئ tokenClient. صفحة
-     الملفّات تستدعيها عند التركيب، ونسيتها هنا.
-     نُهيّئ عند **فتح الدرج** لا عند تركيب الصفحة: لا نُحمّل سكربتاً
-     خارجياً لكل أستاذ لم يفتح التحدّي أصلاً. */
-  useEffect(() => {
-    if (!open || !isDriveConfigured()) return;
-    let alive = true;
-    initDrive().then((ok) => {
-      if (!alive) return;
-      setDriveReady(ok);
-      setConnected(hasDriveToken());
-    });
-    return () => { alive = false; };
-  }, [open]);
+  const [uploading, setUploading] = useState(false);
+  const [pct, setPct] = useState(0);
   const qRef = useRef<HTMLTextAreaElement>(null);
 
   /* التمرين قد يكون **صورة** لا نصّاً — تصوير تمرين من الكتاب أشيع بكثير
      من إعادة كتابته. فنقبل البدء بمرفق وحده. */
-  /* 🐛 كنت أستعمل `lib/drive` الذي يطلب توكن Google **داخل onChange بعد
-     await** — فيخرج من سياق نقرة المستخدم فيحجب المتصفّح النافذة:
-     `[GSI_LOGGER] Failed to open popup window… Maybe blocked by the browser?`
-     الصواب نمط room-files: زرّ ربط صريح يُستدعى **مباشرة في معالج
-     النقرة**، ثم الرفع يستعمل التوكن المخزّن بلا نافذة. */
-  async function connect() {
-    if (!driveReady) { setUpErr("جارٍ تهيئة Google… أعد المحاولة بعد لحظة."); return; }
-    try { await connectDrive(); setConnected(true); setUpErr(""); }
-    catch (e) { setUpErr(e instanceof Error ? e.message : "تعذّر ربط Google."); }
-  }
-
   async function pickFile(f: File | null | undefined) {
     if (!f) return;
-    setUpErr("");
-    if (f.size > 8 * 1024 * 1024) { setUpErr("الملفّ أكبر من 8 ميغابايت."); return; }
-    setBusy(true);
-    try {
-      const up = await uploadToDrive(f);
-      setAtt({
-        /* 🐛 `uc?export=view` أوقفته Google للتضمين المباشر: يعمل عند
-           فتحه في تبويب (لأنّه يُعيد توجيهاً) ويفشل داخل <img> فتظهر
-           علامة استفهام — وهو ما رأيته على iPhone.
-           `thumbnail?sz=w1600` يُرجع الصورة نفسها ويصلح للتضمين. */
-        url: `https://drive.google.com/thumbnail?id=${up.id}&sz=w1600`,
-        name: up.name || f.name,
-        kind: f.type.startsWith("image/") ? "image" : "doc",
-      });
-    } catch {
-      setUpErr("تعذّر رفع الملفّ. جرّب مرّة أخرى.");
-    } finally { setBusy(false); }
+    setUpErr(""); setPct(0); setUploading(true);
+    try { setAtt(await attachPaper(roomId, "task", f, setPct)); }
+    catch (e) { setUpErr(errorText(e, "لم يُرفع الملفّ. أعد المحاولة.")); }
+    finally { setUploading(false); }
   }
 
   async function start() {
-    if ((!q.trim() && !att) || busy) return;
+    if ((!q.trim() && !att) || busy || uploading) return;
     setBusy(true);
     try {
       await createChallenge(roomId, q, {
@@ -418,29 +345,13 @@ export function CreateChallengeSheet({ roomId, open, onClose }: {
             <div className="flex items-center gap-2 rounded-lg bg-background p-2">
               <Icon name={att.kind === "image" ? "image" : "file"} size={15} className="text-primary" />
               <span className="min-w-0 flex-1 truncate text-xs font-semibold">{att.name}</span>
-              <button onClick={() => setAtt(null)} aria-label="إزالة المرفق"
+              <button onClick={() => { dropPaper(att); setAtt(null); }} aria-label="إزالة المرفق"
                 className="text-text-muted hover:text-danger">
                 <Icon name="close" size={14} />
               </button>
             </div>
-          ) : !isDriveConfigured() ? (
-            <p className="rounded-lg bg-background p-2 text-[11px] text-text-muted">
-              رفع الملفّات غير مُفعّل في الإعدادات.
-            </p>
-          ) : !connected ? (
-            // زرّ حقيقي: النافذة تُفتح داخل نقرة المستخدم فلا تُحجب
-            <button onClick={connect} disabled={!driveReady}
-              className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border py-3 text-xs font-bold text-primary transition hover:border-primary disabled:cursor-wait disabled:opacity-60">
-              <Icon name="clip" size={15} />
-              {driveReady ? "اربط Google أولاً لرفع الملفّ" : "جارٍ التهيئة…"}
-            </button>
           ) : (
-            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-border py-3 text-xs font-bold text-text-muted hover:border-primary hover:text-primary">
-              <Icon name="clip" size={15} />
-              اختر صورة · PDF · Word
-              <input type="file" hidden accept="image/*,.pdf,.doc,.docx"
-                onChange={(e) => pickFile(e.target.files?.[0])} />
-            </label>
+            <PaperPick busy={uploading} pct={pct} label="اختر صورة أو PDF أو Word" onFile={pickFile} />
           )}
           {upErr && <p className="mt-1 text-[11px] font-bold text-danger">{upErr}</p>}
         </div>

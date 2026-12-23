@@ -1,9 +1,9 @@
 "use client";
 
 import { authHeader } from "@/lib/firebase/auth-header";
-import { MAX_ROOM_FILE, nameWithExt, roomFileType } from "@/lib/room-file-types";
+import { MAX_GROUP_FILE, MAX_ROOM_FILE, MAX_WORK_FILE, isWorkType, nameWithExt, roomFileType, sizeText } from "@/lib/room-file-types";
 
-/* رفع ملفّ من الجهاز إلى الغرفة: بلا ربط أيّ حساب. الخادم يعطي رابطاً
+/* رفع ملفّ من الجهاز إلى الغرفة أو المجموعة أو ورقة التلميذ: بلا ربط أيّ حساب. الخادم يعطي رابطاً
    موقّعاً، والملفّ يذهب إلى التخزين مباشرة. */
 
 /** ملفّ لا تنفع معه الإعادة: نوعه أو حجمه أو أنّه فارغ */
@@ -33,22 +33,22 @@ export function fileLinks(id: string): Promise<{ url: string; download: string }
 }
 
 /** صور الهاتف واللوحيّ ثقيلة، وHEIC لا يُفتح عند الجميع: تصير JPEG خفيفة */
-async function lighten(file: File): Promise<File> {
+async function lighten(file: File, side = 2400, q = 0.85, over = 1.5): Promise<File> {
   const heic = /heic|heif/i.test(file.type) || /\.(heic|heif)$/i.test(file.name);
-  if (!heic && !(/^image\/(jpeg|png|webp)$/.test(file.type) && file.size > 1.5 * 1024 * 1024)) return file;
+  if (!heic && !(/^image\/(jpeg|png|webp)$/.test(file.type) && file.size > over * 1024 * 1024)) return file;
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
     img.src = url;
     await img.decode();
-    const k = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
+    const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
     const c = document.createElement("canvas");
     c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
     const cx = c.getContext("2d");
     if (!cx) return file;
     cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height);
     cx.drawImage(img, 0, 0, c.width, c.height);
-    const b = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.85));
+    const b = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", q));
     return b ? new File([b], `${file.name.replace(/\.[^.]+$/, "") || "صورة"}.jpg`, { type: "image/jpeg" }) : file;
   } catch {
     if (heic) throw new RefusedFile("هذه الصورة بصيغة HEIC ولا يفتحها هذا الجهاز. احفظها JPG ثمّ أعد المحاولة.");
@@ -71,18 +71,26 @@ function put(url: string, body: Blob, signal: AbortSignal, onPct: (n: number) =>
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** يرفع ملفّاً واحداً ويضيفه إلى الغرفة، ويُرجع معرّفه. الانقطاع القصير يُعاد وحده */
-export async function uploadRoomFile(roomId: string, picked: File, signal: AbortSignal, onPct: (n: number) => void): Promise<string> {
+/** أين يذهب الملفّ. `work` ورقة التلميذ، و`task` مرفق التمرين: كلاهما يُحذف بعد 30 يوماً */
+export type UploadTo = { roomId: string; kind?: "work" | "task" } | { groupId: string };
+
+export const uploadRoomFile = (roomId: string, picked: File, signal: AbortSignal, onPct: (n: number) => void) => uploadFile({ roomId }, picked, signal, onPct).then((r) => r.id);
+
+/** يرفع ملفّاً واحداً، ويُرجع معرّفه واسمه. الانقطاع القصير يُعاد وحده */
+export async function uploadFile(to: UploadTo, picked: File, signal: AbortSignal, onPct: (n: number) => void): Promise<{ id: string; name: string }> {
   if (!picked.size) throw new RefusedFile("الملفّ فارغ، أو لم يكتمل تنزيله في جهازك. افتحه مرّة ثمّ أعد المحاولة.");
-  const light = await lighten(picked);
-  const name = nameWithExt(light.name, light.type);
+  const paper = "kind" in to && Boolean(to.kind), group = "groupId" in to;
+  /* صفحة مكتوبة باليد بعرض 2000 بكسل مقروءة عند التكبير، وحجمها نحو نصف ميغابايت */
+  const light = await (paper || group ? lighten(picked, 2000, 0.72, 0.6) : lighten(picked));
+  const name = nameWithExt(light.name, light.type), max = paper ? MAX_WORK_FILE : group ? MAX_GROUP_FILE : MAX_ROOM_FILE;
+  if (paper && !isWorkType(name)) throw new RefusedFile("أرفق صورة أو PDF أو Word.");
   if (!roomFileType(name)) throw new RefusedFile("نوع غير مقبول. ارفع PDF أو صورة أو Word أو PowerPoint أو Excel أو صوتاً أو فيديو.");
-  if (light.size > MAX_ROOM_FILE) throw new RefusedFile("أكبر حجم 50 ميغابايت. قسّم الملفّ أو أضفه برابط Drive.");
+  if (light.size > max) throw new RefusedFile(`أكبر حجم ${sizeText(max)}. ${paper ? "صوّر الورقة بدل إرسالها ملفّاً." : group ? "قسّم الملفّ أو صغّره." : "قسّم الملفّ أو أضفه برابط Drive."}`);
   /* ملفّات Drive والسحابة تُقرأ مرّة واحدة على بعض اللوحيّات: نسخة في الذاكرة،
      وبلا نوع كي لا تُضاف ترويسة ليست في التوقيع */
   let body: Blob;
   try { body = new Blob([await light.arrayBuffer()]); } catch { throw new Error("لم نستطع قراءة الملفّ من جهازك. انقله إلى ذاكرة الجهاز ثمّ أعد المحاولة."); }
-  const { id, url } = await api<{ id: string; url: string }>("start", { roomId, name, size: body.size });
+  const { id, url } = await api<{ id: string; url: string }>("start", { ...to, name, size: body.size });
   for (let i = 0; ; i++) {
     if (signal.aborted) throw new DOMException("aborted", "AbortError");
     try { await put(url, body, signal, onPct); break; } catch (e) {
@@ -92,8 +100,13 @@ export async function uploadRoomFile(roomId: string, picked: File, signal: Abort
     }
   }
   await api("finish", { id });
-  return id;
+  return { id, name };
 }
+
+/* ورقة التلميذ ومرفق التمرين يُكتبان في القاعدة `bz:<id>` لا رابطاً: الرابط
+   مؤقّت، ويُطلب عند الفتح ممّن له الحقّ وحده */
+export const uploadRef = (id: string) => `bz:${id}`;
+export const uploadIdOf = (url: string) => /^bz:([\w-]+)$/.exec(url)?.[1] ?? null;
 
 /** معرّف ملفّ من رابط Google Drive أو Docs */
 export function driveIdOf(link: string): string | null {

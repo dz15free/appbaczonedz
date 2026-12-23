@@ -6,7 +6,7 @@ import { videoAdmin, fmtBytes } from "./video-client";
 /* ════════════════════════════════════════════════════════════
    مساحة الفيديو — للإدارة
 
-   الاستهلاك الكلّي مقابل سقف المنصّة (10 GB = الشريحة المجانية لـ R2)،
+   الاستهلاك الكلّي مقابل سقف المنصّة (5 GB: نصف المجّانيّ في R2، والباقي لصفحات الموقع)،
    وحصّة الأستاذ الافتراضية، واستثناء لأستاذ بعينه، وتنظيف الملفّات
    اليتيمة (مرفوعة ولا يستعملها أيّ درس، أو رفعٌ متروك — أقدم من يوم).
    ════════════════════════════════════════════════════════════ */
@@ -59,21 +59,21 @@ export function AdminVideoStorage() {
 
   return (
     <div className="rounded-xl border border-border bg-surface p-3">
-      <p className="text-xs font-bold text-text-primary">🎬 مساحة فيديو الدورات (R2)</p>
+      <p className="text-xs font-bold text-text-primary">مساحة الملفّات المرفوعة</p>
       {!o ? (
         <p className="mt-2 text-[11px] text-text-muted">{msg || "جارٍ التحميل…"}</p>
       ) : (
         <div className="mt-2 space-y-3">
           <div>
             <div className="flex justify-between text-[11px] font-bold text-text-muted">
-              <span>المنصّة · {o.files} ملفّ</span>
+              <span>المنصّة · {o.files} فيديو</span>
               <span dir="ltr">{fmtBytes(o.platformUsedBytes)} / {fmtBytes(o.platformLimitBytes)}</span>
             </div>
             <div className="mt-1 h-2 overflow-hidden rounded-full bg-border">
               <div className={`h-full rounded-full ${pct > 90 ? "bg-danger" : pct > 70 ? "bg-amber-500" : "bg-primary"}`} style={{ width: `${pct}%` }} />
             </div>
             <p className="mt-1 text-[10.5px] text-text-muted">
-              أوّل 10 GB مجّانية، ثمّ نحو 0.015$ لكلّ GB شهرياً. المشاهدة بلا رسوم نقل.
+              فيديو الدورات وملفّات الغرف والمجموعات وأوراق التلاميذ. المجّانيّ 10 GB للحساب كلّه، ومعها صفحات الموقع: أبقِ السقف 5 كي لا تأتي فاتورة. عند بلوغه يتوقّف الرفع برسالة. أوراق المحاكاة والتحدّي تُحذف بعد 30 يوماً.
             </p>
           </div>
 
