@@ -65,6 +65,8 @@ export interface BoardApi {
   card: () => void;
   /** صورة اللوح الحاليّ (JPEG) */
   snapshot: () => string | null;
+  /** عناصر اللوح الظاهر: منها يُؤخذ نصّه كما كُتب */
+  shapes: () => KitShape[];
   rewind: () => void;
   live: () => void;
   page: number;

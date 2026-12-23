@@ -1,401 +1,217 @@
 "use client";
 
-import { bzConfirm } from "@/components/ui/confirm";
+import "./room-files.css";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { onValue, ref } from "firebase/database";
+import { bzConfirm, bzPrompt } from "@/components/ui/confirm";
 import { toast, errorText } from "@/components/ui/toast";
-import { useEffect, useRef, useState } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faFileArrowUp, faFile, faSpinner, faTrash,
-  faLink, faArrowRight, faFileLines, faImage,
-  faFilePdf, faTableCells, faDownload,
-} from "@fortawesome/free-solid-svg-icons";
+import { rtdb } from "@/lib/firebase/config";
+import { roomFileType, sizeText } from "@/lib/room-file-types";
 import { useAuth } from "@/features/auth/auth-provider";
-import {
-  addRoomFile, listenRoomFiles, getAttachment, deleteRoomFile,
-  setActiveFile, listenActiveFile, type RoomFile,
-} from "@/features/rooms/rooms";
-import { initDrive, connectDrive, uploadToDrive, hasDriveToken, isDriveConfigured } from "@/lib/gdrive";
+import { addRoomFile, deleteRoomFile, getAttachment, listenActiveFile, listenRoomFiles, setActiveFile, type RoomFile } from "@/features/rooms/rooms";
+import { RefusedFile, driveIdOf, fileLinks, uploadRoomFile } from "@/features/rooms/room-file-client";
 import { SyncedPdfViewer } from "@/features/rooms/synced-pdf-viewer";
+import { Glyph, type GlyphName } from "@/features/rooms/qism/glyph";
 
-/* ─── مساعد: أيقونة ولون حسب امتداد الملف ─── */
-function fileIcon(name: string) {
-  const ext = name.split(".").pop()?.toLowerCase() ?? "";
-  if (["jpg","jpeg","png","gif","webp","svg","bmp"].includes(ext))
-    return { icon: faImage, color: "text-secondary" };
-  if (ext === "pdf")
-    return { icon: faFilePdf, color: "text-danger" };
-  if (["doc","docx"].includes(ext))
-    return { icon: faFileLines, color: "text-primary" };
-  if (["xls","xlsx","csv"].includes(ext))
-    return { icon: faTableCells, color: "text-secondary" };
-  return { icon: faFile, color: "text-text-muted" };
+/* ════════════════════════════════════════════════════════════
+   ملفّات الغرفة
+
+   ضغطة، اختيار، ثمّ يصل الملفّ إلى الجميع. كان يلزم ربط حساب Google في
+   نافذة منبثقة، وهي ممنوعة داخل التطبيق ومحجوبة على كثير من اللوحيّات.
+   ════════════════════════════════════════════════════════════ */
+
+/* ── ما يُرفع الآن ── خارج المكوّن: إغلاق اللوحة لا يوقف الرفع، وفتحها
+   من جديد يُظهر أين وصل */
+interface Up { key: number; roomId: string; file: File; pct: number; state: "wait" | "up" | "bad"; why?: string; final?: boolean; stop: AbortController }
+let ups: Up[] = [];
+let seq = 0, busy = false;
+const heard = new Set<() => void>();
+const say = (next: Up[]) => { ups = next; heard.forEach((f) => f()); };
+const patch = (key: number, p: Partial<Up>) => say(ups.map((u) => (u.key === key ? { ...u, ...p } : u)));
+const listen = (f: () => void) => { heard.add(f); return () => { heard.delete(f); }; };
+const none: Up[] = [];
+
+/** واحد بعد واحد: على اتّصال ضعيف يصل الأوّل كاملاً بدل أن يتعثّر الجميع */
+async function run() {
+  if (busy) return;
+  busy = true;
+  for (let u = ups.find((x) => x.state === "wait"); u; u = ups.find((x) => x.state === "wait")) {
+    const { key, file, roomId, stop } = u;
+    patch(key, { state: "up", pct: 0 });
+    try {
+      await uploadRoomFile(roomId, file, stop.signal, (pct) => patch(key, { pct }));
+      say(ups.filter((x) => x.key !== key));
+      /* اللوحة مفتوحة: الملفّ يظهر فيها. مغلقة: نخبره */
+      if (!heard.size) toast.success(`أُضيف «${file.name}» إلى ملفّات القسم`);
+    } catch (e) {
+      if ((e as Error).name === "AbortError") say(ups.filter((x) => x.key !== key));
+      else { const why = errorText(e, "لم يُرفع الملفّ. أعد المحاولة."); patch(key, { state: "bad", why, final: e instanceof RefusedFile }); if (!heard.size) toast.error(`${file.name}: ${why}`); }
+    }
+  }
+  busy = false;
+}
+function enqueue(roomId: string, files: Iterable<File>) {
+  say([...ups, ...[...files].map((file): Up => ({ key: ++seq, roomId, file, pct: 0, state: "wait", stop: new AbortController() }))]);
+  void run();
+}
+const retry = (key: number) => { patch(key, { state: "wait", why: undefined, stop: new AbortController() }); void run(); };
+const cancel = (u: Up) => { u.stop.abort(); if (u.state !== "up") say(ups.filter((x) => x.key !== u.key)); };
+
+const ICON: Record<string, GlyphName> = { pdf: "file", image: "image", audio: "mic", video: "play", doc: "note" };
+function kindOf(f: { name: string }): { view: string; tag: string } {
+  const t = roomFileType(f.name);
+  if (!t) return { view: "doc", tag: "ملفّ" };
+  const tag = t.view === "pdf" ? "PDF" : t.view === "image" ? "صورة" : t.view === "audio" ? "صوت" : t.view === "video" ? "فيديو"
+    : /^doc|odt/.test(t.ext) ? "Word" : /^ppt|odp/.test(t.ext) ? "PowerPoint" : /^xls|csv/.test(t.ext) ? "Excel" : "نصّ";
+  return { view: t.view, tag };
 }
 
-/* ─── مؤشّر شريط الرفع ─── */
-function UploadBar({ progress }: { progress: number }) {
+/** زرّ يفتح منتقي الجهاز. الحقل نفسه هو ما يُضغط: بعض المتصفّحات على
+    اللوحيّ تتجاهل ‎click()‎ على حقل مخفيّ */
+function Pick({ onFiles, className, children }: { onFiles: (f: File[]) => void; className: string; children: ReactNode }) {
   return (
-    <div className="mx-4 mb-2 overflow-hidden rounded-full bg-border">
-      <div
-        className="h-1.5 bg-gradient-primary transition-all duration-300"
-        style={{ width: `${progress}%` }}
-      />
-    </div>
+    <label className={className}>
+      <input type="file" multiple aria-label="إضافة ملفّات من جهازك" onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ""; if (f.length) onFiles(f); }} />
+      {children}
+    </label>
   );
 }
 
-/* ─── عارض الملف المحدّد (داخل اللوحة) ─── */
-function InlinePreview({
-  file,
-  roomId,
-  isOwner,
-  onClose,
-}: {
-  file: RoomFile;
-  roomId: string;
-  isOwner: boolean;
-  onClose: () => void;
-}) {
-  const [b64, setB64] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+/* ── عرض ملفّ ── */
+function Preview({ file, roomId, isOwner, onClose }: { file: RoomFile; roomId: string; isOwner: boolean; onClose: () => void }) {
+  const [src, setSrc] = useState<{ url: string; download: string } | null>(null);
+  const [bad, setBad] = useState("");
+  const [again, setAgain] = useState(0);
+  const { view, tag } = kindOf(file);
+  const { id, r2, attachmentId, driveId } = file;
 
   useEffect(() => {
-    // ملف Drive → يُعرض بالـ iframe مباشرةً (الملفات عامة بعد الرفع)
-    // ملف قديم (base64) → نجلبه من RTDB
-    if (!file.driveId && file.attachmentId) {
-      setLoading(true);
-      getAttachment(roomId, file.attachmentId)
-        .then((d) => setB64(d))
-        .finally(() => setLoading(false));
-    }
-  }, [file, roomId]);
-
-  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-  const isImage = ["jpg","jpeg","png","gif","webp","svg","bmp"].includes(ext);
-  const isPdf = ext === "pdf";
+    let off = false;
+    setSrc(null); setBad("");
+    const get: Promise<{ url: string; download: string } | null> = r2 ? fileLinks(id)
+      : driveId ? Promise.resolve({ url: `https://drive.google.com/file/d/${driveId}/preview`, download: `https://drive.google.com/uc?export=download&id=${driveId}` })
+      : attachmentId ? getAttachment(roomId, attachmentId).then((d) => (d ? { url: d, download: d } : null)) : Promise.resolve(null);
+    get.then((s) => { if (!off) { if (s) setSrc(s); else setBad("الملفّ غير موجود. ربّما حُذف."); } })
+      .catch((e) => { if (!off) setBad(errorText(e, "لم يُفتح الملفّ.")); });
+    return () => { off = true; };
+  }, [id, r2, driveId, attachmentId, roomId, again]);
 
   return (
-    <div className="flex h-full flex-col">
-      {/* رأس المعاينة */}
-      <div className="flex shrink-0 items-center gap-2 border-b border-border bg-surface px-3 py-2">
-        <button
-          onClick={onClose}
-          className="flex items-center gap-1.5 text-sm text-text-muted hover:text-primary"
-        >
-          <FontAwesomeIcon icon={faArrowRight} className="h-4 w-4" />
-          <span className="hidden sm:inline">القائمة</span>
-        </button>
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold">{file.name}</span>
-        {/* زر التحميل — متاح للجميع */}
-        {file.driveId ? (
-          <a
-            href={`https://drive.google.com/uc?export=download&id=${file.driveId}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex shrink-0 items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 py-1.5 text-xs font-bold text-primary transition hover:bg-primary/20"
-          >
-            <FontAwesomeIcon icon={faDownload} className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">تحميل</span>
-          </a>
-        ) : b64 ? (
-          <a
-            href={b64}
-            download={file.name}
-            className="flex shrink-0 items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 py-1.5 text-xs font-bold text-primary transition hover:bg-primary/20"
-          >
-            <FontAwesomeIcon icon={faDownload} className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">تحميل</span>
-          </a>
-        ) : null}
-      </div>
-
-      {/* محتوى المعاينة */}
-      <div className="flex-1 overflow-hidden bg-background">
-        {loading && (
-          <div className="grid h-full place-items-center">
-            <FontAwesomeIcon icon={faSpinner} className="h-8 w-8 animate-spin text-primary" />
-          </div>
-        )}
-
-        {/* Drive iframe — يعمل لأن الملف عام */}
-        {file.driveId && !loading && (
-          <iframe
-            src={`https://drive.google.com/file/d/${file.driveId}/preview`}
-            className="h-full w-full border-0"
-            allow="autoplay"
-            title={file.name}
-          />
-        )}
-
-        {/* ملف قديم base64 — صورة */}
-        {!file.driveId && b64 && isImage && (
+    <div className="bz-rf-view">
+      <header>
+        <button type="button" className="bz-rf-x" onClick={onClose} aria-label="العودة إلى قائمة الملفّات"><Glyph name="chevR" /></button>
+        <div><strong dir="auto">{file.name}</strong>{isOwner && <small>يراه التلاميذ معك ما دام مفتوحاً</small>}</div>
+        {src && <a className="bz-rf-btn" href={src.download} download={driveId ? undefined : file.name} target={src.download.startsWith("data:") ? undefined : "_blank"} rel="noopener noreferrer"><Glyph name="save" size={18} />تنزيل</a>}
+      </header>
+      <div className="bz-rf-body" data-v={driveId ? "drive" : view}>
+        {bad ? <div className="bz-rf-msg"><p role="alert">{bad}</p><button type="button" className="bz-rf-btn" onClick={() => setAgain((n) => n + 1)}>إعادة المحاولة</button></div>
+          : !src ? <div className="bz-rf-msg"><i className="bz-rf-spin" /><p>نفتح الملفّ…</p></div>
+          : driveId ? <iframe src={src.url} allow="autoplay" title={file.name} />
+          : view === "pdf" ? <SyncedPdfViewer roomId={roomId} fileId={id} src={src.url} isOwner={isOwner} />
           // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={b64}
-            alt={file.name}
-            className="h-full w-full object-contain p-2"
-          />
-        )}
-
-        {/* ملف قديم base64 — PDF بعارض متزامن */}
-        {!file.driveId && b64 && !isImage && isPdf && (
-          <SyncedPdfViewer roomId={roomId} fileId={file.id} src={b64} isOwner={isOwner} />
-        )}
-
-        {/* ملف قديم base64 — غير PDF */}
-        {!file.driveId && b64 && !isImage && !isPdf && (
-          <iframe src={b64} className="h-full w-full border-0" title={file.name} />
-        )}
+          : view === "image" ? <img src={src.url} alt={file.name} />
+          : view === "video" ? <video src={src.url} controls playsInline preload="metadata" />
+          : view === "audio" ? <audio src={src.url} controls preload="metadata" />
+          : <div className="bz-rf-msg"><span className="bz-rf-ic" data-v={view}><Glyph name={ICON[view]} size={30} /></span><p>{tag === "ملفّ" || tag === "نصّ" ? "نزّل الملفّ لتفتحه في جهازك." : `ملفّ ${tag}: نزّله ليُفتح في جهازك. ليظهر داخل القسم مباشرة، احفظه PDF ثمّ ارفعه.`}</p></div>}
       </div>
     </div>
   );
 }
 
-/* ─── المكوّن الرئيسي ─── */
 export function RoomFiles({ roomId, isOwner = false }: { roomId: string; isOwner?: boolean }) {
   const { user } = useAuth();
-  const [files, setFiles] = useState<RoomFile[]>([]);
-  const [uploading, setUploading] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [connected, setConnected] = useState(false);
-  const [ready, setReady] = useState(false);
-  const [selected, setSelected] = useState<RoomFile | null>(null);
-  const [mobileShowPreview, setMobileShowPreview] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
+  const uid = user?.uid;
+  const [files, setFiles] = useState<RoomFile[] | null>(null);
+  const [mod, setMod] = useState(false);
+  const [sel, setSel] = useState<string | null>(null);
+  const [drag, setDrag] = useState(false);
+  const mine = useSyncExternalStore(listen, () => ups, () => none).filter((u) => u.roomId === roomId);
+  const canAdd = isOwner || mod;
 
+  useEffect(() => listenRoomFiles(roomId, setFiles), [roomId]);
   useEffect(() => {
-    const unsub = listenRoomFiles(roomId, setFiles);
-    return () => { if (typeof unsub === "function") unsub(); };
-  }, [roomId]);
+    if (!uid || isOwner) return;
+    return onValue(ref(rtdb, `roomLive/${roomId}/mods/${uid}`), (s) => setMod(s.val() === true));
+  }, [roomId, uid, isOwner]);
+  /* الملفّ الذي يفتحه صاحب الغرفة يظهر عند الجميع، وإغلاقه يعيدهم إلى القائمة */
+  useEffect(() => (isOwner ? undefined : listenActiveFile(roomId, setSel)), [roomId, isOwner]);
 
-  // مزامنة الملف المعروض للتلاميذ: المالك يختار، التلاميذ يتابعون
-  const [activeFileId, setActiveFileId] = useState<string | null>(null);
-  useEffect(() => {
-    const unsub = listenActiveFile(roomId, setActiveFileId);
-    return () => { if (typeof unsub === "function") unsub(); };
-  }, [roomId]);
+  const open = (id: string | null) => {
+    setSel(id);
+    if (isOwner) void setActiveFile(roomId, id).catch(() => toast.error("لم يصل الملفّ إلى التلاميذ. تحقّق من الإنترنت."));
+  };
+  const add = (f: File[]) => enqueue(roomId, f);
+  const addLink = async () => {
+    const link = await bzPrompt({ title: "إضافة رابط من Google Drive", body: "اجعل الملفّ في Drive متاحاً لأيّ شخص لديه الرابط، ثمّ ألصق رابطه هنا.", placeholder: "https://drive.google.com/…", confirmLabel: "إضافة" });
+    if (!link || !user) return;
+    const driveId = driveIdOf(link);
+    if (!driveId) { toast.error("هذا ليس رابط ملفّ من Google Drive."); return; }
+    const name = await bzPrompt({ title: "اسم الملفّ عند التلاميذ", placeholder: "مثال: تمارين المتتاليات", confirmLabel: "حفظ" });
+    if (!name?.trim()) return;
+    addRoomFile(roomId, { uploaderId: user.uid, uploaderName: user.displayName || "أستاذ", name: name.trim().slice(0, 140), driveId })
+      .then(() => toast.success("أُضيف الملفّ")).catch((e) => toast.error(errorText(e, "لم يُضف الملفّ. أعد المحاولة.")));
+  };
+  const del = async (f: RoomFile) => {
+    if (!(await bzConfirm({ title: "حذف الملفّ؟", body: `«${f.name}» يختفي عند الجميع.`, confirmLabel: "حذف", danger: true }))) return;
+    try { await deleteRoomFile(roomId, f); if (sel === f.id) open(null); } catch (e) { toast.error(errorText(e, "لم يُحذف الملفّ. أعد المحاولة.")); }
+  };
 
-  // عند تغيّر الملف النشط أو قائمة الملفات، طابق العرض عند التلاميذ
-  useEffect(() => {
-    if (isOwner) return; // المالك يتحكّم محلياً
-    if (!activeFileId) { setSelected(null); setMobileShowPreview(false); return; }
-    const f = files.find((x) => x.id === activeFileId);
-    if (f) { setSelected(f); setMobileShowPreview(true); }
-  }, [activeFileId, files, isOwner]);
+  const file = files?.find((f) => f.id === sel) ?? null;
+  const empty = files?.length === 0 && !mine.length;
 
-  useEffect(() => {
-    if (!isDriveConfigured()) return;
-    initDrive().then((ok) => { setReady(ok); setConnected(hasDriveToken()); });
-  }, []);
+  return (
+    <div
+      className="bz-rf" data-open={file ? "" : undefined} data-drag={drag || undefined}
+      onDragOver={canAdd ? (e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDrag(true); } } : undefined}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrag(false); }}
+      onDrop={canAdd ? (e) => { e.preventDefault(); setDrag(false); if (e.dataTransfer.files.length) add([...e.dataTransfer.files]); } : undefined}
+    >
+      <div className="bz-rf-in">
+        <section className="bz-rf-list" aria-label="ملفّات القسم">
+          {canAdd && (empty ? (
+            <Pick onFiles={add} className="bz-rf-drop">
+              <span className="bz-rf-ic"><Glyph name="plus" size={30} /></span>
+              <strong>اختر ملفّات من جهازك</strong>
+              <span>PDF، صور، Word، PowerPoint، صوت أو فيديو. حتّى 50 ميغابايت للملفّ.</span>
+            </Pick>
+          ) : <Pick onFiles={add} className="bz-rf-btn bz-rf-add"><Glyph name="plus" />إضافة ملفّات</Pick>)}
 
-  function selectFile(f: RoomFile) {
-    setSelected(f);
-    setMobileShowPreview(true);
-    // المالك يبثّ اختياره لكل التلاميذ
-    if (isOwner) setActiveFile(roomId, f.id);
-  }
-
-  function backToList() {
-    setMobileShowPreview(false);
-    setTimeout(() => setSelected(null), 300);
-    if (isOwner) setActiveFile(roomId, null);
-  }
-
-  async function connect() {
-    try { await connectDrive(); setConnected(true); }
-    catch (err) { toast.error(errorText(err, "تعذّر ربط Google.")); }
-  }
-
-  async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file || !user) return;
-    setUploading(true); setProgress(0);
-    try {
-      const uploaded = await uploadToDrive(file, setProgress);
-      await addRoomFile(roomId, {
-        uploaderId: user.uid,
-        uploaderName: user.displayName || "تلميذ",
-        name: uploaded.name,
-        driveId: uploaded.id,
-      });
-    } catch (err) {
-      toast.error(errorText(err, "فشل الرفع."));
-    } finally {
-      setUploading(false); setProgress(0);
-    }
-  }
-
-  /* ──── واجهة الهاتف: إما القائمة أو المعاينة ──── */
-  const mobileView = (
-    <div className="flex h-full flex-col lg:hidden">
-      {mobileShowPreview && selected ? (
-        <InlinePreview file={selected} roomId={roomId} isOwner={isOwner} onClose={backToList} />
-      ) : (
-        <FileListPane
-          files={files}
-          isOwner={isOwner}
-          uploading={uploading}
-          progress={progress}
-          connected={connected}
-          ready={ready}
-          selected={selected}
-          input={input}
-          user={user}
-          roomId={roomId}
-          onSelect={selectFile}
-          onConnect={connect}
-          onUploadClick={() => input.current?.click()}
-        />
-      )}
-    </div>
-  );
-
-  /* ──── واجهة الحاسوب: القائمة + المعاينة جانباً ──── */
-  const desktopView = (
-    <div className="hidden h-full lg:flex">
-      {/* القائمة — ثابتة العرض */}
-      {/* كان `w-64` ثابتاً (256px). داخل الشاشة الكاملة مع لوحة جانبية
-          مفتوحة تنكمش المعاينة إلى شريط ضيّق على اليسار — وهو ما ظهر
-          عندك. الآن نسبة من العرض بحدّ أدنى وأقصى، فتتنفّس المعاينة. */}
-      <div className="flex w-[min(38%,16rem)] min-w-[168px] shrink-0 flex-col border-l border-border">
-        <FileListPane
-          files={files}
-          isOwner={isOwner}
-          uploading={uploading}
-          progress={progress}
-          connected={connected}
-          ready={ready}
-          selected={selected}
-          input={input}
-          user={user}
-          roomId={roomId}
-          onSelect={selectFile}
-          onConnect={connect}
-          onUploadClick={() => input.current?.click()}
-        />
-      </div>
-
-      {/* منطقة المعاينة */}
-      <div className="flex-1 overflow-hidden">
-        {selected ? (
-          <InlinePreview file={selected} roomId={roomId} isOwner={isOwner} onClose={() => setSelected(null)} />
-        ) : (
-          <div className="grid h-full place-items-center p-4 text-center text-sm text-text-muted sm:p-8">
-            <div>
-              <FontAwesomeIcon icon={faFile} className="h-12 w-12 opacity-20" />
-              <p className="mt-3 text-balance">اختر ملفاً من القائمة لعرضه هنا</p>
+          {mine.map((u) => (
+            <div key={u.key} className="bz-rf-row" data-s={u.state}>
+              <span className="bz-rf-ic" data-v={kindOf(u.file).view}><Glyph name={ICON[kindOf(u.file).view]} /></span>
+              <div>
+                <strong dir="auto">{u.file.name}</strong>
+                {u.state === "bad" ? <small role="alert">{u.why}</small> : <>
+                  <small>{u.state === "wait" ? "ينتظر دوره" : u.pct >= 100 ? "نكمل الإضافة…" : `${u.pct}% من ${sizeText(u.file.size)}`}</small>
+                  <i className="bz-rf-bar" role="progressbar" aria-label={`رفع ${u.file.name}`} aria-valuenow={u.pct} aria-valuemin={0} aria-valuemax={100}><b style={{ width: `${u.pct}%` }} /></i>
+                </>}
+              </div>
+              <button type="button" className="bz-rf-x" onClick={() => cancel(u)} aria-label={`إلغاء رفع ${u.file.name}`}><Glyph name="x" size={18} /></button>
+              {u.state === "bad" && !u.final && <button type="button" className="bz-rf-btn" onClick={() => retry(u.key)}>إعادة</button>}
             </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
+          ))}
 
-  return (
-    <>
-      <input ref={input} type="file" hidden onChange={handleUpload} />
-      {uploading && <UploadBar progress={progress} />}
-      <div className="h-full">
-        {mobileView}
-        {desktopView}
-      </div>
-    </>
-  );
-}
-
-/* ─── قائمة الملفات (مشتركة بين الهاتف والحاسوب) ─── */
-function FileListPane({
-  files, isOwner, uploading, progress, connected, ready, selected,
-  input, user, roomId, onSelect, onConnect, onUploadClick,
-}: {
-  files: RoomFile[];
-  isOwner: boolean;
-  uploading: boolean;
-  progress: number;
-  connected: boolean;
-  ready: boolean;
-  selected: RoomFile | null;
-  input: React.RefObject<HTMLInputElement | null>;
-  user: any;
-  roomId: string;
-  onSelect: (f: RoomFile) => void;
-  onConnect: () => void;
-  onUploadClick: () => void;
-}) {
-  return (
-    <div className="flex h-full flex-col">
-      {/* رأس القائمة */}
-      <div className="bz-pane-own flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2.5">
-        <h2 className="text-sm font-bold">ملفّات القسم</h2>
-        {isOwner && (
-          isDriveConfigured() ? (
-            !connected ? (
-              <button
-                onClick={onConnect}
-                disabled={!ready}
-                className="flex items-center gap-1.5 rounded-md bg-gradient-primary px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
-              >
-                <FontAwesomeIcon icon={faLink} className="h-3.5 w-3.5" />
-                ربط Google
-              </button>
-            ) : (
-              <button
-                onClick={onUploadClick}
-                disabled={uploading}
-                className="flex items-center gap-1.5 rounded-md bg-gradient-primary px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
-              >
-                <FontAwesomeIcon icon={uploading ? faSpinner : faFileArrowUp} className={`h-3.5 w-3.5 ${uploading ? "animate-spin" : ""}`} />
-                {uploading ? `${progress}%` : "رفع"}
-              </button>
-            )
-          ) : null
-        )}
-      </div>
-
-      {/* القائمة */}
-      <div className="flex-1 overflow-y-auto p-2 space-y-1">
-        {files.length === 0 ? (
-          <div className="py-10 text-center">
-            <FontAwesomeIcon icon={faFile} className="h-8 w-8 text-text-muted opacity-30" />
-            <p className="mt-2 text-xs text-text-muted">لا ملفات بعد</p>
-          </div>
-        ) : (
-          files.map((f) => {
-            const { icon, color } = fileIcon(f.name);
-            const isSelected = selected?.id === f.id;
-            const canDelete = isOwner || f.uploaderId === user?.uid;
+          {files === null ? <div className="bz-rf-msg"><i className="bz-rf-spin" /></div> : files.map((f) => {
+            const k = kindOf(f);
             return (
-              <div
-                key={f.id}
-                className={`group flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 transition-all ${
-                  isSelected
-                    ? "border-primary bg-primary/5"
-                    : "border-transparent hover:border-border hover:bg-surface"
-                }`}
-                onClick={() => onSelect(f)}
-              >
-                <FontAwesomeIcon icon={icon} className={`h-5 w-5 shrink-0 ${color}`} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium leading-tight">{f.name}</p>
-                  <p className="text-[10px] text-text-muted">{f.uploaderName}</p>
-                </div>
-                {canDelete && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void bzConfirm({ title: "حذف الملف؟", confirmLabel: "حذف", danger: true }).then((ok) => { if (ok) deleteRoomFile(roomId, f); });
-                    }}
-                    aria-label="حذف"
-                    className="hidden h-7 w-7 place-items-center rounded text-text-muted hover:bg-danger/10 hover:text-danger group-hover:grid"
-                  >
-                    <FontAwesomeIcon icon={faTrash} className="h-3.5 w-3.5" />
-                  </button>
-                )}
+              <div key={f.id} className="bz-rf-row" data-on={f.id === sel || undefined}>
+                <button type="button" className="bz-rf-open" onClick={() => open(f.id)}>
+                  <span className="bz-rf-ic" data-v={k.view}><Glyph name={ICON[k.view]} /></span>
+                  <span><strong dir="auto">{f.name}</strong><small>{[f.driveId ? "Drive" : k.tag, f.size && sizeText(f.size), f.uploaderName].filter(Boolean).join("، ")}</small></span>
+                </button>
+                {(isOwner || (canAdd && f.uploaderId === uid)) && <button type="button" className="bz-rf-x" onClick={() => void del(f)} aria-label={`حذف ${f.name}`}><Glyph name="trash" size={19} /></button>}
               </div>
             );
-          })
-        )}
+          })}
+          {empty && !canAdd && <div className="bz-rf-msg"><span className="bz-rf-ic"><Glyph name="file" size={30} /></span><p>لا ملفّات بعد. حين يضيف الأستاذ درساً أو تمارين تجدها هنا.</p></div>}
+          {canAdd && <button type="button" className="bz-rf-link" onClick={() => void addLink()}><Glyph name="link" size={17} />إضافة برابط Google Drive</button>}
+        </section>
+        <section className="bz-rf-side">
+          {file ? <Preview key={file.id} file={file} roomId={roomId} isOwner={isOwner} onClose={() => open(null)} />
+            : <div className="bz-rf-msg"><span className="bz-rf-ic"><Glyph name="file" size={30} /></span><p>{isOwner ? "اضغط على ملفّ ليظهر هنا وعند التلاميذ." : "اضغط على ملفّ لتفتحه."}</p></div>}
+        </section>
       </div>
+      {drag && <div className="bz-rf-dropping" aria-hidden="true">أفلت الملفّات هنا</div>}
     </div>
   );
 }

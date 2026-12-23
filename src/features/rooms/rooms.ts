@@ -1,4 +1,5 @@
 // عمليات الغرف والدردشة — Realtime Database (مجاني بلا فوترة)
+import { removeUploaded } from "@/features/rooms/room-file-client";
 import {
   ref,
   get,
@@ -323,7 +324,9 @@ export interface RoomFile {
   uploaderName: string;
   uploaderId?: string;
   attachmentId?: string; // قديم: base64
-  driveId?: string; // جديد: Google Drive
+  driveId?: string; // Google Drive
+  r2?: boolean; // مرفوع من الجهاز إلى تخزيننا (room-file-client.ts)
+  size?: number;
   kind?: "notes-pdf" | "upload";
   createdAt: number;
 }
@@ -365,6 +368,7 @@ export async function addRoomFile(
 }
 
 export async function deleteRoomFile(roomId: string, file: RoomFile) {
+  if (file.r2) { await removeUploaded(file.id); return; }
   await remove(ref(rtdb, `rooms/${roomId}/files/${file.id}`));
   if (file.attachmentId) await remove(ref(rtdb, `rooms/${roomId}/attachments/${file.attachmentId}`));
 }

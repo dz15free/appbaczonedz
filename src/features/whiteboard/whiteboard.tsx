@@ -2985,6 +2985,7 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
         fullRedraw();
       },
       snapshot,
+      shapes: () => shapes.current.map((s) => ({ kind: s.kind as KitShape["kind"], points: s.points, text: s.text })),
       rewind: startRewind,
       live: stopRewind,
       page: activePage,

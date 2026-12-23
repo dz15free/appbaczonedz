@@ -40,6 +40,8 @@ import { PollCard } from "@/features/rooms/qism/poll-card";
 import { STEP_NAMES, chosenSteps, useMics, usePulse, useQism, type HalqaWay } from "@/features/rooms/qism/use-qism";
 import { useRoomLogic } from "@/features/rooms/qism/use-room-logic";
 import { useNotebook } from "@/features/rooms/qism/notebook";
+import { BoardPage, savePage } from "@/features/rooms/qism/board-page";
+import { boardText, handImage } from "@/features/rooms/qism/board-text";
 import { Tips, useTips } from "@/features/rooms/qism/tips";
 import { Guide, guideTitle } from "@/features/rooms/qism/guide";
 import { Door, markInside, wasInside } from "@/features/rooms/qism/door";
@@ -369,7 +371,8 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const copyBoard = () => {
     const img = board.current?.isEmpty() ? null : board.current?.snapshot();
     if (!img) { toast.info("السبورة فارغة الآن"); return; }
-    book.addPage(img);
+    const on = board.current?.shapes() ?? [];
+    book.addPage({ img, text: boardText(on), hand: handImage(on) ?? undefined });
     toast.success("نُسخت السبورة إلى كرّاسك");
     /* يرى صفحته في الكرّاس مباشرة. على الشاشة العريضة الكرّاس ظاهر بجانبه أصلاً */
     if (panel !== "exit" && !(wide && !panel && !isOwner && !exam && !watch)) open("book");
@@ -867,6 +870,8 @@ function PinnedText({ text }: { text: string }) {
 /* ── الكرّاس ── */
 function Notebook({ book, onCopy, canCopy }: { book: ReturnType<typeof useNotebook>; onCopy: () => void; canCopy: boolean }) {
   const [big, setBig] = useState<string | null>(null);
+  const closeBig = useCallback(() => setBig(null), []);
+  const page = book.pages.find((p) => p.id === big);
   return (
     <div className="q-nb">
       <textarea value={book.text} onChange={(e) => book.setText(e.target.value)} placeholder="اكتب هنا ما فهمته بكلماتك…" aria-label="ملاحظاتي" />
@@ -875,21 +880,20 @@ function Notebook({ book, onCopy, canCopy }: { book: ReturnType<typeof useNotebo
           {[...book.pages].reverse().map((p) => (
             <figure key={p.id}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <button type="button" onClick={() => setBig(p.img)} aria-label="تكبير صورة السبورة"><img src={p.img} alt="صورة السبورة" /></button>
-              <figcaption>{new Date(p.at).toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })}<button type="button" onClick={() => book.delPage(p.id)}>حذف</button></figcaption>
+              <button type="button" onClick={() => setBig(p.id)} aria-label="فتح الصفحة: الصورة ونصّها"><img src={p.img} alt="صورة السبورة" /></button>
+              <figcaption>
+                <time>{new Date(p.at).toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })}</time>
+                <button type="button" onClick={() => setBig(p.id)} title="نصّ السبورة لنسخه">النصّ</button>
+                <button type="button" onClick={() => void savePage(p)} title="حفظ الصورة في الجهاز">حفظ</button>
+                <button type="button" className="q-nb-del" onClick={() => book.delPage(p.id)}>حذف</button>
+              </figcaption>
             </figure>
           ))}
         </div>
       )}
       <button type="button" className="q-btn q-soft" onClick={onCopy} disabled={!canCopy}><Glyph name="plus" />انسخ السبورة إلى الكرّاس</button>
       {book.failed && <p role="alert">تعذّر الحفظ في هذا الجهاز. انقل ملاحظاتك قبل الخروج.</p>}
-      {big && (
-        <div className="q-nb-big" role="dialog" aria-label="صورة السبورة">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={big} alt="صورة السبورة" />
-          <button type="button" className="q-btn" onClick={() => setBig(null)}><Glyph name="x" />إغلاق</button>
-        </div>
-      )}
+      {page && <BoardPage page={page} onClose={closeBig} onChange={(p) => book.setPage(page.id, p)} />}
     </div>
   );
 }
