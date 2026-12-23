@@ -9,7 +9,7 @@ import type { RaisedHand } from "@/features/rooms/rooms";
 /* الطاولات: القسم كما يراه الأستاذ من مكانه. رافعو الأيدي أوّلاً. */
 
 export function Desks({
-  members, hands, mics, speaking, ownerId, myUid, mods, onGrant, onRevoke, onLower, onMod, onKick, onAll, max, peers,
+  members, hands, mics, speaking, ownerId, myUid, mods, pens, openTalk, openPen, onPen, onGrant, onRevoke, onLower, onMod, onKick, onAll, max, peers,
 }: {
   members: PresenceMember[];
   hands: RaisedHand[];
@@ -18,6 +18,11 @@ export function Desks({
   ownerId: string;
   myUid: string;
   mods: Set<string>;
+  pens: Set<string>;
+  /** الكلام أو الكتابة مفتوحان للجميع: لا إذن يُعطى لواحد */
+  openTalk?: boolean;
+  openPen?: boolean;
+  onPen?: (uid: string) => void;
   onGrant?: (uid: string) => void;
   onRevoke?: (uid: string) => void;
   onLower?: (uid: string) => void;
@@ -71,11 +76,12 @@ export function Desks({
             {open === m.uid && can && (
               <div className="q-desk-menu" role="menu">
                 <strong>{m.name}</strong>
-                {mics[m.uid]?.allowed
+                {openTalk ? null : mics[m.uid]?.allowed
                   ? <button type="button" role="menuitem" className="q-dm-main" onClick={() => { onRevoke?.(m.uid); setOpen(null); }}><Glyph name="micoff" />إنهاء الكلمة</button>
                   : <button type="button" role="menuitem" className="q-dm-main" onClick={() => { onGrant?.(m.uid); setOpen(null); }}><Glyph name="mic" />إعطاء الكلمة</button>}
                 {h ? <button type="button" role="menuitem" onClick={() => { onLower?.(m.uid); setOpen(null); }}>إنزال اليد</button> : null}
-                <button type="button" role="menuitem" onClick={() => { onMod?.(m.uid); setOpen(null); }}>{mods.has(m.uid) ? "إلغاء المساعد" : "تعيين مساعد"}</button>
+                {!openPen && !mods.has(m.uid) && <button type="button" role="menuitem" onClick={() => { onPen?.(m.uid); setOpen(null); }}><Glyph name="pen" />{pens.has(m.uid) ? "استرجاع القلم" : "إعطاء القلم"}</button>}
+                <button type="button" role="menuitem" onClick={() => { onMod?.(m.uid); setOpen(null); }}><Glyph name="shield" />{mods.has(m.uid) ? "إلغاء الإشراف" : "ترقية إلى مشرف"}</button>
                 <button type="button" role="menuitem" className="q-dm-out" onClick={() => { onKick?.(m.uid); setOpen(null); }}>إخراج من القسم</button>
               </div>
             )}

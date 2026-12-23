@@ -779,7 +779,7 @@ export function RoomNotes({
       {/* ── الترويسة ── */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-border bg-surface px-3 py-2">
         <FontAwesomeIcon icon={faNoteSticky} className="h-4 w-4 shrink-0 text-amber-500" />
-        <span className="text-[13.5px] font-extrabold text-text-primary">ملاحظات مشتركة</span>
+        <span className="bz-own-t text-[13.5px] font-extrabold text-text-primary">مطويّة الدرس</span>
         {editable && saving === "saving" && <span className="text-[11px] font-bold text-text-muted">جارٍ الحفظ…</span>}
         {editable && saving === "saved" && !unpublished && <span className="text-[11px] font-bold text-secondary">محفوظ ✓</span>}
 

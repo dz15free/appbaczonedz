@@ -7,7 +7,7 @@ import type { User } from "firebase/auth";
 import { useMediaQuery } from "@/lib/use-media";
 import { enterFullscreen, exitFullscreen, useFullscreenState, canHideBrowserChrome } from "@/lib/fullscreen";
 import { LiveAvatar } from "@/components/ui/live-avatar";
-import { bzPrompt } from "@/components/ui/confirm";
+import { bzConfirm, bzPrompt } from "@/components/ui/confirm";
 import { toast } from "@/components/ui/toast";
 import { subjectName } from "@/lib/constants";
 import { ChatPanel } from "@/features/chat/chat-panel";
@@ -16,7 +16,7 @@ import { useScreen } from "@/features/voice/screen-store";
 import { useSpeaking } from "@/features/voice/speaking-store";
 import { createAccessCode } from "@/features/paid/paid-access";
 import { RoomStage } from "@/features/rooms/room-stage";
-import { ParticipantsPanel } from "@/features/rooms/participants-panel";
+import { PeopleList } from "@/features/rooms/qism/people-list";
 import { RoomPollPanel, CreatePollModal } from "@/features/rooms/room-poll";
 import { RoomTimerButton, RoomTimerDisplay } from "@/features/rooms/room-timer";
 import { RoomActivityToasts } from "@/features/rooms/room-activity-toasts";
@@ -32,7 +32,7 @@ import { RateTeacherSheet } from "@/features/community/teacher-rating-ui";
 import { ContentRatingSheet } from "@/features/community/content-rating";
 import { AskPanel, QuestionCard, QuestionsPanel, questionShapes, useMyQuestions } from "@/features/rooms/qism/questions";
 import {
-  type OwnerStatus, type Room, demoteMod, kickUser, promoteToMod, setOwnerStatus, setRoomVisibility,
+  type OwnerStatus, type Room, demoteMod, givePen, kickUser, promoteToMod, setOwnerStatus, setRoomVisibility,
 } from "@/features/rooms/rooms";
 import type { BoardApi, KitShape } from "@/features/whiteboard/night";
 import { Glyph, type GlyphName } from "@/features/rooms/qism/glyph";
@@ -98,7 +98,10 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const x = useRoomLogic({ room, user, role, access, entered: true });
   const { roomId, isOwner, isPrivileged, live, exam } = x;
   const q = useQism(roomId, isOwner, live);
-  const peers = !!q.state.peers;
+  const mates = !!(q.state.mates ?? q.state.peers);
+  /** السبورة مفتوحة للجميع بقرار صاحب الغرفة */
+  const openBoard = !!q.state.peers && q.state.mates !== undefined;
+  const boss = mates ? "صاحب الغرفة" : "الأستاذ";
   const steps = chosenSteps(q.state.steps);
   const step = Math.max(0, Math.min(q.state.step ?? 0, steps.length - 1));
   const running = !!q.state.stepAt && steps.length > 0;
@@ -108,8 +111,29 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const sc = useScreen();
   const challenge = useChallenge(roomId);
   const book = useNotebook(user.uid, roomId, room.name);
-  const kind = peers ? "peers" : isOwner ? "host" : "guest";
-  const canDraw = isPrivileged || peers;
+  const kind = mates ? "peers" : isOwner ? "host" : "guest";
+  const canDraw = isPrivileged || openBoard || x.pens.has(user.uid);
+  /* الهاتف: من أخذ الإذن يرى السبورة صغيرة بلا أدوات حتى يضغط «اكتب» */
+  const [pen, setPen] = useState(false);
+  const could = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (!live || isOwner) return;
+    if (could.current === false && canDraw) toast.success("يمكنك الكتابة على السبورة الآن");
+    if (!canDraw) setPen(false);
+    could.current = canDraw;
+  }, [canDraw, live, isOwner]);
+  const wasMod = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (!live || isOwner) return;
+    if (wasMod.current === false && x.isMod) toast.success("أنت الآن من مشرفي هذا القسم");
+    wasMod.current = x.isMod;
+  }, [x.isMod, live, isOwner]);
+  const setMod = (uid: string) => void (x.mods.has(uid) ? demoteMod(roomId, uid) : promoteToMod(roomId, uid));
+  const setPenFor = (uid: string) => void (x.pens.has(uid) ? demoteMod(roomId, uid) : givePen(roomId, uid));
+  const kick = (uid: string) => {
+    const name = x.members.find((m) => m.uid === uid)?.name ?? "التلميذ";
+    void bzConfirm({ title: `إخراج ${name} من القسم؟`, body: "لن يستطيع العودة إلى هذا القسم بعدها.", confirmLabel: "إخراج", danger: true }).then((ok) => { if (ok) void kickUser(roomId, uid); });
+  };
   const w = useWatch(roomId, user.uid, isOwner, live);
   const [picking, setPicking] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
@@ -117,6 +141,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
 
   const wide = useMediaQuery("(min-width: 1000px)");
   const small = useMediaQuery("(max-width: 699px)");
+  const roomy = useMediaQuery("(min-height: 640px)");
   const mid = useMediaQuery("(max-width: 1240px)");
   const flat = useMediaQuery("(max-height: 520px) and (orientation: landscape)");
   const full = useFullscreenState();
@@ -296,14 +321,14 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   }, [halqa, ids, give]);
   const openHalqa = (topic: string, way: HalqaWay) => {
     const first = x.hands[0]?.uid ?? x.members.find((m) => m.uid !== room.ownerId)?.uid ?? room.ownerId;
-    q.patch({ halqa: { q: topic, way, ...(way === "turn" ? { turn: first, turnAt: Date.now(), sec: TURN_SEC } : {}) } });
+    q.patch({ halqa: { q: topic, way, ...(way === "turn" ? { turn: first, turnAt: Date.now(), sec: TURN_SEC } : { open: x.voiceOpen }) } });
     if (way === "turn" && first !== room.ownerId) x.grant(first);
     if (way === "free") x.setVoiceOpen(true);
     open(null);
   };
   const endHalqa = () => {
     if (halqa?.turn && halqa.turn !== room.ownerId) x.revoke(halqa.turn);
-    if (halqa?.way === "free" && !peers) x.setVoiceOpen(false);
+    if (halqa?.way === "free" && !halqa.open) x.setVoiceOpen(false);
     q.patch({ halqa: null });
   };
 
@@ -315,26 +340,26 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const stuckMine = x.members.some((m) => m.uid === user.uid && m.stuck);
   const pressStuck = () => {
     setStuck(roomId, user.uid, !stuckMine)
-      .then(() => { if (!stuckMine) toast.info("ظهر اسمك عند الأستاذ. اضغط «فهمت» حين تتّضح الفكرة."); })
+      .then(() => { if (!stuckMine) toast.info(`ظهر اسمك عند ${boss}. اضغط «فهمت» حين تتّضح الفكرة.`); })
       .catch(() => toast.error("لم تصل. أعد المحاولة."));
   };
 
   const leaveHalqa = () => { if (!halqa) return; endHalqa(); toast.info("انتهت الجلسة وعدنا إلى السبورة."); };
 
   /* ── الميكروفون ── */
-  const canTalk = isOwner || peers || x.voiceOpen || !!mics[user.uid]?.allowed;
+  const canTalk = isOwner || x.voiceOpen || !!mics[user.uid]?.allowed;
   const micText = !sc.toggleMic ? "نوصل الصوت…"
     : sc.micBusy ? "لحظة…"
     : sc.micOn ? (isOwner ? "القسم يسمعك" : "الجميع يسمعك")
-    : canTalk ? (isOwner || peers ? "الميكروفون مغلق" : "لك الكلمة") : "الميكروفون بإذن الأستاذ";
+    : canTalk ? (isOwner || x.voiceOpen ? "الميكروفون مغلق" : "لك الكلمة") : `الميكروفون بإذن ${boss}`;
   const pressMic = () => {
-    if (!canTalk) { if (!x.myHand) x.toggleHand(); toast.info("رفعنا يدك. يُفتح الميكروفون حين يعطيك الأستاذ الكلمة."); return; }
+    if (!canTalk) { if (!x.myHand) x.toggleHand(); toast.info(`رفعنا يدك. يُفتح الميكروفون حين يعطيك ${boss} الكلمة.`); return; }
     sc.toggleMic?.();
   };
   const muteAll = () => {
     x.setVoiceOpen(false);
     for (const [uid, m] of Object.entries(mics)) if (uid !== room.ownerId && (m.allowed || m.on)) x.revoke(uid);
-    toast.success("أُغلقت ميكروفونات التلاميذ");
+    toast.success("أُغلقت كلّ الميكروفونات");
   };
 
   const copyBoard = () => {
@@ -343,7 +368,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
     book.addPage(img);
     toast.success("نُسخت السبورة إلى كرّاسك");
     /* يرى صفحته في الكرّاس مباشرة. على الشاشة العريضة الكرّاس ظاهر بجانبه أصلاً */
-    if (panel !== "exit" && !(wide && !panel && !peers && !isOwner && !exam && !watch)) open("book");
+    if (panel !== "exit" && !(wide && !panel && !isOwner && !exam && !watch)) open("book");
   };
   const share = () => {
     const url = `${window.location.origin}/rooms/${roomId}`;
@@ -387,9 +412,9 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
 
   const micBtn = (
     <button
-      type="button" className="q-mic" data-tour="mic" data-on={sc.micOn || undefined} data-ready={(!sc.micOn && canTalk && !isOwner && !peers) || undefined}
+      type="button" className="q-mic" data-tour="mic" data-on={sc.micOn || undefined} data-ready={(!sc.micOn && canTalk && !isOwner && !x.voiceOpen) || undefined}
       data-off={!canTalk || undefined} disabled={!sc.toggleMic || sc.micBusy} onClick={pressMic}
-      aria-label={sc.micOn ? "إغلاق الميكروفون" : canTalk ? "فتح الميكروفون" : "الميكروفون يُفتح بإذن الأستاذ"}
+      aria-label={sc.micOn ? "إغلاق الميكروفون" : canTalk ? "فتح الميكروفون" : `الميكروفون يُفتح بإذن ${boss}`}
     ><Glyph name={sc.micOn ? "mic" : "micoff"} size={26} /></button>
   );
   const pulseBox = (
@@ -401,17 +426,16 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
         : <button type="button" className="q-btn" onClick={() => { pulse.clear(); q.patch({ round: Date.now() }); }}>سؤال: فهمتم؟</button>}
     </div>
   );
-  const askNow = !!q.state.round && (!isOwner || peers) && !pulse.done;
+  /* السؤال لمن في القسم لا لمن أرسله */
+  const askNow = !!q.state.round && !isOwner && !pulse.done;
 
   /* ── اللوحة الجانبيّة ── */
   const second = x.split.b && (exam || x.split.b !== tool) ? (x.split.b as WallId) : null;
-  /* الهاتف: الفيديو فوق والباقي تحته معاً. وغير ذلك مبدّل بين الاثنتين */
-  const stack = small && !!second && !exam && !sc.active && (tool === "video" || second === "video");
 
   const panelTitle: Record<PanelId, string> = {
-    class: others > 0 ? `الحاضرون (${others})` : "الحاضرون", chat: "الدردشة", ask: "اسأل الأستاذ", questions: "أسئلة بلا أسماء", tools: isOwner ? "أدوات الحصّة" : "أدواتي", files: "ملفّات القسم",
+    class: others > 0 ? `الحاضرون (${others})` : "الحاضرون", chat: "الدردشة", ask: mates ? "سؤال دون اسمك" : "اسأل الأستاذ", questions: "أسئلة بلا أسماء", tools: isOwner ? "أدوات الحصّة" : "أدواتي", files: "ملفّات القسم",
     notes: "مطويّة الدرس", book: "كرّاسي", equation: edit ? "تعديل المعادلة" : "معادلة", curve: "منحنى دالّة", guide: guideTitle(kind), halqa: "الجلسة", pin: "يبقى مكتوباً", steps: "مسار الحصّة", poll: "الاستطلاع",
-    exit: isOwner && !peers ? "إنهاء الحصّة" : "الخروج من القسم", kit: "حقيبة المادّة", status: "حالتي", privacy: "من يدخل إلى القسم؟", second: "شاشة ثانية",
+    exit: isOwner && !mates ? "إنهاء الحصّة" : "الخروج من القسم", kit: "حقيبة المادّة", status: "حالتي", privacy: "من يدخل إلى القسم؟", second: "شاشة ثانية",
   };
   const panelBody = (): ReactNode => {
     switch (panel) {
@@ -420,16 +444,19 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
         <div className="q-pad">
           <div className="q-two">
             <button type="button" className="q-btn q-soft" onClick={act(() => (isPrivileged ? setInvite(true) : share()))}><Glyph name="link" />دعوة</button>
-            {isOwner && !peers && <button type="button" className="q-btn" onClick={muteAll}><Glyph name="micoff" />إيقاف كلّ الميكروفونات</button>}
+            {isOwner && <button type="button" className="q-btn" onClick={muteAll}><Glyph name="micoff" />إيقاف كلّ الميكروفونات</button>}
           </div>
-          {isOwner && !peers && (
-            <label className="q-switch"><input type="checkbox" checked={x.voiceOpen} onChange={(e) => x.setVoiceOpen(e.target.checked)} /><span><strong>الكلام مفتوح للجميع</strong>كلّ تلميذ يفتح ميكروفونه دون إذن.</span></label>
+          {isOwner && (
+            <>
+              <label className="q-switch"><input type="checkbox" checked={x.voiceOpen} onChange={(e) => x.setVoiceOpen(e.target.checked)} /><span><strong>الكلام مفتوح للجميع</strong>كلّ واحد يفتح ميكروفونه دون إذن.</span></label>
+              <label className="q-switch"><input type="checkbox" checked={openBoard} onChange={(e) => q.patch({ mates, peers: e.target.checked })} /><span><strong>الكتابة مفتوحة للجميع</strong>كلّ واحد يكتب على السبورة. لشخص واحد فقط: زرّ «القلم» بجانب اسمه.</span></label>
+            </>
           )}
-          <ParticipantsPanel
-            members={x.members} hands={x.hands} mods={x.mods} ownerId={room.ownerId} myUid={user.uid} isOwner={isOwner} ownerStatus={x.ownerStatus}
-            onPromote={isOwner ? (uid) => void (x.mods.has(uid) ? demoteMod(roomId, uid) : promoteToMod(roomId, uid)) : undefined}
-            onKick={isPrivileged ? (uid) => void kickUser(roomId, uid) : undefined}
-            onGrantMic={isOwner ? x.grant : undefined}
+          <PeopleList
+            members={x.members} hands={x.hands} mods={x.mods} mics={mics} ownerId={room.ownerId} myUid={user.uid} isOwner={isOwner} boss={boss}
+            voiceOpen={x.voiceOpen} boardOpen={openBoard} onGrant={x.grant} onRevoke={x.revoke}
+            pens={x.pens} onPen={setPenFor} onMod={setMod}
+            onKick={isPrivileged ? kick : undefined}
           />
         </div>
       );
@@ -511,7 +538,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           { t: "القسم", items: [
             { g: "pin", t: "يبقى مكتوباً", d: "قانون يظلّ ظاهراً طول الحصّة", on: !!q.state.pinned, run: () => open("pin") },
             { g: "flag", t: "مسار الحصّة", d: steps.length ? steps.map((k) => k.t).join("، ") : "اختياري: مراحل تحدّدها أنت", run: () => open("steps") },
-            { g: "group", t: "الحاضرون", d: "الكلمة والمساعدون", badge: x.hands.length, run: () => open("class") },
+            { g: "group", t: "الحاضرون", d: "الكلمة، القلم، والمشرفون", badge: x.hands.length, run: () => open("class") },
             { g: "door", t: "من يدخل؟", d: room.type === "private" ? "الآن: بالدعوة فقط" : "الآن: الجميع", run: () => open("privacy") },
             room.isPaid && { g: "key" as GlyphName, t: "كود الدخول", d: "لتلميذ دفع ثمن الحصّة", run: act(() => void accessCode()) },
             { g: "bell", t: "حالتي", d: "متاح، مشغول، سأعود", run: () => open("status") },
@@ -525,9 +552,9 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           ] },
         ] : [
           { t: "الحصّة", items: [
-            { g: "q", t: "اسأل الأستاذ", d: "سؤال مكتوب دون اسمك", run: () => open("ask") },
+            { g: "q", t: mates ? "سؤال دون اسمك" : "اسأل الأستاذ", d: mates ? "يصل إلى صاحب الغرفة" : "سؤال مكتوب دون اسمك", run: () => open("ask") },
             { g: "file", t: "ملفّات القسم", d: "الدروس والتمارين", run: () => open("files") },
-            { g: "note", t: "مطويّة الدرس", d: "ما كتبه الأستاذ", run: () => open("notes") },
+            { g: "note", t: "مطويّة الدرس", d: `ما كتبه ${boss}`, run: () => open("notes") },
             { g: "group", t: "الحاضرون", d: "من معك في القسم", run: () => open("class") },
             { g: "chat", t: "الدردشة", d: "رسائل القسم", badge: small ? 0 : x.unread, run: () => open("chat") },
           ] },
@@ -561,6 +588,16 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
 
   /* على الهاتف تنزل بطاقة السؤال تحت السبورة: التلميذ يجيب عمّا يراه */
   const under = small && !isOwner && !exam && !night && !watch;
+  const penning = under && canDraw && pen && onBoard;
+  const tray = canDraw && (!under || penning);
+  /* الهاتف: الشاشتان معاً، الفيديو أو السبورة فوق والباقي تحته. ومن يكتب، أو
+     شاشته قصيرة، أو لا فيديو عنده ولا سبورة: مبدّل بين الاثنتين */
+  const pair = (t: string) => tool === t || second === t;
+  const beside = !!sc.active && sc.dock === "side"; /* حاسوب الأستاذ بجانب الأداة */
+  const canStack = under && roomy && !penning;
+  const stack = small && !exam && (beside ? canStack : !!second && !sc.active && (pair("video") || (canStack && pair("whiteboard"))));
+  /* ملفّ أو مطويّة: القراءة تحتاج الطول كلّه لا نصف الشاشة */
+  const reading = (!!second || beside) && under && (pair("files") || pair("notes"));
   const chatBadge = x.unread > 0 && <b className="q-badge" key={x.unread}>{x.unread > 99 ? "99+" : x.unread}</b>;
   const chatPeek = x.peek && !exam && !panel && <button type="button" className="q-peek" onClick={() => open("chat")}><strong>{x.peek.name}</strong><span>{x.peek.text}</span></button>;
   const askCard = (
@@ -578,7 +615,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const ownerIn = isOwner || x.members.some((m) => m.uid === room.ownerId);
   const pres = !ownerIn ? "out" : x.ownerStatus === "busy" || x.ownerStatus === "brb" ? x.ownerStatus : ownerLoud ? "loud" : "in";
   const presText = { out: "خارج القسم الآن", busy: "انشغال قصير", brb: "عودة بعد قليل", loud: "على الميكروفون", in: "في القسم" }[pres];
-  const ownerName = room.ownerName || (peers ? "صاحب الغرفة" : "الأستاذ");
+  const ownerName = room.ownerName || boss;
   const away = pres === "busy" || pres === "brb";
   /* الخروج لحظةً (انقطاع قصير) لا يُعلن */
   const [gone, setGone] = useState(false);
@@ -603,8 +640,8 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
 
   return (
     <main
-      ref={main} className="q-room" data-kind={isOwner || peers ? "host" : "guest"} data-panel={docked || undefined} data-small={small || undefined} data-flat={flat || undefined}
-      data-watch={watch ? (picking ? "pick" : "on") : undefined} data-exam={exam ? "" : undefined} data-night={night || undefined} data-kb={kb || undefined} data-two={second ? (!small ? "wide" : stack ? "stack" : "tabs") : undefined} dir="rtl"
+      ref={main} className="q-room" data-kind={isOwner ? "host" : "guest"} data-panel={docked || undefined} data-small={small || undefined} data-flat={flat || undefined}
+      data-watch={watch ? (picking ? "pick" : "on") : undefined} data-pen={penning || undefined} data-read={reading || undefined} data-exam={exam ? "" : undefined} data-night={night || undefined} data-kb={kb || undefined} data-two={second || beside ? (!small ? "wide" : stack ? "stack" : "tabs") : undefined} dir="rtl"
     >
       {watch && w.thumb && <div className="q-amb" aria-hidden="true"><i style={{ backgroundImage: `url(${w.thumb})` }} /></div>}
       <header className="q-head">
@@ -639,11 +676,11 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           {/* على الهاتف لا رمز بلا اسم: الاستفهام والنقاط الثلاث لا تقول ما وراءها */}
           {small ? !watch && (isOwner
             ? <button type="button" className="q-btn q-named" aria-pressed={!!second} onClick={() => open("second")}><Glyph name="split" size={18} />شاشة ثانية</button>
-            : <button type="button" className="q-btn q-named" onClick={() => open("guide")}><Glyph name="book" size={18} />{peers ? "كيفاش تقراو؟" : guideTitle(kind)}</button>)
+            : <button type="button" className="q-btn q-named" onClick={() => open("guide")}><Glyph name="book" size={18} />{mates ? "كيفاش تقراو؟" : guideTitle(kind)}</button>)
             : <button type="button" className="q-btn q-sq" onClick={() => open(panel === "guide" ? null : "guide")} aria-label={guideTitle(kind)} title={guideTitle(kind)}><Glyph name="q" /></button>}
           {watch && isOwner && <button type="button" className={`q-btn${small ? " q-named" : ""}`} onClick={() => x.pickTool("whiteboard")}><Glyph name="pen" />السبورة</button>}
           {small && watch && <button type="button" className="q-btn q-named" onClick={() => open("tools")}><Glyph name="apps" size={18} />{isOwner ? "الأدوات" : "أدواتي"}</button>}
-          <button type="button" className="q-btn q-sq q-out" onClick={() => open("exit")} aria-label={isOwner && !peers ? "إنهاء الحصّة" : "الخروج من القسم"}><Glyph name="out" /></button>
+          <button type="button" className="q-btn q-sq q-out" onClick={() => open("exit")} aria-label={isOwner && !mates ? "إنهاء الحصّة" : "الخروج من القسم"}><Glyph name="out" /></button>
         </div>
       </header>
 
@@ -674,7 +711,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
                 onPickTool={isOwner ? x.pickTool : undefined} onRatio={isOwner ? x.setRatio : undefined} onSwap={isOwner ? x.swapPanes : undefined}
                 onCloseSecond={isOwner ? x.closeSecond : undefined} onExpand={isOwner ? x.expandPane : undefined} examPaused={isExamPaused(exam)}
                 onVideoEnded={w.next} onVideoPicking={setPicking}
-                board={{ stack, picking, canDraw, apiRef: board, kitOpen: (kitOpen && wide && !panel) || panel === "kit", quick: canDraw ? quick : undefined, onEditMath: canDraw ? editMath : undefined, onToggleKit: canDraw ? toggleKit : undefined, onRewind }}
+                board={{ stack, pen: penning, picking, canDraw: tray, apiRef: board, kitOpen: (kitOpen && wide && !panel) || panel === "kit", quick: tray ? quick : undefined, onEditMath: tray ? editMath : undefined, onToggleKit: tray ? toggleKit : undefined, onRewind }}
                 examLayer={exam ? <ExamStage roomId={roomId} roomName={room.name} session={exam} isOwner={isOwner} uid={user.uid} userName={user.displayName || "تلميذ"} present={Math.max(0, others - 1)} onLeaveRoom={() => router.push("/rooms")} /> : undefined}
               />
               {isOwner && stuck.length > 0 && !exam && (
@@ -699,16 +736,16 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
             <ChatPanel
               roomId={roomId} isOwner={isOwner} canModerate={isPrivileged}
               lead={<WatchCards roomId={roomId} roomName={room.name} isPrivate={room.type === "private"} isOwner={isOwner} me={{ uid: user.uid, name: user.displayName || "تلميذ" }} inside={inside} onPrivacy={() => open("privacy")} onMore={() => (isOwner ? setInvite(true) : open("class"))} />}
-              start={small ? <>{micBtn}{!isOwner && !peers && <button type="button" className="q-now-b q-wh" aria-pressed={!!x.myHand} onClick={x.toggleHand} aria-label={x.myHand ? "إنزال اليد" : "ارفع يدك"}><Glyph name="hand" /></button>}</> : undefined}
+              start={small ? <>{micBtn}{!isOwner && <button type="button" className="q-now-b q-wh" aria-pressed={!!x.myHand} onClick={x.toggleHand} aria-label={x.myHand ? "إنزال اليد" : "ارفع يدك"}><Glyph name="hand" /></button>}</> : undefined}
             />
           </section>
         )}
 
-        {!isOwner && !peers && wide && !docked && !exam && !watch && (
+        {!isOwner && wide && !docked && !exam && !watch && (
           <aside className="q-side">
             <div className="q-teacher" data-loud={ownerLoud || undefined}>
               <LiveAvatar uid={room.ownerId} name={room.ownerName || "؟"} size="lg" />
-              <div><strong>{room.ownerName || "الأستاذ"}</strong><span><b className="q-pres" data-s={pres}>{presText}</b></span></div>
+              <div><strong>{ownerName}</strong><span><b className="q-pres" data-s={pres}>{presText}</b></span></div>
             </div>
             <div className="q-book" data-tour="copy"><h2><Glyph name="book" />كرّاسي</h2><Notebook book={book} onCopy={copyBoard} canCopy={onBoard} /></div>
           </aside>
@@ -731,8 +768,9 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           {pollCard}
           <div className="q-under-top">
             <LiveAvatar uid={room.ownerId} name={room.ownerName || "؟"} size="sm" />
-            <strong dir="auto">{peers ? "الزملاء" : room.ownerName}</strong><span>{peers ? others > 0 && `${others} في القسم` : <b className="q-pres" data-s={pres}>{presText}</b>}</span>
-            <button type="button" className="q-mini" data-tour="copy" onClick={copyBoard} disabled={!onBoard}><Glyph name="book" size={17} />انسخ السبورة</button>
+            <strong dir="auto">{ownerName}</strong><span><b className="q-pres" data-s={pres}>{presText}</b></span>
+            <button type="button" className="q-mini" data-tour="copy" data-icon={(canDraw && onBoard) || undefined} onClick={copyBoard} disabled={!onBoard} aria-label="انسخ السبورة"><Glyph name="book" size={17} /><span>انسخ السبورة</span></button>
+            {canDraw && onBoard && <button type="button" className="q-mini q-mini-pen" aria-pressed={penning} onClick={() => setPen((p) => !p)}><Glyph name={penning ? "check" : "pen"} size={17} />{penning ? "انتهيت" : "اكتب"}</button>}
           </div>
           {two ? (
             <button type="button" className="q-lastmsg" onClick={() => open("chat")} aria-label={x.unread > 0 ? `افتح الدردشة، ${x.unread} رسائل جديدة` : "افتح الدردشة"}>
@@ -742,7 +780,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
         </section>
       )}
 
-      {small && isOwner && !exam && !night && !watch && <Desks peers={peers} {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods }} ownerId={room.ownerId} myUid={user.uid} onGrant={x.grant} onRevoke={x.revoke} onLower={x.lower} onMod={(uid) => void (x.mods.has(uid) ? demoteMod(roomId, uid) : promoteToMod(roomId, uid))} onKick={(uid) => void kickUser(roomId, uid)} onAll={() => open("class")} max={30} />}
+      {small && isOwner && !exam && !night && !watch && <Desks peers={mates} {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods, pens: x.pens }} openTalk={x.voiceOpen} openPen={openBoard} ownerId={room.ownerId} myUid={user.uid} onGrant={x.grant} onRevoke={x.revoke} onLower={x.lower} onMod={setMod} onPen={setPenFor} onKick={kick} onAll={() => open("class")} max={30} />}
 
       {!(watch && small && !flat) && <footer className="q-foot">
         {isOwner ? (small ? (
@@ -756,15 +794,13 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
         ) : (
           <>
             <div className="q-micbox">{micBtn}<div><strong>{micText}</strong><span>{sc.micOn ? "اضغط لإغلاق الميكروفون" : "اضغط لتتكلّم"}</span></div></div>
-            <Desks peers={peers} {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods }} ownerId={room.ownerId} myUid={user.uid} onGrant={x.grant} onRevoke={x.revoke} onLower={x.lower} onMod={(uid) => void (x.mods.has(uid) ? demoteMod(roomId, uid) : promoteToMod(roomId, uid))} onKick={(uid) => void kickUser(roomId, uid)} onAll={() => open("class")} max={!wide ? 4 : mid ? 6 : 11} />
+            <Desks peers={mates} {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods, pens: x.pens }} openTalk={x.voiceOpen} openPen={openBoard} ownerId={room.ownerId} myUid={user.uid} onGrant={x.grant} onRevoke={x.revoke} onLower={x.lower} onMod={setMod} onPen={setPenFor} onKick={kick} onAll={() => open("class")} max={!wide ? 4 : mid ? 6 : 11} />
             {!flat && !exam && pulseBox}
             <button type="button" className="q-btn q-toolsbtn" data-tour="tools" aria-pressed={panel === "tools"} onClick={() => open(panel === "tools" ? null : "tools")}><Glyph name="apps" />أدوات الحصّة{unanswered > 0 && <b className="q-badge">{unanswered}</b>}</button>
           </>
         )) : (
           <>
-            {!exam && (peers ? (
-              !small && <Desks peers={peers} {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods }} ownerId="" myUid={user.uid} onAll={() => open("class")} max={!wide ? 4 : mid ? 6 : 11} />
-            ) : actions)}
+            {!exam && actions}
             <div className="q-micbox">{micBtn}{!small && <div><strong>{micText}</strong><span>{sc.micOn ? "اضغط لإغلاقه" : canTalk ? "اضغط لتتكلّم" : "ارفع يدك أوّلاً"}</span></div>}</div>
             <button type="button" className="q-act" aria-pressed={panel === "tools"} onClick={() => open(panel === "tools" ? null : "tools")}><Glyph name="apps" size={22} /><span>أدواتي</span></button>
           </>
@@ -783,7 +819,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
       <div className="q-voice" aria-hidden="true" inert>
         <RoomVoiceBar
           roomId={roomId} isOwner={isOwner} ready={live} canAdmin={role === "admin"} ownerId={room.ownerId}
-          voiceOpen={x.voiceOpen || peers} onToggleVoiceOpen={isOwner ? x.setVoiceOpen : undefined} embedded
+          voiceOpen={x.voiceOpen} onToggleVoiceOpen={isOwner ? x.setVoiceOpen : undefined} embedded
         />
       </div>
 

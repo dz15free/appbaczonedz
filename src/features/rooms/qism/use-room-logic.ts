@@ -39,6 +39,7 @@ export function useRoomLogic({
   const router = useRouter();
   const isOwner = room.ownerId === user.uid;
   const [mods, setMods] = useState<Set<string>>(new Set());
+  const [pens, setPens] = useState<Set<string>>(new Set());
   const isMod = mods.has(user.uid);
   const isPrivileged = isOwner || isMod;
   /* المحتوى لا يُقرأ قبل أن تُحسم الأهليّة، ولا قبل الدخول من الباب */
@@ -84,7 +85,7 @@ export function useRoomLogic({
   const handSeen = useRef(0);
 
   useEffect(() => {
-    const u = listenMods(roomId, setMods);
+    const u = listenMods(roomId, (m, p) => { setMods(m); setPens(p); });
     return () => { if (typeof u === "function") u(); };
   }, [roomId]);
 
@@ -204,7 +205,7 @@ export function useRoomLogic({
   useEffect(() => { if (!peek) return; const t = window.setTimeout(() => setPeek(null), 5000); return () => window.clearTimeout(t); }, [peek]);
 
   return {
-    roomId, isOwner, isMod, isPrivileged, live, mods, members, tool, pickTool, setTool, roomState, setRoomState,
+    roomId, isOwner, isMod, isPrivileged, live, mods, pens, members, tool, pickTool, setTool, roomState, setRoomState,
     split, openSecond, closeSecond, setRatio, swapPanes, expandPane, banned, exam, poll, anon, hands, ownerStatus,
     voiceOpen, setVoiceOpen, unread, peek, lastMsg, onChat, startExam, setStartExam, myHand, toggleHand, grant, revoke, lower,
   };

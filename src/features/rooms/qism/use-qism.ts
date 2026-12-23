@@ -20,14 +20,18 @@ export type HalqaWay = "turn" | "free" | "advice";
 
 export interface QismState {
   on?: boolean;
-  /** غرفة زملاء: الكلّ يكتب ويتكلّم */
+  /** مراجعة بين زملاء: صاحب الغرفة يعطي الإذن كما في «شرح درس»، والكلام فيها بلا «أستاذ» */
+  mates?: boolean;
+  /** الكتابة على السبورة مفتوحة للجميع. الاسم قديم وتعتمد عليه قاعدة البيانات
+      (whiteboard/.write)، فلا يُغيَّر. غرف قديمة فيها peers بلا mates: كانت
+      مفتوحة للجميع من البداية، وصارت بإذن صاحبها إلى أن يفتحها بنفسه. */
   peers?: boolean;
   topic?: string;
   steps?: QismStep[] | null;
   step?: number;
   stepAt?: number;
   pinned?: string;
-  halqa?: { q?: string; way: HalqaWay; turn?: string; turnAt?: number; sec?: number } | null;
+  halqa?: { q?: string; way: HalqaWay; turn?: string; turnAt?: number; sec?: number; open?: boolean } | null;
   /** جولة «سؤال فهم سريع»: رقمها وقت بدايتها */
   round?: number;
 }
