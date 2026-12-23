@@ -95,10 +95,10 @@
       ]
     },
     {
-      "name": "مروة — المساعد الذكي",
-      "short_name": "مروة",
+      "name": "الخبّاشة، مساعدتك الذكيّة",
+      "short_name": "الخبّاشة",
       "url": "/aibot",
-      "description": "اسأل مروة",
+      "description": "اسأل الخبّاشة",
       "icons": [
         {
           "src": "/icon-192.png?v=4",
