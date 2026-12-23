@@ -68,6 +68,8 @@ export function DocView({ roomId, fileId, name, view, src, isOwner, download, on
   /* العقدة نفسها تنتقل إلى ملء الشاشة وتعود، فلا يُعاد تحميل الملفّ */
   const [host] = useState(() => { const d = document.createElement("div"); d.className = "bz-dv-host"; return d; });
   const [big, setBig] = useState(false);
+  /* ملء الشاشة والخروج منه: الورقة تعود إلى عرض مكانها الجديد من نفس الموضع، لا مقصوصة */
+  const refit = useRef(false);
   const [doc, setDoc] = useState<DocSource | null>(null);
   const [bad, setBad] = useState(false);
   const [again, setAgain] = useState(0);
@@ -97,6 +99,7 @@ export function DocView({ roomId, fileId, name, view, src, isOwner, download, on
 
   useLayoutEffect(() => {
     (big ? getFullscreenHost() : slot.current)?.appendChild(host);
+    if (host.hasAttribute("data-big") !== big) refit.current = true;
     host.toggleAttribute("data-big", big);
   }, [big, host]);
   useEffect(() => () => host.remove(), [host]);
@@ -220,8 +223,12 @@ export function DocView({ roomId, fileId, name, view, src, isOwner, download, on
     if (placed.current === key) return;
     const resized = placed.current.startsWith(`${page}|${rot}|`);
     placed.current = key;
-    if (resized && cam.current.s) put(cam.current, false);
+    if (resized && cam.current.s && refit.current) {
+      const c = cam.current, w = fitWidth(), top = Math.max(0, -c.y) / c.s;
+      put({ ...w, y: top > 0.01 ? -top * w.s : w.y }, false);
+    } else if (resized && cam.current.s) put(cam.current, false);
     else { put(fitWidth(wantEnd.current), false); wantEnd.current = false; }
+    refit.current = false;
     tell();
   }, [size, room, page, pages, rot, ratio, follow, teacher, isOwner, put, fitWidth, tell]);
 
@@ -440,7 +447,7 @@ export function DocView({ roomId, fileId, name, view, src, isOwner, download, on
       {!compact && (
         <header>
           <button type="button" className="bz-dv-ib" onClick={() => { setBig(false); onBack(); }} aria-label="كلّ الملفّات"><Glyph name="list" /></button>
-          <div><strong dir="auto">{name}</strong><small>{isOwner ? "يراه التلاميذ الآن" : follow && teacher ? "تتابع الأستاذ" : "تتصفّح وحدك"}</small></div>
+          <div><strong dir="auto">{name}</strong><small>{isOwner ? "يراه التلاميذ الآن" : !teacher ? "يعرضها الأستاذ" : follow ? "تتابع الأستاذ" : "تتصفّح وحدك"}</small></div>
           {onCopy && <button type="button" className="bz-dv-tb" onClick={() => void copy()} disabled={!ready}><Glyph name="book" size={18} /><span>إلى كرّاسي</span></button>}
           {download}
           <button type="button" className="bz-dv-ib" onClick={() => setBig(!big)} aria-label={big ? "إنهاء ملء الشاشة" : "ملء الشاشة"}><Glyph name={big ? "shrink" : "full"} /></button>

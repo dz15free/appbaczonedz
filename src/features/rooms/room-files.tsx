@@ -68,7 +68,13 @@ function kindOf(f: { name: string }): { view: string; tag: string; paper?: "pdf"
 }
 
 /** الاسم كما سمّاه صاحبه، بلا ‎.jpg‎ تنقلب وسط العربية. النوع مكتوب بجانبه */
-const titleOf = (name: string) => name.replace(/\.[A-Za-z0-9]{2,5}$/, "") || name;
+const titleOf = (name: string) => {
+  const t = name.replace(/\.[A-Za-z0-9]{2,5}$/, "") || name;
+  /* اسم صنعه الهاتف (4a5facd0-e686-…، IMG_2044): لا يقول شيئاً للتلميذ */
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(t) || /^[0-9a-f]{20,}$/i.test(t) || /^(IMG|PXL|DSC|Screenshot|WhatsApp Image|FB_IMG)[-_ ]?[\d-]/i.test(t))
+    return /\.pdf$/i.test(name) ? "ملفّ PDF" : /\.docx?$/i.test(name) ? "ملفّ Word" : "صورة";
+  return t;
+};
 
 /** زرّ يفتح منتقي الجهاز. الحقل نفسه هو ما يُضغط: بعض المتصفّحات على
     اللوحيّ تتجاهل ‎click()‎ على حقل مخفيّ */
