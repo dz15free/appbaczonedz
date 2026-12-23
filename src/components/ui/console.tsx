@@ -438,9 +438,11 @@ export function ContextBar({
 
 /** زرّ داخل الشريط السياقي — أصغر من زرّ الرصيف لأنّ السياق مؤقّت */
 export function ContextButton({
-  icon, label, tone = "default", onClick, disabled,
+  icon, label, tone = "default", onClick, disabled, named,
 }: {
   icon: IconName; label: string;
+  /** اسمه ظاهر على الهاتف أيضاً */
+  named?: boolean;
   tone?: "default" | "amber" | "red" | "primary";
   onClick?: () => void; disabled?: boolean;
 }) {
@@ -462,7 +464,7 @@ export function ContextButton({
       className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[11px] font-bold transition active:scale-95 disabled:opacity-35 ${tones}`}
     >
       <Icon name={icon} size={13} />
-      <span className="hidden sm:inline">{label}</span>
+      <span className={named ? "" : "hidden sm:inline"}>{label}</span>
     </button>
   );
 }

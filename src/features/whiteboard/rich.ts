@@ -113,6 +113,8 @@ export interface TableData {
   r: string[][];
   /** عرض الأعمدة بالنسبة إلى بعضها */
   w: number[];
+  /** ارتفاع الأسطر بالنسبة إلى بعضها، إن غيّره الأستاذ. لا يقلّ سطر عمّا كُتب فيه */
+  h?: number[];
   /** يبدأ من اليسار (لغات أجنبية وتكنولوجيا) */
   ltr?: 1;
   /** العمود الأوّل عناوين أيضاً */
@@ -147,13 +149,13 @@ export function layoutTable(s: RichShape): TableLayout {
     let cx = d.ltr ? x : x + w;
     cw.forEach((c) => { if (d.ltr) { left.push(cx); cx += c; } else { cx -= c; left.push(cx); } });
     const room = REF_H * 0.985 - y;
+    const hs = d.h?.length === d.r.length && d.h.every((v) => v > 0) ? d.h : d.r.map(() => 1), tall = hs.reduce((p, q) => p + q, 0);
     let out: TableLayout | null = null;
     /* يكبر السطر مع ما كُتب فيه. وإن بلغ الجدول أسفل اللوح صغرت الكتابة قليلاً */
     for (const f of [1, 0.9, 0.8, 0.7, 0.62, 0.55]) {
       const px = s.size * 8 * f, pad = Math.min(12, px * 0.5);
-      const least = Math.min(h0 / d.r.length, Math.max(px * 1.5 + pad, room / d.r.length));
       const cells = d.r.map((r) => r.map((t, c) => typed(t, px, Math.max(20, cw[c] - pad * 2))));
-      const rh = cells.map((r) => Math.max(least, px * 1.5 + pad, ...r.map((k) => k.h + pad)));
+      const rh = cells.map((r, i) => Math.max(Math.min((h0 * hs[i]) / tall, Math.max(px * 1.5 + pad, (room * hs[i]) / tall)), px * 1.5 + pad, ...r.map((k) => k.h + pad)));
       const top: number[] = [];
       let cy = y;
       rh.forEach((v) => { top.push(cy); cy += v; });
@@ -169,6 +171,109 @@ export function cellAt(s: RichShape, p: Pt): { r: number; c: number } | null {
   const c = l.left.findIndex((v, i) => px >= v && px <= v + l.cw[i]);
   const r = l.top.findIndex((v, i) => py >= v && py <= v + l.rh[i]);
   return c < 0 || r < 0 ? null : { r, c };
+}
+
+/* ── أبعاد الجدول ──
+   كلّ خطّ فيه يُسحب: ما بين عمودين يقسم العرض بينهما، وما تحت سطر يغيّر
+   ارتفاعه وحده، والحافّة تغيّر الجدول كلّه. وحجم الكتابة لا يتغيّر معها. */
+export type TableGrip = { k: "col" | "row"; i: number } | { k: "n" | "s" | "e" | "w" };
+export interface TableState { text: string; points: Pt[]; size: number }
+const r1 = (v: number) => Math.round(v * 10) / 10;
+
+/** الخطّ الأقرب إلى النقطة. الهامش بوحدات اللوح، ولا يأخذ من الخانة أكثر من ثلثها */
+export function gripAt(s: RichShape, p: Pt, tol: number): TableGrip | null {
+  const l = layoutTable(s), x = p.x * REF_W, y = p.y * REF_H, R = l.x + l.w, B = l.y + l.h, n = l.cw.length, m = l.rh.length;
+  if (x < l.x - tol || x > R + tol || y < l.y - tol || y > B + tol) return null;
+  let best: TableGrip | null = null, near = Infinity;
+  const see = (g: TableGrip, d: number, inner: number, out = inner) => { const a = Math.abs(d); if (a < near && a <= Math.min(tol, d < 0 ? inner * 0.3 : out * 0.3)) { near = a; best = g; } };
+  const firstL = l.d.ltr ? l.cw[0] : l.cw[n - 1], lastR = l.d.ltr ? l.cw[n - 1] : l.cw[0], free = tol * 4;
+  see({ k: "w" }, l.x - x, firstL, free); see({ k: "e" }, x - R, lastR, free);
+  see({ k: "n" }, l.y - y, l.rh[0], free); see({ k: "s" }, y - B, l.rh[m - 1], free);
+  for (let i = 0; i < n - 1; i++) see({ k: "col", i }, x - (l.d.ltr ? l.left[i + 1] : l.left[i]), l.d.ltr ? l.cw[i] : l.cw[i + 1], l.d.ltr ? l.cw[i + 1] : l.cw[i]);
+  for (let i = 0; i < m - 1; i++) see({ k: "row", i }, y - l.top[i + 1], l.rh[i], l.rh[i + 1]);
+  return best;
+}
+/** موضع كلّ مقبض ظاهر، ولأيّ خطّ هو */
+export function gripsOf(s: RichShape): { g: TableGrip; x: number; y: number; line: [number, number, number, number]; up: boolean }[] {
+  const l = layoutTable(s), R = l.x + l.w, B = l.y + l.h, mx = l.x + l.w / 2, my = l.y + l.h / 2;
+  return [
+    { g: { k: "w" }, x: l.x, y: my, line: [l.x, l.y, l.x, B], up: true }, { g: { k: "e" }, x: R, y: my, line: [R, l.y, R, B], up: true },
+    { g: { k: "n" }, x: mx, y: l.y, line: [l.x, l.y, R, l.y], up: false }, { g: { k: "s" }, x: mx, y: B, line: [l.x, B, R, B], up: false },
+    ...l.cw.slice(1).map((_, i) => { const x = l.d.ltr ? l.left[i + 1] : l.left[i]; return { g: { k: "col" as const, i }, x, y: l.y + l.rh[0] / 2, line: [x, l.y, x, B] as [number, number, number, number], up: true }; }),
+    ...l.rh.slice(1).map((_, i) => ({ g: { k: "row" as const, i }, x: l.left[0] + l.cw[0] / 2, y: l.top[i + 1], line: [l.x, l.top[i + 1], R, l.top[i + 1]] as [number, number, number, number], up: false })),
+  ];
+}
+/** أقلّ عرض لعمود: حرفان وهامشاهما */
+const leastCol = (l: TableLayout) => l.pad * 2 + l.px * 1.3;
+const box = (x: number, y: number, w: number, h: number): Pt[] => [{ x: x / REF_W, y: y / REF_H }, { x: (x + w) / REF_W, y: (y + h) / REF_H }];
+
+/** الجدول بعد سحب خطّ منه بمقدار ‎(dx, dy)‎ من حاله قبل السحب */
+export function pullTable(s: TableState, g: TableGrip, dx: number, dy: number): TableState {
+  const l = layoutTable(s), d: TableData = { ...l.d }, y0 = Math.min(...s.points.map((p) => p.y)) * REF_H, h0 = Math.abs((s.points[1] ?? s.points[0]).y - s.points[0].y) * REF_H;
+  const min = leastCol(l), cl = (v: number, a: number, b: number) => Math.max(a, Math.min(Math.max(a, b), v));
+  const done = (points: Pt[]) => ({ text: JSON.stringify(d), points, size: s.size });
+  if (g.k === "col") {
+    const a = l.cw[g.i], b = l.cw[g.i + 1], v = l.d.ltr ? dx : -dx;
+    const t = cl(v, Math.min(a, min) - a, b - Math.min(b, min));
+    d.w = l.cw.map((c, i) => r1(i === g.i ? a + t : i === g.i + 1 ? b - t : c));
+    return done(box(l.x, y0, l.w, h0));
+  }
+  if (g.k === "e" || g.k === "w") {
+    const least = Math.max(80, min * l.cw.length), R = l.x + l.w;
+    d.w = l.cw.map(r1);
+    const w = g.k === "e" ? cl(l.w + dx, least, REF_W * 0.995 - l.x) : cl(l.w - dx, least, R - REF_W * 0.005);
+    return done(box(g.k === "e" ? l.x : R - w, y0, w, h0));
+  }
+  const need = l.cells.map((r) => Math.max(l.px * 1.5 + l.pad, ...r.map((k) => k.h + l.pad))), sum = (v: number[]) => v.reduce((p, q) => p + q, 0);
+  const B = l.y + l.h;
+  if (g.k === "row") {
+    const room = REF_H * 0.985 - l.y - (l.h - l.rh[g.i]);
+    const rh = l.rh.map((v, i) => r1(i === g.i ? cl(v + dy, need[i], room) : v));
+    d.h = rh;
+    return done(box(l.x, l.y, l.w, sum(rh)));
+  }
+  const H = g.k === "s" ? cl(l.h + dy, sum(need), REF_H * 0.985 - l.y) : cl(l.h - dy, sum(need), B - REF_H * 0.005);
+  /* ما بلغ أقصى صغره يثبت، ويأخذ الباقون الفرق */
+  let rh = l.rh.map((v) => (v / l.h) * H);
+  for (let i = 0; i < 6; i++) {
+    const small = rh.map((v, k) => v <= need[k] + 0.01), over = sum(rh.map((v, k) => Math.max(need[k] - v, 0)));
+    rh = rh.map((v, k) => Math.max(v, need[k]));
+    const loose = sum(rh.filter((_, k) => !small[k]));
+    if (over < 0.05 || !loose) break;
+    rh = rh.map((v, k) => (small[k] ? v : v - (over * v) / loose));
+  }
+  d.h = rh.map(r1);
+  return done(box(l.x, g.k === "s" ? l.y : B - sum(rh), l.w, sum(rh)));
+}
+
+export type TableFit = "cols" | "rows" | "text" | "wide" | "wider" | "narrower" | "taller" | "shorter";
+/** الأوامر الجاهزة في شريط المقاسات */
+export function fitTable(s: TableState, f: TableFit): TableState {
+  const l = layoutTable(s);
+  if (f === "wider" || f === "narrower") {
+    /* من الوسط: يكبر في الجهتين ما دام هناك مكان */
+    const t = (f === "wider" ? 1 : -1) * Math.max(24, l.w * 0.08), a = pullTable(s, { k: "e" }, t / 2, 0), la = layoutTable(a), b = pullTable(a, { k: "w" }, -(t - (la.w - l.w)), 0), lb = layoutTable(b);
+    return Math.abs(lb.w - l.w - t) < 1 ? b : pullTable(b, { k: "e" }, t - (lb.w - l.w), 0);
+  }
+  if (f === "taller" || f === "shorter") return pullTable(s, { k: "s" }, 0, (f === "taller" ? 1 : -1) * Math.max(16, l.h * 0.08));
+  const d: TableData = { ...l.d };
+  if (f === "cols") { d.w = d.w.map(() => 1); return { ...s, text: JSON.stringify(d) }; }
+  if (f === "rows") {
+    const top = Math.max(...l.rh), h = Math.min(top * l.rh.length, Math.max(l.h, REF_H * 0.985 - l.y));
+    d.h = l.rh.map(() => 1);
+    return { ...s, text: JSON.stringify(d), points: box(l.x, l.y, l.w, h) };
+  }
+  if (f === "wide") return { ...s, text: JSON.stringify(d), points: box(REF_W * 0.015, l.y, REF_W * 0.97, Math.abs((s.points[1] ?? s.points[0]).y - s.points[0].y) * REF_H) };
+  /* على قدّ الكتابة: كلّ عمود بعرض أطول سطر فيه، والأسطر بارتفاع ما كُتب */
+  const px = s.size * 8, pad = Math.min(12, px * 0.5), min = pad * 2 + px * 2.2;
+  const want = d.w.map((_, c) => Math.max(min, ...d.r.map((r) => stored(r[c].split("\n").map(typedToTex).join("\n"), px).w + pad * 2 + 6)));
+  const all = want.reduce((p, q) => p + q, 0), w = Math.min(REF_W * 0.97, all);
+  if (all > w) { const big = want.map((v) => Math.max(0, v - min)), extra = big.reduce((p, q) => p + q, 0) || 1; d.w = want.map((v, i) => r1(v - (big[i] * (all - w)) / extra)); } else d.w = want.map(r1);
+  delete d.h;
+  /* تبقى حافّته اليمنى مكانها في الجدول العربي */
+  const x = Math.max(REF_W * 0.015, Math.min(REF_W * 0.985 - w, d.ltr ? l.x : l.x + l.w - w));
+  const out = { ...s, text: JSON.stringify(d), points: box(x, l.y, w, 0) }, k = layoutTable(out);
+  return { ...out, points: box(x, l.y, w, k.h) };
 }
 
 export function drawTable(ctx: Ctx, s: RichShape, chalk: boolean, live?: { r: number; c: number; hide: boolean } | null) {

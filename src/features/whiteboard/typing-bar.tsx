@@ -3,7 +3,7 @@
 import { type ReactNode, type RefObject } from "react";
 import { Glyph } from "@/features/rooms/qism/glyph";
 import { toChalk } from "@/features/whiteboard/night";
-import { cardLook } from "@/features/whiteboard/rich";
+import { cardLook, type TableFit } from "@/features/whiteboard/rich";
 
 /* ════════════════════════════════════════════════════════════
    شريط الكتابة
@@ -87,6 +87,33 @@ export function TypingBar(p: TypingBarProps) {
           </>
         )}
         {!p.area && <button type="button" className="q-btn q-primary" onClick={p.onDone}>تمّ</button>}
+      </div>
+    </div>
+  );
+}
+
+/** مقاسات الجدول المحدَّد. والسحب على خطوط الجدول نفسه يفعل الشيء ذاته */
+export function TableBar({ onFit, onText, onUndo, onDone }: { onFit: (f: TableFit) => void; onText: (d: 1 | -1) => void; onUndo: () => void; onDone: () => void }) {
+  const Pair = ({ name, less, more, a, b }: { name: string; less: string; more: string; a: () => void; b: () => void }) => (
+    <div className="bz-tz-pair" role="group" aria-label={name}>
+      <B onClick={a} label={less}><i className="bz-tz-minus" aria-hidden="true" /></B>
+      <span>{name}</span>
+      <B onClick={b} label={more}><Glyph name="plus" size={17} /></B>
+    </div>
+  );
+  return (
+    <div className="bz-tray bz-ty bz-tz" role="toolbar" aria-label="مقاسات الجدول">
+      <p>اسحب أيّ خطّ في الجدول لتغيير عرض العمود أو ارتفاع السطر.</p>
+      <div className="bz-ty-row">
+        <Pair name="العرض" less="جدول أضيق" more="جدول أعرض" a={() => onFit("narrower")} b={() => onFit("wider")} />
+        <Pair name="الارتفاع" less="جدول أقصر" more="جدول أطول" a={() => onFit("shorter")} b={() => onFit("taller")} />
+        <Pair name="الكتابة" less="كتابة أصغر" more="كتابة أكبر" a={() => onText(-1)} b={() => onText(1)} />
+        <B onClick={() => onFit("cols")}>أعمدة متساوية</B>
+        <B onClick={() => onFit("rows")}>أسطر متساوية</B>
+        <B onClick={() => onFit("text")}>على قدّ الكتابة</B>
+        <B onClick={() => onFit("wide")}>بعرض السبورة</B>
+        <B onClick={onUndo} label="تراجع"><Glyph name="undo" /></B>
+        <button type="button" className="q-btn q-primary" onClick={onDone}>تمّ</button>
       </div>
     </div>
   );

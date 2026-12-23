@@ -53,7 +53,8 @@ export interface ChalkTrayProps {
   onGrid: () => void;
   onUndo: () => void;
   onRedo: () => void;
-  onClear: () => void;
+  /** تنظيف اللوح أو الألواح كلّها. غائب لمن ليس له ذلك */
+  onClear?: (all: boolean) => void;
   page: number;
   pages: number;
   onPage: (n: number) => void;
@@ -66,17 +67,17 @@ export interface ChalkTrayProps {
 }
 
 export function ChalkTray(p: ChalkTrayProps) {
-  const [more, setMore] = useState(false);
+  const [more, setMore] = useState(false), [wipe, setWipe] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!more) return;
-    const off = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setMore(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setMore(false); };
+    if (!more && !wipe) return;
+    const off = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) { setMore(false); setWipe(false); } };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setMore(false); setWipe(false); } };
     document.addEventListener("pointerdown", off);
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("pointerdown", off); document.removeEventListener("keydown", esc); };
-  }, [more]);
+  }, [more, wipe]);
 
   const writing = p.tool === "pen" || p.tool === "line" || p.tool === "arrow" || p.tool === "rect" || p.tool === "ellipse" || p.tool === "arc" || p.tool === "angle" || p.tool === "text" || p.tool === "highlighter";
   const main = p.colors.filter((c) => MAIN.includes(c)).sort((a, b) => MAIN.indexOf(a) - MAIN.indexOf(b));
@@ -116,7 +117,10 @@ export function ChalkTray(p: ChalkTrayProps) {
         <Tool id="text" label="كتابة" glyph="text" />
         <Tool id="select" label="اختيار" glyph="pointer" />
         <button type="button" className="bz-tr-btn" onClick={p.onUndo} aria-label="تراجع"><Glyph name="undo" /></button>
-        <button type="button" className="bz-tr-btn" aria-expanded={more} onClick={() => setMore((o) => !o)}><Glyph name="more" /><span>المزيد</span></button>
+        {p.onClear && (
+          <button type="button" className="bz-tr-btn bz-tr-wipe" aria-label="تنظيف السبورة" title="تنظيف السبورة" aria-expanded={wipe} onClick={() => { setMore(false); setWipe((o) => !o); }}><Glyph name="broom" /><span>تنظيف</span></button>
+        )}
+        <button type="button" className="bz-tr-btn" aria-expanded={more} onClick={() => { setWipe(false); setMore((o) => !o); }}><Glyph name="more" /><span>المزيد</span></button>
         {p.onToggleKit && (
           <button type="button" className="bz-tr-btn bz-tr-kit" aria-pressed={!!p.kitOpen} onClick={p.onToggleKit} data-tour="kit">
             <Glyph name="bag" /><span>الحقيبة</span>
@@ -135,6 +139,16 @@ export function ChalkTray(p: ChalkTrayProps) {
           <button type="button" aria-label="لوح جديد" onClick={p.onAddPage}><Glyph name="plus" /></button>
         </div>
       </div>
+
+      {wipe && p.onClear && (
+        <div className="bz-tray-more bz-wipe" role="dialog" aria-label="تنظيف السبورة">
+          <b>تنظيف السبورة</b>
+          <p>يُمسح المكتوب عند الجميع. زرّ «تراجع» يُرجعه.</p>
+          <button type="button" className="bz-tm-clear" onClick={() => { setWipe(false); p.onClear!(p.pages < 2); }}>{p.pages < 2 ? "تنظيف السبورة كاملة" : `تنظيف اللوح ${p.page + 1} فقط`}</button>
+          {p.pages > 1 && <button type="button" className="bz-tm-clear" onClick={() => { setWipe(false); p.onClear!(true); }}>تنظيف كلّ الألواح ({p.pages})</button>}
+          <button type="button" className="bz-tm-keep" onClick={() => setWipe(false)}>إلغاء</button>
+        </div>
+      )}
 
       {more && (
         <div className="bz-tray-more">
@@ -170,7 +184,6 @@ export function ChalkTray(p: ChalkTrayProps) {
             <input type="checkbox" checked={p.smart} onChange={p.onSmart} />
             <span>تعديل الأشكال المرسومة باليد تلقائياً</span>
           </label>
-          <button type="button" className="bz-tm-clear" onClick={() => { setMore(false); p.onClear(); }}>مسح السبورة كاملة</button>
         </div>
       )}
     </div>
