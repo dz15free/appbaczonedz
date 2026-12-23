@@ -16,6 +16,10 @@
   color: var(--ink); font-family: var(--ui); font-size: 15px; line-height: 1.6;
 }
 html:has(.q-room) { scrollbar-gutter: auto; }
+/* التطبيق يترك مكان شريط الحالة بنفسه: لا نحسبه مرّتين */
+html[data-app] .q-room { padding-top: 0; }
+html[data-app] .q-door { padding-top: 60px; }
+html[data-app] .q-door-back { top: 8px; }
 .q-room * { box-sizing: border-box; }
 .q-room button { font-family: inherit; cursor: pointer; }
 .q-room button:disabled { cursor: default; }
@@ -89,6 +93,7 @@ html:has(.q-room) { scrollbar-gutter: auto; }
 .bz-nb-board { background: transparent !important; box-shadow: 0 0 0 1px rgba(255, 255, 255, .05); }
 .bz-nb-board::after { display: none !important; }
 .bz-nb-map { touch-action: none; cursor: grab; position: absolute; left: 10px; bottom: 10px; z-index: 12; width: 108px; aspect-ratio: 16/9; padding: 0; border: 2px solid #8E9BFF; border-radius: 9px; background: #141B4B; overflow: hidden; }
+@container qstage (max-width: 480px) { [data-kind="guest"] .bz-nb-map { width: 84px; } }
 .bz-nb-map canvas { width: 100%; height: 100%; display: block; }
 .bz-nb-map i { position: absolute; border: 2px solid #FFD66B; border-radius: 4px; background: rgba(255, 214, 107, .16); }
 .bz-nb-rewind { position: absolute; inset: auto 16px 14px; z-index: 14; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; background: #fff; color: #12163A; border-radius: 16px; padding: 9px 14px; font-weight: 600; box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .6); }
@@ -303,6 +308,22 @@ html:has(.q-room) { scrollbar-gutter: auto; }
 .q-curve-more .q-rng label { flex-direction: column; align-items: stretch; gap: 3px; }
 .q-ck { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14.5px; }
 .q-ck input { width: 20px; height: 20px; accent-color: var(--blue); flex: none; }
+/* لابتوب بشاشة قصيرة (1366×768 داخل المتصفّح): الارتفاع كلّه للسبورة */
+@media (min-width: 1000px) and (max-height: 760px) {
+  .q-room .q-head { padding-block: 6px; } .q-room .q-head :is(.q-btn, .q-steps) { min-height: 40px; }
+  .q-room .q-foot { padding: 6px var(--gx) 8px; }
+  .q-panel > header { padding-block: 4px; }
+  .q-eq { gap: 7px; padding-top: 8px; } .q-eq-type .q-eq-hint { display: none; }
+  .q-mf:not([data-compact]) { height: 84px; } .q-seg button { min-height: 36px; }
+  .q-eq-foot { padding: 6px 0 10px; } .q-curve-view { height: 140px; } .q-hand canvas { max-height: 160px; }
+}
+@media (min-width: 1000px) and (max-height: 640px) {
+  .q-pulse { gap: 3px; } .q-pulse > i { display: none; } .q-pulse .q-btn { min-height: 34px; }
+  .q-desk > button { padding-top: 4px; } .q-mf:not([data-compact]) { height: 70px; } .q-curve-view { height: 112px; }
+  .q-kit { padding: 10px 14px; gap: 7px; } .q-kit-sub select, .q-kit-top .q-btn { min-height: 38px; }
+}
+/* لوحة المفاتيح مفتوحة: المكان للرسائل */
+.q-room[data-small][data-kb] .q-foot, .q-room[data-small][data-kb] .q-desks, .q-room[data-small][data-kb] .q-under-top { display: none; }
 /* هاتف قصير: كلّ المفاتيح مع زرّ الإضافة في شاشة واحدة */
 @media (max-width: 999px) and (max-height: 720px) {
   .q-panel:is([data-p="equation"], [data-p="curve"]) { max-height: calc(var(--q-vh, 100dvh) - 10px) !important; }
@@ -385,12 +406,12 @@ html:has(.q-room) { scrollbar-gutter: auto; }
 .q-toolsbtn { align-self: center; flex: none; background: var(--ink); color: #fff; }
 .q-toolsbtn:hover { background: #232A5E; }
 .q-act { position: relative; min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 9px; padding: 0 22px; border: 0; border-radius: 18px; background: #fff; color: var(--blue-d); font-weight: 700; font-size: 16px; }
-.q-act:hover:not(:disabled) { background: #F4F6FD; }
+@media (hover: hover) { .q-act:hover:not(:disabled) { background: #F4F6FD; } }
 .q-act:disabled { opacity: .5; }
 .q-act[aria-pressed="true"] { background: var(--tint); }
 .q-act-hand { background: var(--blue); color: #fff; }
-.q-act-hand:hover:not(:disabled) { background: #2637C4; }
-.q-act-hand[aria-pressed="true"], .q-act-stuck[aria-pressed="true"] { background: var(--amb); color: var(--amb-ink); }
+@media (hover: hover) { .q-act-hand:hover:not(:disabled) { background: #2637C4; } }
+.q-act-hand[aria-pressed="true"]:not(:disabled), .q-act-stuck[aria-pressed="true"]:not(:disabled) { background: var(--amb); color: var(--amb-ink); }
 .q-act .q-badge { position: absolute; top: 4px; inset-inline-end: 8px; }
 .q-room[data-kind="guest"] .q-foot { justify-content: center; align-items: center; }
 
