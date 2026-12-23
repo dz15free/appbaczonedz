@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ref, onValue, set, remove } from "firebase/database";
+import { ref, onValue, set, remove, get, update, query, orderByChild, equalTo } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
 import { listenPost, type Post } from "@/features/community/social";
 
@@ -75,4 +75,35 @@ export function usePinnedPost(myUid: string | undefined): { pin: PinInfo | null;
 export function withPinnedFirst<T extends { id: string }>(list: T[], pinned: T | null): T[] {
   if (!pinned) return list;
   return [pinned, ...list.filter((p) => p.id !== pinned.id)];
+}
+
+/* ════════════════════════════════════════════════════════════
+   تثبيت صاحب المنشور في ملفّه — لكلّ تلميذ وأستاذ وللإدارة.
+
+   الحقل `pinnedAt` على المنشور نفسه، ولا يكتبه إلّا صاحبه (قاعدة
+   `community/posts/$postId` القائمة). أثره في ملفّه وحده: لا يرفع
+   المنشور في المجتمع ولا في الرئيسية، فتلك صفحات الجميع وتثبيتها
+   للإدارة وحدها (`settings/pinnedPost` أعلاه).
+   ════════════════════════════════════════════════════════════ */
+
+/** يثبّت منشوري أعلى ملفّي مكان السابق، أو يُلغي تثبيته. */
+export async function setProfilePin(postId: string, myUid: string, on: boolean) {
+  const posts = ref(rtdb, "community/posts");
+  if (!on) {
+    await update(ref(rtdb, `community/posts/${postId}`), { pinnedAt: null });
+    return;
+  }
+  /* واحد في كلّ ملفّ: نُلغي السابق في الكتابة نفسها */
+  const mine = ((await get(query(posts, orderByChild("authorId"), equalTo(myUid)))).val() ?? {}) as
+    Record<string, { pinnedAt?: number }>;
+  const changes: Record<string, number | null> = {};
+  for (const [id, p] of Object.entries(mine)) if (p?.pinnedAt) changes[`${id}/pinnedAt`] = null;
+  changes[`${postId}/pinnedAt`] = Date.now();
+  await update(posts, changes);
+}
+
+/** منشورات ملفّ شخصي: المثبَّت أوّلاً ثمّ البقيّة بترتيبها */
+export function profileOrder<T extends { id: string; pinnedAt?: number }>(list: T[]): T[] {
+  const pinned = list.filter((p) => p.pinnedAt).sort((a, b) => (b.pinnedAt ?? 0) - (a.pinnedAt ?? 0))[0];
+  return withPinnedFirst(list, pinned ?? null);
 }

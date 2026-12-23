@@ -42,6 +42,7 @@ import { AdminMissions } from "@/features/daily/admin-missions";
 import { BlogAdmin } from "@/features/blog/blog-admin";
 import { SidebarEditor } from "@/features/admin/sidebar-editor";
 import { AppConfigEditor } from "@/features/admin/app-config-editor";
+import { PostPins } from "@/features/community/pin-actions";
 
 interface Report {
   firebaseKey: string;
@@ -1349,6 +1350,7 @@ export default function AdminPage() {
               </button>
             </Card>
             <div className="space-y-2">
+              <p className="text-xs text-text-muted">«تثبيت للجميع» يضع المنشور أوّل المجتمع وأوّل الرئيسية، في الموقع والتطبيق معاً. منشور واحد في كلّ مرّة، لتلميذ أو أستاذ أو للإدارة.</p>
               {posts.map((p) => (
                 <div key={p.id} className="rounded-xl border border-border bg-surface p-3">
                   <div className="flex items-start gap-2">
@@ -1359,6 +1361,7 @@ export default function AdminPage() {
                       </div>
                       <p className="mt-1 line-clamp-2 text-sm text-text-muted">{p.text || "(بدون نص)"}</p>
                       <p className="mt-1 text-[10px] text-text-muted">{timeAgo(p.createdAt)}</p>
+                      <PostPins post={p} myUid={user.uid} isAdmin className="mt-2" />
                     </div>
                     <div className="flex shrink-0 gap-1">
                       <button onClick={() => toggleLock(p)} className="grid h-8 w-8 place-items-center rounded-md text-text-muted hover:bg-warning/10 hover:text-warning">

@@ -26,6 +26,7 @@ import { ProfileBadges } from "@/features/gamification/profile-stats";
 import { listenFriends, type Person } from "@/features/community/social";
 import { useLeaderboardRank } from "@/features/gamification/use-rank";
 import { MyRatingSummary } from "@/features/community/teacher-rating-ui";
+import { MyPosts } from "@/features/community/my-posts";
 import { loginHrefFor } from "@/features/auth/use-require-auth";
 
 export default function ProfilePage() {
@@ -207,6 +208,8 @@ export default function ProfilePage() {
             />
           </div>
         )}
+
+        {user && <MyPosts uid={user.uid} isAdmin={profile?.role === "admin"} />}
 
         <AccountSecurity />
 
