@@ -24,6 +24,8 @@ export function setStuck(roomId: string, uid: string, on: boolean): Promise<void
   return update(ref(rtdb, `presence/${roomId}/${uid}`), { stuck: stuckAt.get(roomId) ?? null });
 }
 
+/** النبض كلّ 20 ث، وقد يُبطئه المتصفّح إلى دقيقة في تبويب مخفيّ */
+const GONE_MS = 100 * 1000;
 const IDLE_MS = 5 * 60 * 1000; // 5 دقائق بلا أي تفاعل
 
 // حضور لحظي عبر RTDB (نفس فكرة الكود القديم: onDisconnect + نبض)
@@ -50,9 +52,13 @@ export function usePresence(roomId: string, uid?: string, name?: string) {
       });
     };
 
-    // سجّل حضوري + احذفه تلقائياً عند قطع الاتصال
-    write();
-    onDisconnect(myRef).remove();
+    /* سجّل حضوري + احذفه تلقائياً عند قطع الاتصال. الحذف التلقائي يعمل مرّة
+       واحدة لكلّ اتصال، فيُسجَّل مع **كلّ عودة**: كان من انقطع مرّة ثمّ أغلق
+       الصفحة يبقى «في القسم» وهو غائب. */
+    const unsubConn = onValue(ref(rtdb, ".info/connected"), (snap) => {
+      if (snap.val() !== true) return;
+      onDisconnect(myRef).remove().then(write, write);
+    });
 
     // تغيّر ظهور التبويب حدث نادر → كتابة فورية تجعل الرادار دقيقاً
     const onVis = () => { if (document.visibilityState === "visible") touched(); write(); };
@@ -67,7 +73,13 @@ export function usePresence(roomId: string, uid?: string, name?: string) {
     const roomRef = ref(rtdb, `presence/${roomId}`);
     const unsub = onValue(roomRef, (snap) => {
       const val = (snap.val() as Record<string, Omit<PresenceMember, "uid">>) ?? {};
-      setMembers(Object.entries(val).map(([id, v]) => ({ uid: id, ...v })));
+      /* من توقّف نبضه غائب ولو بقيت بطاقته: صفحة الهاتف تتجمّد في الخلفية
+         ولا تُمحى بطاقتها، فكان الأستاذ يظهر «في القسم» ربع ساعة بعد خروجه.
+         المقارنة بأحدث نبض في الغرفة لا بساعة الجهاز (قد تكون خاطئة). */
+      const newest = Math.max(0, ...Object.values(val).map((v) => v.lastActive ?? 0));
+      setMembers(Object.entries(val)
+        .filter(([id, v]) => id === uid || !v.lastActive || newest - v.lastActive < GONE_MS)
+        .map(([id, v]) => ({ uid: id, ...v })));
     });
 
     return () => {
@@ -75,6 +87,7 @@ export function usePresence(roomId: string, uid?: string, name?: string) {
       document.removeEventListener("visibilitychange", onVis);
       acts.forEach((e) => window.removeEventListener(e, touched));
       unsub();
+      unsubConn();
       stuckAt.delete(roomId);
       remove(myRef);
     };

@@ -36,6 +36,16 @@ function AudioSink({ stream, onBlocked }: { stream: MediaStream; onBlocked: () =
     const p = a.play();
     if (p) p.catch(() => blocked.current());
   }, [stream]);
+  /* مكالمة أو تطبيق آخر أوقف التشغيل: نستأنف حين تعود الصفحة أمامه */
+  useEffect(() => {
+    const resume = () => {
+      const a = el.current;
+      if (a?.paused && document.visibilityState === "visible") a.play().catch(() => blocked.current());
+    };
+    const t = setInterval(resume, 3000);
+    document.addEventListener("visibilitychange", resume);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", resume); };
+  }, []);
   return <audio ref={el} autoPlay playsInline data-bz-voice="" />;
 }
 
@@ -55,8 +65,11 @@ const MIC_NOTICE: Record<Exclude<MicResult, "ok">, Omit<Notice, "action">> = {
   "no-device": { kind: "error", title: "لم نجد ميكروفوناً", body: "صِل سمّاعة فيها ميكروفون، أو تأكّد أنّ الميكروفون مفعّل في إعدادات جهازك." },
   busy: { kind: "error", title: "الميكروفون مشغول", body: "تطبيق آخر يستعمله الآن (مكالمة أو تسجيل). أغلقه ثمّ حاول ثانيةً." },
   network: { kind: "error", title: "خادم الصوت رفض إرسال صوتك", body: "أعد المحاولة بعد لحظة. إن تكرّر، افتح «افحص الصوت» لمعرفة السبب." },
+  reconnect: { kind: "info", title: "نعيد وصل صوتك", body: "لحظة، ويعود الميكروفون وحده." },
   blocked: { kind: "error", title: "شبكتك تحجب الاتصال الصوتي", body: "الاستماع قد يعمل لكنّ إرسال الصوت لم يكتمل. جرّب بيانات الهاتف بدل Wi-Fi، أو افتح «افحص الصوت»." },
 };
+
+const MIC_LOST = "صوتك لا يصل الآن";
 
 const SCREEN_NOTICE: Partial<Record<ScreenResult, Omit<Notice, "action">>> = {
   forbidden: { kind: "info", title: "مشاركة الشاشة بإذن صاحب الغرفة", body: "اطلب الكلمة؛ حين يأذن لك تستطيع مشاركة شاشتك." },
@@ -114,7 +127,7 @@ function joinErrorNotice(e: unknown, canAdmin: boolean): Omit<Notice, "action"> 
    أحد «هل يسمعونني؟» — وحالة مكتوبة بكلمتين، وعدد من في الصوت.
    ════════════════════════════════════════════════════════════ */
 export function RoomVoiceBar({
-  roomId, isOwner, embedded, ownerId, voiceOpen, onToggleVoiceOpen, ready = true, canAdmin,
+  roomId, isOwner, embedded, ownerId, voiceOpen, onToggleVoiceOpen, ready = true, canAdmin, hideSpeaker,
 }: {
   roomId: string;
   isOwner: boolean;
@@ -128,6 +141,8 @@ export function RoomVoiceBar({
   ready?: boolean;
   /** يرى تفاصيل الإعداد التقنية في رسائل الخطأ (المالك/الأدمن) */
   canAdmin?: boolean;
+  /** «القسم» يعرض من يتكلّم في مكانه؛ البطاقة العائمة كانت تغطّي السبورة على الهاتف */
+  hideSpeaker?: boolean;
 }) {
   const { user } = useAuth();
   const managerRef = useRef<VoiceManager | null>(null);
@@ -181,6 +196,8 @@ export function RoomVoiceBar({
     if (!user || !ready) return;
     if (noCalls()) { setConnecting(false); setNotice(noCallsNotice()); return; }
     let cancelled = false;
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const retry = (ms: number) => { clearTimeout(again); again = setTimeout(() => { if (!cancelled) setGen((g) => g + 1); }, ms); };
     const m = new VoiceManager(roomId, user.uid, user.displayName || "تلميذ", isOwner);
     m.onParticipants = setParticipants;
     m.onPermissionChange = setAllowed;
@@ -189,21 +206,27 @@ export function RoomVoiceBar({
       if (!on) { stopMonitor(user.uid); setSpeaking((p) => ({ ...p, [user.uid]: false })); }
     };
     m.onConnected = () => { attempts.current = 0; };
+    let lost = false;
     m.onConnectionLost = () => {
+      if (cancelled || lost) return;
+      lost = true;
+      /* إعادة اتصال تلقائية بمهلٍ متزايدة، **بلا حدّ**: كانت تتوقّف بعد ثلاث
+         محاولات، فيبقى الأستاذ يشرح ولا أحد يسمعه. */
+      attempts.current += 1;
+      setNotice(attempts.current <= 3
+        ? { kind: "info", title: "انقطع الصوت", body: "نعيد الاتصال الآن…" }
+        : {
+            kind: "error", title: "الصوت مقطوع", body: "الشبكة ضعيفة. نواصل المحاولة وحدنا.",
+            action: { label: "حاول الآن", run: () => { setNotice(null); setGen((g) => g + 1); } },
+          });
+      retry(Math.min(15000, 1200 * attempts.current));
+    };
+    m.onMicStream = () => startSelfMonitor(m);
+    m.onMicTrouble = (why) => {
       if (cancelled) return;
-      /* إعادة اتصال تلقائية بمهلٍ متزايدة — كان يُطلب من التلميذ
-         «أعد تحميل الصفحة» فيخسر مكانه في السبورة والدردشة. */
-      if (attempts.current < 3) {
-        attempts.current += 1;
-        setNotice({ kind: "info", title: "انقطع الصوت", body: "نعيد الاتصال الآن…" });
-        setTimeout(() => setGen((g) => g + 1), 1200 * attempts.current);
-      } else {
-        setNotice({
-          kind: "error", title: "تعذّرت إعادة الاتصال بالصوت",
-          body: "الشبكة غير مستقرّة. حين تتحسّن اضغط «أعد الاتصال».",
-          action: { label: "أعد الاتصال", run: () => { attempts.current = 0; setNotice(null); setGen((g) => g + 1); } },
-        });
-      }
+      setNotice(why === null
+        ? (n) => (n?.title === MIC_LOST ? null : n)
+        : { kind: "error", title: MIC_LOST, body: why === "denied" ? "المتصفّح منع الميكروفون. اسمح به من أيقونة القفل بجانب العنوان." : "ربّما مكالمة أو تطبيق آخر يستعمل الميكروفون. أغلقه، ويعود صوتك وحده." });
     };
     m.onRemoteStream = (uid, stream) => {
       setStreams((s) => (s[uid] === stream ? s : { ...s, [uid]: stream }));
@@ -234,13 +257,17 @@ export function RoomVoiceBar({
         m.ownerUid = ownerId ?? "";
         m.setVoiceOpen(!!voiceOpen);
         setListening(true);
-        setNotice((n) => (n?.kind === "info" && n.title === "انقطع الصوت" ? null : n));
+        setNotice((n) => (n?.title === "انقطع الصوت" || n?.title === "الصوت مقطوع" ? null : n));
         /* كان ميكروفونه مفتوحاً قبل الانقطاع؟ يُعاد فتحه بلا سؤال —
            الإذن ممنوح سلفاً فلا نافذة تظهر. */
         if (wantMic.current) {
           const res = await m.enableMic();
           if (res === "ok") startSelfMonitor(m);
-          else wantMic.current = false;
+          /* إذن مرفوض أو مسحوب: نتوقّف. عطل عابر: نعيد الكرّة ولا ننسى أنّ ميكروفونه كان مفتوحاً */
+          else if (res === "denied" || res === "forbidden" || res === "unsupported" || res === "no-device") {
+            wantMic.current = false;
+            if (!cancelled) setNotice({ ...MIC_NOTICE[res] });
+          } else if (!cancelled) m.onConnectionLost?.(res);
         }
       })
       .catch((e) => {
@@ -252,15 +279,21 @@ export function RoomVoiceBar({
           ...base,
           action: retryable ? { label: "أعد المحاولة", run: () => { setNotice(null); setGen((g) => g + 1); } } : undefined,
         });
-        if (retryable && attempts.current < 3) {
+        if (retryable) {
           attempts.current += 1;
-          setTimeout(() => { if (!cancelled) setGen((g) => g + 1); }, 2500 * attempts.current);
+          retry(Math.min(15000, 2500 * attempts.current));
         }
       })
       .finally(() => { if (!cancelled) setConnecting(false); });
 
+    /* عادت الشبكة: لا ننتظر المهلة */
+    const online = () => { if (again) retry(300); };
+    window.addEventListener("online", online);
+
     return () => {
       cancelled = true;
+      clearTimeout(again);
+      window.removeEventListener("online", online);
       void m.leave();
       if (managerRef.current === m) managerRef.current = null;
       Object.values(monitors.current).forEach((stop) => stop());
@@ -282,6 +315,45 @@ export function RoomVoiceBar({
     managerRef.current?.setVoiceOpen(!!voiceOpen);
     if (voiceOpen) setAllowed(true);
   }, [voiceOpen, listening]);
+
+  /* ── الشاشة تبقى مضاءة ما دامت الحصّة مفتوحة ──
+     من يشرح دقيقة بلا لمس تنطفئ شاشته، فتتوقّف الصفحة وصوته معها.
+     القفل يسقط كلّما غابت الصفحة، فيُطلب من جديد عند عودتها. */
+  useEffect(() => {
+    if (!ready || typeof navigator === "undefined" || !("wakeLock" in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    let off = false;
+    const take = async () => {
+      if (off || document.visibilityState !== "visible" || (lock && !lock.released)) return;
+      try {
+        const l = await navigator.wakeLock.request("screen");
+        if (off) void l.release().catch(() => {}); else lock = l;
+      } catch { /* بطّارية ضعيفة أو متصفّح يرفض: نحاول عند اللمسة التالية */ }
+    };
+    void take();
+    const go = () => void take();
+    document.addEventListener("visibilitychange", go);
+    document.addEventListener("pointerdown", go, { passive: true });
+    return () => {
+      off = true;
+      document.removeEventListener("visibilitychange", go);
+      document.removeEventListener("pointerdown", go);
+      void lock?.release().catch(() => {});
+    };
+  }, [ready]);
+
+  /* ── عاد من تطبيق آخر وميكروفونه مفتوح: يعرف أنّهم ربّما لم يسمعوه ── */
+  useEffect(() => {
+    if (!window.matchMedia?.("(pointer: coarse)").matches) return;
+    let at = 0;
+    const onVis = () => {
+      if (document.visibilityState !== "visible") { at = Date.now(); return; }
+      if (!at || Date.now() - at < 8000 || !wantMic.current) return;
+      setNotice((n) => n ?? { kind: "info", title: "كنت خارج الصفحة", body: "صوتك قد يتوقّف حين تفتح تطبيقاً آخر. اسأل التلاميذ إن كانوا يسمعونك." });
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
 
   /* ── فكّ الصوت المحجوب بأوّل لمسة في أيّ مكان ──
      iOS وChrome يمنعان تشغيل الصوت قبل تفاعل المستخدم مع الصفحة. بدل
@@ -329,6 +401,12 @@ export function RoomVoiceBar({
     setMicBusy(true);
     const res = await m.enableMic();
     setMicBusy(false);
+    if (res === "reconnect") {
+      /* المسار القديم انتهى ورفض الخادم الجديد: اتصال جديد، والميكروفون يُفتح معه */
+      wantMic.current = true;
+      m.onConnectionLost?.(res);
+      return;
+    }
     if (res !== "ok") {
       const n = MIC_NOTICE[res];
       /* الأدمن يرى السبب التقنيّ كما هو — يكفي أن يرسله ليُشخَّص العطل */
@@ -538,7 +616,7 @@ export function RoomVoiceBar({
       )}
 
       {/* ── من يتكلّم الآن — بطاقة عائمة صغيرة ── */}
-      {speaker && !expanded && host && createPortal(
+      {speaker && !hideSpeaker && !expanded && host && createPortal(
         <div className="bz-vc-pip" role="status" aria-live="polite">
           <span className="bz-vc-pip-avatar">
             <LiveAvatar uid={speaker.uid} name={speaker.name || "ط"} size="md" className="h-8 w-8" />

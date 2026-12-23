@@ -64,6 +64,7 @@ export type MicResult =
   | "unsupported"  // متصفّح داخلي (فيسبوك/إنستغرام) أو صفحة غير آمنة
   | "no-device"    // لا ميكروفون في الجهاز
   | "busy"         // تطبيق آخر يستعمل الميكروفون
+  | "reconnect"    // المسار القديم انتهى ولم يُقبل الجديد: يُعاد الاتصال كلّه
   | "blocked"      // الخادم قبل الصوت لكنّ الشبكة لم تسمح باكتمال الاتصال (UDP محجوب)
   | "network";     // خادم الصوت رفض النشر أو تعذّر الوصول إليه
 
@@ -96,12 +97,33 @@ export type MicResult =
       إلى الأبد، ويفشل كلّ ما بعدها ومنه نشر الميكروفون. ومعه: لا يُرسل
       `mid` فارغاً أبداً (كان يُرفض بـ`decoding_error`).
 
+   ٧) **v10 — الصوت «يروح بين الحين والآخر».** في حصّة حيّة خرجت صفحة
+      الأستاذ إلى الخلفية (الشاشة تنطفئ وهو يشرح بلا لمس، أو تطبيق آخر)
+      فتوقّف صوته. الشاشة تبقى الآن مضاءة (`room-voice-bar`)، وما يلي
+      يعيد الصوت وحده بعد أيّ توقّف:
+      أ) عند تبدّل شبكة الهاتف يعود العميل ويكتب حضوره، ثمّ يكتشف الخادم
+         **متأخّراً** موت الاتصال القديم فينفّذ `onDisconnect` القديمة ويمحو
+         الحضور الجديد. الأستاذ يتكلّم وعقدته غائبة ⇒ لا أحد يسمعه، ولا
+         تنبيه عنده. الآن من يرى عقدته غائبة يعيد كتابتها (`heal`)، ومن
+         يستمع ينتظر لحظات قبل أن يقطع.
+      ب) مسار بلا حزم 30 ثانية قد يحذفه Cloudflare (في وثائقه؛ وفي قياسنا
+         عاش 40 ثانية). بعد صمت طويل ننشر مساراً جديداً احتياطاً.
+      ج) مكالمة أو تطبيق آخر يُنهي مسار الميكروفون والزرّ يبقى «مفتوحاً».
+         الآن حارس (`watch`) يعدّ الحزم في الاتجاهين ويصلح ما توقّف.
+
    وكلّها مُعالَجة أدناه بالترتيب نفسه.
    ════════════════════════════════════════════════════════════ */
 
 const FALLBACK_ICE: RTCIceServer[] = [{ urls: "stun:stun.cloudflare.com:3478" }];
 const RETRY_DELAYS = [800, 1600, 3200, 6000, 10000, 15000];
 const CONNECT_TIMEOUT = 15000;
+/* وثائق Cloudflare: المسار الذي لا تصله حزم 30 ث قد يُحذف. بعدها ننشر جديداً */
+const TRACK_TTL = 30000;
+const WATCH_EVERY = 4000;
+/** بلا حزم كلّ هذا الوقت = المسار توقّف */
+const STALL = 8000;
+/** غياب عقدة المتكلّم لحظةً (عودة شبكة) لا يقطع صوته */
+const GONE_GRACE = 6000;
 
 function newCid() {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -160,6 +182,18 @@ export class VoiceManager {
   private disconnectTimer?: ReturnType<typeof setTimeout>;
   private lastSnapshot: Record<string, VoiceParticipant> = {};
 
+  private watchTimer?: ReturnType<typeof setInterval>;
+  private healedAt = 0;
+  private healTimer?: ReturnType<typeof setTimeout>;
+  private recovering = false;
+  /** آخر لحظة أرسلنا فيها صوتاً (أو شاشة) فعلاً — انظر TRACK_TTL */
+  private sent = { n: -1, at: 0 };
+  private screenOffAt = 0;
+  private uidMid = new Map<string, string>();
+  private heard = new Map<string, { n: number; at: number; wait: number }>();
+  private goneAt = new Map<string, number>();
+  private wantKey = new Map<string, string>();
+
   private allowed = false;   // إذن المالك
   private micOn = false;     // مفتاح صاحب الجهاز
   private voiceOpen = false; // «اسمح للجميع بالكلام»
@@ -178,6 +212,10 @@ export class VoiceManager {
   onLeave?: () => void;
   onConnectionLost?: (state: string) => void;
   onConnected?: () => void;
+  /** الميكروفون استُعيد بمسار جديد — مؤشّر المستوى يحتاج المجرى الجديد */
+  onMicStream?: () => void;
+  /** الميكروفون توقّف ولم يُستعد بعد (null = عاد) */
+  onMicTrouble?: (why: MicResult | null) => void;
 
   constructor(
     private roomId: string,
@@ -273,6 +311,7 @@ export class VoiceManager {
 
       const me = val[this.uid];
       if (me?.kicked) { void this.leave(); return; }
+      if (!me?.cid) this.heal();
 
       /* سحب الإذن يُغلق الميكروفون فوراً — ولا ينتظر موافقة صاحبه. */
       const nowAllowed = this.isOwner || !!me?.allowed;
@@ -286,6 +325,91 @@ export class VoiceManager {
 
       this.reconcile();
     });
+
+    this.watchTimer = setInterval(() => void this.watch(), WATCH_EVERY);
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", this.onVisible);
+  }
+
+  private onVisible = () => { if (document.visibilityState === "visible") void this.watch(); };
+
+  /** عقدتي غابت وأنا متّصل: أعيدها كاملة بمسارها (انظر ٧‑أ أعلاه) */
+  private heal() {
+    if (this.destroyed || this.healTimer) return;
+    this.healTimer = setTimeout(() => {
+      this.healTimer = undefined;
+      if (this.destroyed || this.lastSnapshot[this.uid]?.cid) return;
+      this.healedAt = Date.now();
+      void this.writePresence().catch(() => {});
+    }, Math.max(250, 3000 - (Date.now() - this.healedAt)));
+  }
+
+  /* ════════════════════════════════════════════════════════
+     الحارس: هل يصل الصوت فعلاً؟ يعدّ الحزم المرسلة والمستقبلة
+     ════════════════════════════════════════════════════════ */
+  private async watch() {
+    const pc = this.pc;
+    if (!pc || this.destroyed) return;
+    if (pc.connectionState === "failed") { this.onConnectionLost?.("failed"); return; }
+    const out = new Map<string, number>(), inn = new Map<string, number>();
+    try {
+      (await pc.getStats()).forEach((r) => {
+        if (r.type === "outbound-rtp" && r.mid != null) out.set(r.mid, r.packetsSent ?? 0);
+        if (r.type === "inbound-rtp" && r.mid != null) inn.set(r.mid, r.packetsReceived ?? 0);
+      });
+    } catch { return; }
+    if (this.destroyed || pc !== this.pc) return;
+    const now = Date.now();
+
+    /* ما أرسله أنا */
+    if (this.micOn && this.sender) {
+      const mid = pc.getTransceivers().find((t) => t.sender === this.sender)?.mid ?? "";
+      const n = out.get(mid) ?? 0;
+      if (n !== this.sent.n) this.sent = { n, at: now };
+      const track = this.localStream?.getAudioTracks()[0];
+      const dead = !track || track.readyState === "ended";
+      if (pc.connectionState === "connected" && (dead || now - this.sent.at > STALL)) void this.recoverMic();
+    }
+
+    /* ما أسمعه */
+    if (pc.connectionState === "connected") {
+      for (const uid of Array.from(this.subscribed.keys())) {
+        if (isScreenId(uid)) continue;
+        const n = inn.get(this.uidMid.get(uid) ?? "") ?? 0;
+        const h = this.heard.get(uid);
+        if (!h || n !== h.n || !this.lastSnapshot[uid]?.micOn) {
+          this.heard.set(uid, { n, at: now, wait: h && n > 0 && n !== h.n ? STALL : h?.wait ?? STALL });
+          continue;
+        }
+        if (now - h.at < h.wait || this.pending.has(uid)) continue;
+        /* ميكروفونه مفتوح ولا يصلني شيء: أسحب المسار من جديد، بمهلة تتضاعف */
+        this.heard.set(uid, { n: -1, at: now, wait: Math.min(60000, h.wait * 2) });
+        this.uidMid.delete(uid);
+        this.subscribed.delete(uid);
+      }
+    }
+    this.reconcile();
+  }
+
+  /** الميكروفون «مفتوح» لكنّ صوته لا يخرج: مكالمة، أو تطبيق آخر، أو مسار انتهى */
+  private async recoverMic() {
+    if (this.recovering || !this.micOn || this.destroyed) return;
+    /* في الخلفية يرفض المتصفّح الميكروفون: ننتظر عودة الصفحة */
+    if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+    this.recovering = true;
+    try {
+      this.localStream?.getTracks().forEach((t) => t.stop());
+      this.localStream = null;
+      const res = await this.enableMic();
+      if (this.destroyed) return;
+      if (res === "ok") {
+        if (!this.micOn) return;
+        if (!this.canSpeak()) { await this.disableMic(); return; }
+        this.sent = { n: -1, at: Date.now() };
+        this.onMicStream?.();
+        this.onMicTrouble?.(null);
+      } else if (res === "reconnect") this.onConnectionLost?.("republish");
+      else this.onMicTrouble?.(res);
+    } finally { this.recovering = false; }
   }
 
   /** الحضور كاملاً. لا يكتب `allowed` لغير المالك: القاعدة تحصر تغييره
@@ -337,6 +461,9 @@ export class VoiceManager {
       if (!(p.allowed || this.voiceOpen || uid === this._ownerUid)) continue;
       const key = `${p.sessionId}/${p.trackName}`;
       if (this.subscribed.get(uid) === key) continue;
+      /* ميكروفونه مغلق: مساره قد يكون محذوفاً، ونسحبه حين يفتحه */
+      if (p.micOn === false && !this.subscribed.has(uid)) continue;
+      this.freshKey(uid, key);
       if (this.pending.has(uid) || this.retryTimers.has(uid)) continue;
       if (this.subscribed.has(uid)) this.dropRemote(uid);   // جلسة جديدة ⇒ مسار جديد
       this.subscribeTo(uid, { ...p, uid }, key);
@@ -349,6 +476,7 @@ export class VoiceManager {
       const id = uid + SCREEN_SUFFIX;
       const key = `${p.screenSession}/${p.screenTrack}`;
       if (this.subscribed.get(id) === key) continue;
+      this.freshKey(id, key);
       if (this.pending.has(id) || this.retryTimers.has(id)) continue;
       if (this.subscribed.has(id)) this.dropRemote(id);
       this.subscribeTo(id, { ...p, uid, sessionId: p.screenSession, trackName: p.screenTrack }, key, true);
@@ -359,13 +487,29 @@ export class VoiceManager {
       const alive = isScreenId(id)
         ? !!p?.screenTrack && (!!p.allowed || baseUid(id) === this._ownerUid)
         : !!p?.sessionId;
-      if (!alive) this.dropRemote(id);
+      if (alive) { this.goneAt.delete(id); continue; }
+      /* عقدته كلّها غابت؟ غالباً عودة شبكة، وصوته ما زال يصل: ننتظر قليلاً */
+      const at = this.goneAt.get(id) ?? Date.now();
+      if (!p && Date.now() - at < GONE_GRACE) { this.goneAt.set(id, at); continue; }
+      this.dropRemote(id);
     }
+  }
+
+  /** مسار جديد لصاحبه: مهلة الإعادة القديمة لا تعنيه */
+  private freshKey(id: string, key: string) {
+    if (this.wantKey.get(id) === key) return;
+    this.wantKey.set(id, key);
+    this.retries.delete(id);
+    const t = this.retryTimers.get(id);
+    if (t) { clearTimeout(t); this.retryTimers.delete(id); }
   }
 
   private dropRemote(uid: string) {
     this.subscribed.delete(uid);
     this.retries.delete(uid);
+    this.goneAt.delete(uid);
+    this.heard.delete(uid);
+    this.uidMid.delete(uid);
     const t = this.retryTimers.get(uid);
     if (t) { clearTimeout(t); this.retryTimers.delete(uid); }
     if (isScreenId(uid)) {
@@ -382,7 +526,14 @@ export class VoiceManager {
       stream = new MediaStream();
       this.remoteStreams.set(uid, stream);
     }
-    if (!stream.getTracks().includes(track)) stream.addTrack(track);
+    if (!stream.getTracks().includes(track)) {
+      if (stream.getTracks().length) {
+        /* إعادة سحب: مجرى جديد، فبعض المتصفّحات لا يشغّل مساراً أُضيف لاحقاً */
+        stream = new MediaStream();
+        this.remoteStreams.set(uid, stream);
+      }
+      stream.addTrack(track);
+    }
     if (isScreenId(uid)) this.onRemoteScreen?.(baseUid(uid), stream);
     else this.onRemoteStream?.(uid, stream);
   }
@@ -412,6 +563,7 @@ export class VoiceManager {
           for (const t of res.tracks) {
             if (!t.mid || t.errorCode) continue;
             this.midToUid.set(t.mid, uid);
+            this.uidMid.set(uid, t.mid);
             if (screen) this.screenMid.set(uid, t.mid);
             const orphan = this.orphanTracks.get(t.mid);
             if (orphan) { this.orphanTracks.delete(t.mid); this.deliverTrack(uid, orphan); }
@@ -444,12 +596,12 @@ export class VoiceManager {
           try { this.sessionId = await newSession(); } catch { /* تُعاد المحاولة */ }
         }
         const n = this.retries.get(uid) ?? 0;
-        if (n < RETRY_DELAYS.length && !this.destroyed) {
+        if (!this.destroyed) {
           this.retries.set(uid, n + 1);
           this.retryTimers.set(uid, setTimeout(() => {
             this.retryTimers.delete(uid);
             this.reconcile();
-          }, RETRY_DELAYS[n]));
+          }, RETRY_DELAYS[Math.min(n, RETRY_DELAYS.length - 1)]));
         }
       })
       .finally(() => { this.pending.delete(uid); });
@@ -487,12 +639,15 @@ export class VoiceManager {
     track.enabled = true;
 
     this.lastError = "";
+    const before = this.published;
     try {
-      if (this.published && this.sender) {
+      if (this.published && this.sender && Date.now() - this.sent.at < TRACK_TTL && !this.recovering) {
         /* المسار منشور من قبل: استبدالٌ بلا تفاوض. التفاوض في كل مرّة
-           يُحدث انقطاعاً مسموعاً عند الجميع لأجل ضغطة زرّ. */
+           يُحدث انقطاعاً مسموعاً عند الجميع لأجل ضغطة زرّ. لكن بعد صمت
+           طويل يكون الخادم قد حذفه، فننشر مساراً جديداً. */
         await this.sender.replaceTrack(track);
       } else {
+        if (this.sender) await this.sender.replaceTrack(null).catch(() => {});
         await this.publish(track);           // (٣) يرمي عند الفشل — لا يبتلع
       }
     } catch (e) {
@@ -501,7 +656,7 @@ export class VoiceManager {
       console.error("[BacZone voice] فشل نشر الميكروفون:", e);
       this.localStream?.getTracks().forEach((t) => t.stop());
       this.localStream = null;
-      return "network";
+      return before ? "reconnect" : "network";
     }
     try {
       /* ── (١) لا إعلان قبل الجاهزية ── */
@@ -514,10 +669,18 @@ export class VoiceManager {
       console.error("[BacZone voice] لم يكتمل الاتصال الصوتي:", this.lastError);
       this.localStream?.getTracks().forEach((t) => t.stop());
       this.localStream = null;
-      return "blocked";
+      return before ? "reconnect" : "blocked";
     }
 
     if (this.destroyed) return "network";
+    if (this.recovering && !this.micOn) {
+      /* أغلقه صاحبه أثناء الاستعادة: قراره يغلب */
+      track.stop();
+      this.localStream = null;
+      await this.sender?.replaceTrack(null).catch(() => {});
+      return "ok";
+    }
+    this.sent = { n: -1, at: Date.now() };
     this.micOn = true;
     this.onMicChange?.(true);
     try {
@@ -624,7 +787,7 @@ export class VoiceManager {
 
     this.lastError = "";
     try {
-      if (this.screenTr && this.screenName) {
+      if (this.screenTr && this.screenName && Date.now() - this.screenOffAt < TRACK_TTL) {
         await this.screenTr.sender.replaceTrack(track);   // مشاركة ثانية: بلا تفاوض
       } else {
         const name = `screen-${this.uid}-${Date.now()}`;
@@ -686,7 +849,16 @@ export class VoiceManager {
   async setScreenPaused(paused: boolean) {
     if (!this.sharing || !this.screenTr || paused === this.screenPaused) return;
     const track = this.screenStream?.getVideoTracks()[0] ?? null;
-    try { await this.screenTr.sender.replaceTrack(paused ? null : track); } catch { return; }
+    try {
+      if (!paused && track && Date.now() - this.screenOffAt > TRACK_TTL) {
+        /* توقّف طويل: الخادم حذف المسار، فننشر الشاشة بمسار جديد */
+        const name = `screen-${this.uid}-${Date.now()}`;
+        this.screenTr = await this.publishLocal(track, name, { direction: "sendonly", sendEncodings: SCREEN_LAYERS });
+        this.screenName = name;
+        await update(this.myRef(), { screenSession: this.sessionId, screenTrack: name });
+      } else await this.screenTr.sender.replaceTrack(paused ? null : track);
+    } catch { return; }
+    if (paused) this.screenOffAt = Date.now();
     this.screenPaused = paused;
     this.onScreenPaused?.(paused);
     try { await update(this.myRef(), { screenPaused: paused ? true : null }); } catch { /* ignore */ }
@@ -695,6 +867,7 @@ export class VoiceManager {
   async stopScreen() {
     const was = this.sharing || !!this.screenStream;
     this.sharing = false;
+    if (!this.screenPaused) this.screenOffAt = Date.now();
     if (this.screenPaused) { this.screenPaused = false; this.onScreenPaused?.(false); }
     this.screenStream?.getTracks().forEach((t) => t.stop());
     this.screenStream = null;
@@ -771,6 +944,7 @@ export class VoiceManager {
   async disableMic() {
     this.micOn = false;
     this.onMicChange?.(false);
+    this.sent.at = Date.now();
     try { await this.sender?.replaceTrack(null); } catch { /* ignore */ }
     /* إيقاف المسار لا تعطيله: `enabled = false` يُبقي ضوء الميكروفون
        مضاءً في شريط النظام، فيظنّ التلميذ أنّنا نسمعه ونحن لا نسمع. */
@@ -796,6 +970,9 @@ export class VoiceManager {
     if (this.destroyed) return;
     this.destroyed = true;
     if (this.disconnectTimer) clearTimeout(this.disconnectTimer);
+    if (this.healTimer) clearTimeout(this.healTimer);
+    if (this.watchTimer) clearInterval(this.watchTimer);
+    if (typeof document !== "undefined") document.removeEventListener("visibilitychange", this.onVisible);
     this.retryTimers.forEach((t) => clearTimeout(t));
     this.retryTimers.clear();
 
