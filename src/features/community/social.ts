@@ -57,6 +57,8 @@ export interface Post {
   media?: PostMedia[];              // جديد: عدة صور و/أو فيديو
   subject?: string;
   locked?: boolean;
+  /** ثبّته صاحبه أعلى ملفّه الشخصي (وقت التثبيت). غير تثبيت الإدارة للجميع. */
+  pinnedAt?: number;
   editedAt?: number;
   /** الإشارات (@): معرّف ← اسم. النصّ يبقى نظيفاً والربط بالمعرّف. */
   mentions?: MentionMap;
@@ -321,6 +323,7 @@ export function listenPosts(myUid: string, cb: (posts: Post[]) => void) {
         mentions: p.mentions,
         subject: p.subject,
         locked: p.locked,
+        pinnedAt: p.pinnedAt,
       };
     });
     posts.sort((a, b) => b.createdAt - a.createdAt);
@@ -355,6 +358,7 @@ export function listenPost(postId: string, myUid: string, cb: (post: Post | null
       mentions: p.mentions,
       subject: p.subject,
       locked: p.locked,
+      pinnedAt: p.pinnedAt,
     });
   });
 }
@@ -388,6 +392,7 @@ export function listenUserPosts(authorUid: string, myUid: string, cb: (posts: Po
         mentions: p.mentions,
         subject: p.subject,
         locked: p.locked,
+        pinnedAt: p.pinnedAt,
       } as Post;
     });
     posts.sort((a, b) => b.createdAt - a.createdAt);

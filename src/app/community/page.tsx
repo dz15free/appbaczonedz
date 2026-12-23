@@ -40,7 +40,8 @@ import { PostAttachments } from "@/features/community/post-attachment";
 import { RoleBadge } from "@/components/ui/role-badge";
 import { LiveAvatar } from "@/components/ui/live-avatar";
 import { hotScore } from "@/features/community/hot-rank";
-import { usePinnedPost, pinPost, unpinPost, withPinnedFirst } from "@/features/community/pinned";
+import { usePinnedPost, unpinPost, withPinnedFirst } from "@/features/community/pinned";
+import { usePinActions, type PinAction } from "@/features/community/pin-actions";
 import {
   createPost,
   listenPosts,
@@ -362,19 +363,7 @@ function Feed({ me, isAdmin, myRole, track }: {
   const pinnedShown = pinnedPost && (!subjectFilter || pinnedPost.subject === subjectFilter) ? pinnedPost : null;
   const shown = withPinnedFirst(sorted, pinnedShown);
 
-  async function togglePin(p: Post) {
-    try {
-      if (pin?.id === p.id) {
-        await unpinPost();
-        toast.success("أُلغي تثبيت المنشور.");
-      } else {
-        await pinPost(p.id, me.uid);
-        toast.success(pin ? "ثُبّت المنشور مكان المثبَّت السابق." : "ثُبّت المنشور أعلى المجتمع والرئيسية.");
-      }
-    } catch (err) {
-      toast.error(errorText(err, "تعذّر تغيير التثبيت. تحقّق من اتصالك وصلاحيّاتك."));
-    }
-  }
+  const pinActions = usePinActions(me.uid, isAdmin, pin?.id);
 
   /* عناصر الدراسة المرتّبة لهذا المستخدم — تُحقن بين المنشورات لا
      تُستبدل بها. التصفية بالمادّة تسري عليها أيضاً كي يبقى الفلتر صادقاً. */
@@ -611,8 +600,7 @@ function Feed({ me, isAdmin, myRole, track }: {
                   if (isAdmin && pin?.id === p.id) void unpinPost().catch(() => {});
                   void deletePost(p);
                 }}
-                pinState={isAdmin && p.visibility === "public" ? (pin?.id === p.id ? "pinned" : "unpinned") : null}
-                onTogglePin={() => void togglePin(p)}
+                pins={pinActions(p)}
                 onReport={() => {
                   reportContent("post", p.id, me);
                   toast.success("تم الإبلاغ. شكراً لمساعدتك في إبقاء المجتمع آمناً.");
@@ -925,11 +913,10 @@ function Messages({ me, fresh }: { me: Person; fresh: Map<string, number> }) {
 
 /* قائمة إجراءات المنشور — تجمع الثانوي بدل تكديسه في الترويسة */
 function PostMenu({
-  canDelete, onDelete, onReport, friendState, onFriend, onCancelFriend, pinState, onTogglePin,
+  canDelete, onDelete, onReport, friendState, onFriend, onCancelFriend, pins,
 }: {
-  /** للأدمن وحده، وللمنشورات العامّة وحدها — null يُخفي الزرّ */
-  pinState?: "pinned" | "unpinned" | null;
-  onTogglePin?: () => void;
+  /** للجميع (الإدارة) و/أو في ملفّي (صاحب المنشور) — فارغة لغيرهما */
+  pins: PinAction[];
   canDelete: boolean;
   onDelete: () => void;
   onReport: () => void;
@@ -967,13 +954,9 @@ function PostMenu({
 
       {open && (
         <div className="absolute left-0 top-9 z-30 w-48 overflow-hidden rounded-xl border border-border bg-surface py-1 shadow-glass">
-          {pinState && onTogglePin && (
-            <MenuRow
-              icon={faThumbtack}
-              label={pinState === "pinned" ? "إلغاء التثبيت" : "تثبيت المنشور"}
-              onClick={() => { setOpen(false); onTogglePin(); }}
-            />
-          )}
+          {pins.map((a) => (
+            <MenuRow key={a.key} icon={faThumbtack} label={a.label} onClick={() => { setOpen(false); a.run(); }} />
+          ))}
           {friendState === "none" && (
             <MenuRow icon={faUserPlus} label="إضافة صديق" onClick={() => { onFriend(); setOpen(false); }} />
           )}

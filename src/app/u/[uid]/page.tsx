@@ -42,6 +42,8 @@ import {
   type Post,
   type Person,
 } from "@/features/community/social";
+import { profileOrder } from "@/features/community/pinned";
+import { PostPins, ProfilePinTag } from "@/features/community/pin-actions";
 import { loginHrefFor } from "@/features/auth/use-require-auth";
 
 function timeAgo(ts: number) {
@@ -102,9 +104,9 @@ export default function UserProfilePage() {
   const name = theirProfile?.name || nameParam || "تلميذ";
 
   // الخصوصية: عام للجميع، أصدقاء للأصدقاء، خاص لصاحبه
-  const visiblePosts = posts.filter(
+  const visiblePosts = profileOrder(posts.filter(
     (p) => p.visibility === "public" || isMe || (p.visibility === "friends" && isFriend)
-  );
+  ));
 
   async function addFriend() {
     if (!user) return;
@@ -159,7 +161,8 @@ export default function UserProfilePage() {
     <div className="space-y-3">
       {visiblePosts.length === 0 && <p className="py-6 text-center text-sm text-text-muted">لا منشورات ظاهرة.</p>}
       {visiblePosts.map((p) => (
-        <div key={p.id} className="rounded-lg border border-border bg-surface p-4">
+        <div key={p.id} className={`rounded-lg border bg-surface p-4 ${p.pinnedAt ? "bz-pinned-post border-primary/40" : "border-border"}`}>
+          {p.pinnedAt && <ProfilePinTag />}
           <div className="flex items-center gap-1 text-xs text-text-muted">
             {timeAgo(p.createdAt)}
             <FontAwesomeIcon
@@ -184,6 +187,7 @@ export default function UserProfilePage() {
               {p.commentCount > 0 ? `${p.commentCount} تعليق` : "تعليق"}
             </Link>
           </div>
+          <PostPins post={p} myUid={user.uid} isAdmin={myProfile?.role === "admin"} className="mt-3 border-t border-border pt-3" />
         </div>
       ))}
     </div>

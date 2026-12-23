@@ -31,6 +31,7 @@ import {
   type Comment,
   type Person,
 } from "@/features/community/social";
+import { PostPins } from "@/features/community/pin-actions";
 import { RichText } from "@/components/ui/linkify";
 import { MentionInput } from "@/components/ui/mention-input";
 import type { MentionMap } from "@/features/community/mentions";
@@ -231,6 +232,7 @@ export default function PostPage() {
         ) : (
           <>
             <div className="rounded-lg border border-border bg-surface p-4">
+              <PostPins post={post} myUid={user.uid} isAdmin={profile?.role === "admin"} className="mb-3" />
               <div className="flex items-start justify-between gap-2">
                 <Link href={`/u/${post.authorId}?name=${encodeURIComponent(post.authorName)}`} className="flex min-w-0 flex-1 items-center gap-2 hover:opacity-80">
                   <LiveAvatar uid={post.authorId} name={post.authorName} size="sm" className="shrink-0" />
