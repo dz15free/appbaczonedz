@@ -387,15 +387,22 @@ export async function promoteToMod(roomId: string, uid: string) {
   await set(ref(rtdb, `roomLive/${roomId}/mods/${uid}`), true);
 }
 
-/** إلغاء ترقية مشرف */
+/** «القلم»: يكتب على السبورة فقط. القيمة «pen» في المكان نفسه، فتقبلها قاعدة
+    السبورة في الخادم، ولا تعطيه الواجهة شيئاً من أدوات المشرف. */
+export async function givePen(roomId: string, uid: string) {
+  await set(ref(rtdb, `roomLive/${roomId}/mods/${uid}`), "pen");
+}
+
+/** إلغاء ترقية مشرف، أو استرجاع القلم */
 export async function demoteMod(roomId: string, uid: string) {
   await remove(ref(rtdb, `roomLive/${roomId}/mods/${uid}`));
 }
 
-/** استماع لقائمة المشرفين */
-export function listenMods(roomId: string, cb: (mods: Set<string>) => void) {
+/** استماع لقائمة المشرفين، ومعها من عنده «القلم» وحده */
+export function listenMods(roomId: string, cb: (mods: Set<string>, pens: Set<string>) => void) {
   return onValue(ref(rtdb, `roomLive/${roomId}/mods`), (snap) => {
-    cb(new Set(Object.keys(snap.val() ?? {})));
+    const all = Object.entries((snap.val() as Record<string, unknown>) ?? {});
+    cb(new Set(all.filter(([, v]) => v !== "pen").map(([k]) => k)), new Set(all.filter(([, v]) => v === "pen").map(([k]) => k)));
   });
 }
 

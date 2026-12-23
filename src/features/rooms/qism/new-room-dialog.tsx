@@ -25,7 +25,7 @@ import "@/features/rooms/qism/new-room.css";
 type Doing = "explain" | "peers" | "watch" | "exam";
 const DOING: { id: Doing; t: string; d: string; g: GlyphName; tool: string; name: string; teacher?: boolean }[] = [
   { id: "explain", t: "شرح درس", d: "أنت تكتب وتشرح", g: "pen", tool: "whiteboard", name: "درس" },
-  { id: "peers", t: "مراجعة مع الزملاء", d: "الجميع يكتبون", g: "group", tool: "whiteboard", name: "مراجعة" },
+  { id: "peers", t: "مراجعة مع الزملاء", d: "تعطي الكلمة والقلم لمن تريد", g: "group", tool: "whiteboard", name: "مراجعة" },
   { id: "watch", t: "فيديو معاً", d: "يوتيوب عند الجميع", g: "play", tool: "video", name: "فيديو" },
   { id: "exam", t: "امتحان تجريبي", d: "موضوع بكالوريا بوقته", g: "clock", tool: "exam", name: "امتحان", teacher: true },
 ];
@@ -115,8 +115,8 @@ export function NewRoomDialog({ later = false, onClose }: { later?: boolean; onC
         ? await scheduleSession({ ...base, scheduledAt: ts })
         : await createRoom({ ...base, type: whoNow === "link" ? "private" : "public" });
       if (doing === "peers") {
-        await update(ref(rtdb, `roomLive/${id}/qism`), { on: true, peers: true })
-          .catch(() => toast.error("أُنشئت الغرفة، لكنّ السبورة المشتركة لم تُفعَّل"));
+        await update(ref(rtdb, `roomLive/${id}/qism`), { on: true, mates: true })
+          .catch(() => toast.error("أُنشئت الغرفة، لكنّ وضع المراجعة لم يُفعَّل"));
       }
       if (when === "later") { setDone({ id, ts }); setBusy(false); return; }
       router.push(`/rooms/${id}?start=${pick.tool}`);

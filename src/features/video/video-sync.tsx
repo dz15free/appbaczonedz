@@ -528,7 +528,8 @@ export function VideoSync({ roomId, isOwner, onEnded, onPicking }: {
         )}
 
         {/* علامة المنصّة للتلاميذ — لا تمسّ التحكّم */}
-        {!isOwner && hasVideo && (
+        {/* متوقّف: YouTube يعرض عنوانه وأزراره مكانها، فلا نكتب فوقها */}
+        {!isOwner && hasVideo && (state?.isPlaying || src !== "youtube") && (
           <span className="pointer-events-none absolute right-2 top-2 z-20 flex items-center gap-1.5 rounded-full bg-black/45 py-1 pe-2.5 ps-1 backdrop-blur-sm" dir="rtl">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={DEFAULT_LOGO} alt="" width={18} height={18} className="h-[18px] w-[18px] rounded-full" />
@@ -558,7 +559,7 @@ export function VideoSync({ roomId, isOwner, onEnded, onPicking }: {
           <button type="button" onClick={toggleSound} dir="rtl" className="absolute inset-x-0 bottom-4 z-20 mx-auto flex min-h-11 w-max items-center gap-2 rounded-full bg-white px-5 text-sm font-bold text-gray-900 shadow-xl">
             <FontAwesomeIcon icon={faVolumeHigh} className="h-4 w-4" />تشغيل صوت الفيديو
           </button>
-        ) : (
+        ) : !state?.isPlaying && src === "youtube" ? null : (
           <button type="button" onClick={toggleSound} aria-label={heard ? "كتم صوت الفيديو عندي" : "تشغيل صوت الفيديو"} title={heard ? "كتم الصوت عندي" : "تشغيل الصوت"} className="absolute bottom-3 left-3 z-20 grid h-11 w-11 place-items-center rounded-full bg-black/55 text-white">
             <FontAwesomeIcon icon={heard ? faVolumeHigh : faVolumeXmark} className="h-4 w-4" />
           </button>

@@ -51,6 +51,8 @@ export function InstallPrompt() {
     if (!("serviceWorker" in navigator)) return;
     const run = () => {
       navigator.serviceWorker.register("/sw.js").then((reg) => {
+        /* المتصفّح قد يؤخّر فحص النسخة الجديدة ساعات: نطلبه عند كلّ فتح */
+        reg.update().catch(() => { /* بلا شبكة */ });
         let last = 0;
         try { last = Number(localStorage.getItem("bz-offline-refreshed") || 0); } catch { /* لا شيء */ }
         if (Date.now() - last < DAY) return;

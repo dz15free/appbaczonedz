@@ -325,8 +325,8 @@ function FileListPane({
   return (
     <div className="flex h-full flex-col">
       {/* رأس القائمة */}
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2.5">
-        <h2 className="text-sm font-bold">ملفات الغرفة</h2>
+      <div className="bz-pane-own flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2.5">
+        <h2 className="text-sm font-bold">ملفّات القسم</h2>
         {isOwner && (
           isDriveConfigured() ? (
             !connected ? (

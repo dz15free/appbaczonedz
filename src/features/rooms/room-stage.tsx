@@ -62,8 +62,8 @@ export const TOOL_LABEL: Record<RoomTool, { label: string; icon: IconName }> = {
   welcome: { label: "مرحباً", icon: "home" },
   video: { label: "الفيديو", icon: "video" },
   whiteboard: { label: "السبورة", icon: "layers" },
-  files: { label: "الملفّات", icon: "file" },
-  notes: { label: "الملاحظات", icon: "note" },
+  files: { label: "ملفّات القسم", icon: "file" },
+  notes: { label: "مطويّة الدرس", icon: "note" },
 };
 
 export interface RoomStageProps {
@@ -94,6 +94,8 @@ export interface RoomStageProps {
   board?: {
     /** هاتف واقف وفيديو مع سطح آخر: الفيديو فوق والآخر تحته */
     stack?: boolean;
+    /** تلميذ أخذ الإذن ويكتب الآن من هاتفه: مساحة أكبر للسبورة */
+    pen?: boolean;
     picking?: boolean;
     quick?: TrayQuick[];
     onEditMath?: (id: string, tex: string) => void;
@@ -115,6 +117,7 @@ function Pane({
 }: { area: "a" | "b"; visible: boolean; head?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div
+      data-area={area}
       className="bz-pane relative flex min-h-0 min-w-0 flex-col overflow-hidden"
       style={{
         gridArea: area,
@@ -228,6 +231,8 @@ export function RoomStage({
   /* على الهاتف: حين تُوضع الشاشة بجانب الأداة يراها التلميذ أوّلاً */
   useEffect(() => { if (screenDocked) setPhonePick("b"); }, [screenDocked]);
   useEffect(() => { if (screenMain) setPhonePick("a"); }, [screenMain]);
+  /* من ضغط «اكتب» يريد السبورة، أينما كانت من الاثنتين */
+  useEffect(() => { if (board?.pen) setPhonePick(tool === "whiteboard" ? "a" : "b"); }, [board?.pen, tool]);
   const singleSplit = split && mode === "single";
   const showA = !singleSplit || phonePick === "a";
   const showB = split && (!singleSplit || phonePick === "b");
@@ -250,10 +255,11 @@ export function RoomStage({
       };
     }
     if (mode === "stack") {
-      const top = tool === "video" ? "a" : "b";
+      const top = tool === "video" ? "a" : second === "video" ? "b" : tool === "whiteboard" ? "a" : "b";
+      const reading = [tool, second].some((t) => t === "files" || t === "notes");
       return {
         gridTemplateColumns: "minmax(0,1fr)",
-        gridTemplateRows: `${board?.picking ? "68%" : isOwner ? "min(calc(54vw + 54px), 56%)" : "50%"} minmax(0,1fr)`,
+        gridTemplateRows: `${board?.picking ? "68%" : board?.pen ? "min(54vw, 40%)" : isOwner ? "min(calc(54vw + 54px), 56%)" : reading ? "min(54vw, 50%)" : "50%"} minmax(0,1fr)`,
         gridTemplateAreas: `"${top}" "${top === "a" ? "b" : "a"}"`,
         gap: 6,
       };
@@ -273,7 +279,7 @@ export function RoomStage({
       gridTemplateRows: "minmax(0,1fr)",
       gridTemplateAreas: `"a"`,
     };
-  }, [mode, ratio, singleSplit, tool, isOwner, board?.picking]);
+  }, [mode, ratio, singleSplit, tool, second, isOwner, board?.picking, board?.pen]);
 
   /* ── سحب الفاصل ── */
   const boxRef = useRef<HTMLDivElement | null>(null);

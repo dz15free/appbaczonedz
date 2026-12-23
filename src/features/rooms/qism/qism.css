@@ -61,6 +61,10 @@ html[data-app] .q-door-back { top: 8px; }
 .q-link { border: 0; background: none; color: var(--blue-d); font-weight: 600; font-size: 14px; text-align: start; padding: 0; min-height: 36px; }
 .q-mini { min-height: 36px; border: 0; border-radius: 11px; background: var(--tint); color: var(--blue-d); font-weight: 700; font-size: 13.5px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; flex: none; }
 .q-mini:disabled { opacity: .5; }
+.q-mini[data-icon] { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+.q-mini[data-icon] > span { display: none; }
+.q-mini-pen { min-height: 44px; padding: 0 16px; background: var(--blue); color: #fff; }
+.q-desk-menu small { display: block; font-size: 12px; font-weight: 500; color: var(--mut); }
 .q-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--amb); color: var(--amb-ink); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
 
 /* رسالة وصلت والدردشة مغلقة: العدد على زاوية الزرّ، ولمحة منها خمس ثوانٍ */
@@ -766,3 +770,41 @@ button.q-pres::after { content: ""; position: absolute; inset: -8px 0; }
 .q-room[data-small] .q-named { min-height: 44px; padding: 0 11px; gap: 5px; font-size: 13.5px; white-space: nowrap; }
 .q-room[data-small][data-kind="guest"] .q-mic { width: 54px; height: 54px; }
 @media (max-width: 345px) { .q-room[data-small] .q-act { font-size: 12px; } .q-room[data-small] .q-named { padding: 0 8px; font-size: 13px; } }
+/* تلميذ يكتب من هاتفه بإذن: السبورة تأخذ الشاشة، ويبقى تحتها سطر واحد */
+.q-room[data-small][data-kind="guest"][data-pen]:not([data-exam]) .q-body { flex: 1; min-height: 0; }
+.q-room[data-small][data-kind="guest"][data-pen]:not([data-exam]) .q-frame { flex: 1; height: auto; min-height: 0; aspect-ratio: auto; box-sizing: border-box; }
+.q-room[data-pen] .q-under { flex: none; }
+.q-room[data-pen] .q-under > :not(.q-under-top, .q-ask, .q-pollcard, .q-pollchip) { display: none; }
+/* شاشتان فيهما ملفّ أو مطويّة: ترتفعان حتى سطر الأستاذ بدل فراغ تحتهما */
+.q-room[data-small][data-kind="guest"][data-read]:not([data-exam]) .q-body { flex: 1; min-height: 0; }
+.q-room[data-small][data-kind="guest"][data-read]:not([data-exam]) .q-frame { flex: 1; height: auto; min-height: 0; aspect-ratio: auto; box-sizing: border-box; }
+.q-room[data-read] .q-under { flex: none; }
+/* الهاتف الأفقي عند التلميذ: اسم كلّ شاشة مكتوب داخلها أصلاً، فالارتفاع للمحتوى */
+.q-room[data-flat][data-kind="guest"] .bz-panehead { display: none; }
+@media (max-width: 345px) { .q-under-top .q-mini[data-tour="copy"] { width: 44px; min-height: 44px; padding: 0; justify-content: center; } .q-under-top .q-mini[data-tour="copy"] > span { display: none; } }
+/* ارتفاع قصير وشاشتان: أدوات الكتابة سطر واحد يُسحب، وإلّا غطّت السبورة */
+@media (max-height: 640px) {
+  .q-room[data-two] .bz-tray .bz-tray-row { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; min-height: 48px; padding-inline: 6px 28px; mask-image: linear-gradient(to left, #000 calc(100% - 30px), transparent); -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 30px), transparent); }
+  .q-room[data-two] .bz-tray .bz-tray-row > * { flex: none; }
+}
+/* الشاشتان جنباً لجنب: الاسم في رأس الشاشة، فلا يُكتب مرّة ثانية تحته */
+.q-room[data-two="wide"]:not([data-flat][data-kind="guest"]) .bz-pane :is(.bz-pane-own > h2, .bz-own-t) { display: none; }
+.q-room[data-two="wide"]:not([data-flat][data-kind="guest"]) .bz-pane .bz-pane-own:not(:has(> :not(h2))) { display: none; }
+/* الهاتف الأفقي: زرّ الخروج في الركن، فأزرار الشاشة اليسرى تبتعد عنه */
+.q-room[data-flat] .bz-pane[data-area="b"] .bz-panehead { padding-inline-end: 62px; }
+@media (max-width: 345px) { .q-under-top:has(.q-mini-pen) .q-pres { font-size: 0; gap: 0; } }
+/* ── الحاضرون: الإذن بالكلمة والقلم ── */
+.q-ppl-note { margin: 0; font-size: 13.5px; line-height: 1.7; color: var(--mut); }
+.q-ppl { list-style: none; margin: 0; padding: 0; }
+.q-ppl li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 60px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.q-ppl li > div:not(.bg-gradient-primary) { flex: 1; min-width: 0; line-height: 1.45; }
+.q-ppl strong { display: block; font-size: 15px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-ppl li > div > span { font-size: 12.5px; color: var(--mut); }
+.q-ppl [data-hand] { color: #7A4B00 !important; font-weight: 700; }
+.q-ppl-b { flex: none; min-height: 44px; padding: 0 11px; display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 13px; background: #fff; color: var(--ink); font-weight: 700; font-size: 13px; }
+.q-ppl-b[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+.q-ppl-x { flex: none; width: 36px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--red); }
+.q-ppl p { order: 9; flex: 1 0 100%; margin: 0; display: flex; gap: 6px; }
+.q-ppl p .q-ppl-b { flex: 1 1 0; justify-content: center; padding: 0 6px; }
+/* المعروض نفسه يقول من يعرض: لا بطاقة فوق الشريحة في مساحة صغيرة */
+.q-room[data-two] .bz-screen-frame, .q-room[data-small] .bz-screen-frame { display: none; }
