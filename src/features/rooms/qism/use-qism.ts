@@ -23,7 +23,7 @@ export interface QismState {
   /** غرفة زملاء: الكلّ يكتب ويتكلّم */
   peers?: boolean;
   topic?: string;
-  steps?: QismStep[];
+  steps?: QismStep[] | null;
   step?: number;
   stepAt?: number;
   pinned?: string;
@@ -32,9 +32,15 @@ export interface QismState {
   round?: number;
 }
 
-export const DEFAULT_STEPS: QismStep[] = [
-  { t: "تذكير", min: 10 }, { t: "شرح", min: 30 }, { t: "تمرين", min: 25 }, { t: "الجلسة", min: 15 },
-];
+/* المسار يحدّده الأستاذ أو لا يظهر. كان يُملأ وحده بهذه الأوقات، فما
+   حُفظ منها في غرف قديمة ليس اختيار أحد. */
+const OLD_AUTO = "تذكير10شرح30تمرين25الجلسة15";
+export const chosenSteps = (s?: QismStep[] | null): QismStep[] => {
+  const l = Array.isArray(s) ? s.filter((k) => k?.t) : [];
+  return l.map((k) => `${k.t}${k.min ?? ""}`).join("") === OLD_AUTO ? [] : l;
+};
+/** أسماء مقترحة في النموذج، بلا أوقات */
+export const STEP_NAMES = ["تذكير", "شرح", "تمرين", "الجلسة"];
 
 export function useQism(roomId: string, isOwner: boolean, enabled: boolean) {
   const [state, setState] = useState<QismState>({});

@@ -48,7 +48,7 @@ export interface KitPoint { x: number; y: number }
 
 /** قطعة من رسم جاهز — بأنواع السبورة نفسها، وبإحداثيات اللوح (0..1) */
 export interface KitShape {
-  kind: "pen" | "line" | "arrow" | "rect" | "ellipse" | "text";
+  kind: "pen" | "line" | "arrow" | "rect" | "ellipse" | "text" | "table" | "note";
   points: KitPoint[];
   color?: string;
   size?: number;
@@ -61,6 +61,8 @@ export interface BoardApi {
   write: (text: string) => void;
   /** يستبدل نصّ عنصر موجود (تعديل معادلة) */
   replace: (id: string, text: string) => void;
+  /** بطاقة جديدة في الجزء الظاهر، والكتابة فيها مباشرة */
+  card: () => void;
   /** صورة اللوح الحاليّ (JPEG) */
   snapshot: () => string | null;
   rewind: () => void;
