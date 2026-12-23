@@ -3,7 +3,7 @@
 import "./exam.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { PdfPages } from "@/features/files/pdf-pages";
+import { PdfPages, lockedDown } from "@/features/files/pdf-pages";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import {
   faAtom, faBook, faBrain, faCalculator, faChartLine, faCheck, faClock, faDna, faFlask, faGears, faBolt, faBuilding,
@@ -129,6 +129,8 @@ export function PaperView({ url: main, label, solution, onOpen, cover, off }: {
   const [raw, setRaw] = useState(true);
   useEffect(() => { setReady(false); setRaw(true); }, [url]);
   const pages = raw && /\.pdf($|\?)/i.test(url);
+  const [locked, setLocked] = useState(false);
+  useEffect(() => { setLocked(lockedDown()); }, []);
   const step = (d: number) => setZoom((z) => Math.min(2, Math.max(1, Math.round((z + d) * 10) / 10)));
   return (
     <div className="ex-paper" data-off={off || undefined}>
@@ -145,8 +147,9 @@ export function PaperView({ url: main, label, solution, onOpen, cover, off }: {
       </div>
       <div className="ex-paper-view" data-drive={!pages || undefined}>
         {pages ? (
-          <div className="ex-pdf" tabIndex={0} aria-label={label}><div style={{ width: `${zoom * 100}%` }}><PdfPages key={url} src={url} fallbackHref={url} minWidth={1240} onFail={() => setRaw(false)} /></div></div>
+          <div className="ex-pdf" tabIndex={0} aria-label={label}><div style={{ width: `${zoom * 100}%` }}><PdfPages key={url} src={url} fallbackHref={url} minWidth={1240} onOpen={onOpen} onFail={window.matchMedia("(pointer: coarse)").matches ? undefined : () => setRaw(false)} /></div></div>
         ) : <>
+        {locked && <p className="ex-paper-lock">هاتفك في «نمط المنع» (Lockdown Mode) وقد لا يظهر الموضوع هنا. <a href={url.replace(/\/preview$/, "/view")} target="_blank" rel="noopener noreferrer" onClick={onOpen}>افتحه في نافذة أخرى</a></p>}
         {!ready && <p className="ex-paper-wait"><FontAwesomeIcon icon={faClock} />يُفتح الموضوع…</p>}
         <iframe key={url} src={url} title={label} allow="autoplay" onLoad={() => setReady(true)} style={{ transform: `scale(${zoom})`, height: `${100 / zoom}%` }} />
         </>}

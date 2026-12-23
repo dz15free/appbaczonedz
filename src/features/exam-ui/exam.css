@@ -177,6 +177,8 @@
 .ex-pdf canvas { border: 0; border-radius: 6px; }
 .ex-paper-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; color: #535B82; }
 .ex-paper-wait svg { width: 17px; height: 17px; }
+.ex .ex-paper-lock { position: absolute; inset: auto 10px 10px; z-index: 2; background: #fff; color: #12163A; border-radius: 13px; padding: 10px 14px; font-size: 14px; line-height: 1.8; box-shadow: 0 12px 30px -12px rgba(18, 22, 58, .5); }
+.ex-paper-lock a { color: #2433B8; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .ex-cover { position: absolute; inset: 0; z-index: 2; background: var(--e-card); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 24px; }
 .ex-cover b { font-size: 18px; font-weight: 700; }
 .ex-cover p { color: var(--e-mut); max-width: 340px; }
@@ -184,8 +186,6 @@
 .ex-sheet-in { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
 .ex-idline { display: flex; flex-wrap: wrap; gap: 4px 18px; padding-bottom: 10px; border-bottom: 2px solid var(--e-line); font-size: 14px; color: var(--e-mut); }
 .ex-idline b { color: var(--e-ink); font-weight: 700; }
-.ex p.ex-word, .ex div.ex-word { background: var(--e-amb-soft); color: var(--e-amb-ink); border-radius: 13px; padding: 9px 14px; font-size: 14.5px; line-height: 1.7; }
-.ex-word b { font-size: 17px; font-weight: 700; }
 .ex-write { flex: 1 0 auto; display: flex; flex-direction: column; }
 .ex-write textarea { flex: 1 0 auto; min-height: 210px; width: 100%; resize: none; border: 0; outline-offset: -2px; border-radius: 10px; padding: 0 34px 0 12px; font-size: 16px; font-weight: 500; line-height: 34px; color: var(--e-ink); background: linear-gradient(90deg, transparent calc(100% - 24px), rgba(240, 112, 95, .65) calc(100% - 24px), rgba(240, 112, 95, .65) calc(100% - 22px), transparent calc(100% - 22px)), repeating-linear-gradient(transparent 0 33px, var(--e-line) 33px 34px); background-attachment: local; }
 .ex-write textarea:disabled { opacity: .6; }
@@ -245,7 +245,6 @@
 .ex-hall[data-flat]:not([data-phone]) .ex-ctl :is(.ex-btn, .ex-btn.ex-back-class, .ex-count) { flex: none; padding: 0 12px; }
 .ex-hall[data-flat] .ex-head { padding-block: 3px; }
 .ex-hall[data-flat] :is(.ex-clock small, .ex-head-t p) { display: none; }
-.ex-hall[data-flat] .ex-word { padding-block: 4px; }
 .ex-hall[data-flat] .ex-line { height: 3px; }
 .ex-hall[data-flat] .ex-body { padding-block: 5px; }
 .ex-hall[data-flat] > .ex-foot { padding-block: 3px max(3px, env(safe-area-inset-bottom)); }
