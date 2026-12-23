@@ -136,6 +136,39 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 15_000); return () => window.clearInterval(t); }, []);
   useEffect(() => { markInside(roomId); }, [roomId, now]);
 
+  /* ── زرّ الرجوع ──
+     كان يُخرج من القسم في لمسة. الآن: يُغلق اللوحة المفتوحة، وإلّا يسأل.
+     والتطبيق يسأل `__bzBack` قبل أن يغلق الشاشة (true: عولج هنا). */
+  const panelRef = useRef(panel);
+  panelRef.current = panel;
+  useEffect(() => {
+    const back = () => { open(panelRef.current ? null : "exit"); };
+    const w = window as unknown as { __bzBack?: () => boolean };
+    w.__bzBack = () => { if (panelRef.current === "exit") return false; back(); return true; };
+    window.history.pushState({ bzRoom: 1 }, "");
+    const pop = () => {
+      if (!window.location.pathname.includes(`/rooms/${roomId}`)) return;
+      window.history.pushState({ bzRoom: 1 }, "");
+      back();
+    };
+    window.addEventListener("popstate", pop);
+    return () => { delete w.__bzBack; window.removeEventListener("popstate", pop); };
+  }, [roomId, open]);
+
+  /* لوحة المفاتيح على الهاتف: نُخلي لها المكان. المهلة عند الإغلاق كي لا
+     يتحرّك زرّ الإرسال من تحت الإصبع قبل أن تُحسب الضغطة. */
+  const [kb, setKb] = useState(false);
+  useEffect(() => {
+    if (!small) { setKb(false); return; }
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const typing = (e: EventTarget | null) => e instanceof HTMLElement && e.matches('textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="file"])') && !!e.closest(".q-under, .q-feed");
+    const inn = (e: FocusEvent) => { if (typing(e.target)) { clearTimeout(t); setKb(true); } };
+    const out = (e: FocusEvent) => { if (typing(e.target)) { clearTimeout(t); t = setTimeout(() => setKb(false), 260); } };
+    document.addEventListener("focusin", inn);
+    document.addEventListener("focusout", out);
+    return () => { clearTimeout(t); document.removeEventListener("focusin", inn); document.removeEventListener("focusout", out); };
+  }, [small]);
+
   useEffect(() => {
     document.documentElement.classList.add("bz-room-open");
     return () => document.documentElement.classList.remove("bz-room-open");
@@ -455,7 +488,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   return (
     <main
       ref={main} className="q-room" data-kind={isOwner || peers ? "host" : "guest"} data-panel={docked || undefined} data-small={small || undefined} data-flat={flat || undefined}
-      data-watch={watch ? (picking ? "pick" : "on") : undefined} data-exam={exam ? "" : undefined} data-night={night || undefined} dir="rtl"
+      data-watch={watch ? (picking ? "pick" : "on") : undefined} data-exam={exam ? "" : undefined} data-night={night || undefined} data-kb={kb || undefined} dir="rtl"
     >
       {watch && w.thumb && <div className="q-amb" aria-hidden="true"><i style={{ backgroundImage: `url(${w.thumb})` }} /></div>}
       <header className="q-head">
@@ -492,7 +525,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
       <div className="q-body">
         {kitOpen && !panel && wide && !flat && canDraw && onBoard && !night && <KitPanel subject={subj} onInsert={insert} onEquation={() => open("equation")} onCurve={() => open("curve")} onClose={toggleKit} />}
 
-        <section className="q-wall">
+        <section className="q-wall" data-tour="wall">
           <div className="q-frame">
             {q.state.pinned && !exam && !small && !flat && (
               <aside className="q-pinned">

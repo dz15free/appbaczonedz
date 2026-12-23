@@ -93,6 +93,9 @@ const NOTE_COLORS: { bg: string; ink: string; label: string }[] = [
 ];
 
 const TEXT_SIZES = [1.75, 2.25, 3, 4.25];
+/* «القسم»: أكثر التلاميذ على الهاتف، فالكتابة أكبر كي تُقرأ عندهم دون تكبير */
+const NIGHT_TEXT = [2.6, 3.6, 4.8, 6.4];
+const MATH_SIZE = 4.6;
 const TEXT_SIZE_LABEL = ["صغير", "عادي", "كبير", "عنوان"];
 /* نسبة اللوح الثابتة.
    كانت اللوحة تأخذ شكل الحاوية أيًّا كان، والإحداثيات محفوظة نسبيّة (0..1) —
@@ -650,8 +653,9 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
         ctx.moveTo(X + arm, Y + H); ctx.lineTo(X, Y + H); ctx.lineTo(X, Y + H - arm);
         ctx.stroke();
 
-        // لسان النوع فوق الإطار — يجعل اللوح مقروءًا بلا فتح شيء
-        {
+        // لسان النوع فوق الإطار — يجعل اللوح مقروءًا بلا فتح شيء.
+        // لا يظهر فوق الكتابة في «القسم»: يغطّي السطر الذي قبلها
+        if (!(night && shape.kind === "text")) {
           const label = closedPathName(shape) ?? KIND_LABEL[shape.kind] ?? "عنصر";
           const fs = 11 * k;
           ctx.font = `600 ${fs}px system-ui, sans-serif`;
@@ -1018,6 +1022,14 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
            هذا الشرط كان كل نقر مزدوج على لوح عادي يستهلك الحدث. */
         if (!canDrawRef.current && now - lastTap < 300 && viewRef.current.k > 1.02) {
           setView({ k: 1, tx: 0, ty: 0 });
+          lastTap = 0;
+          e.preventDefault();
+          return;
+        }
+        /* التلميذ: ضغطتان تكبّران الموضع الذي ضغط عليه، وضغطتان ترجعان اللوح كاملاً */
+        if (night && !canDrawRef.current && now - lastTap < 300 && boardRef.current) {
+          const r = boardRef.current.getBoundingClientRect(), t = e.touches[0];
+          setView(lookAt(2.3, (t.clientX - r.left) / r.width, (t.clientY - r.top) / r.height));
           lastTap = 0;
           e.preventDefault();
           return;
@@ -1869,7 +1881,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
      ترى فيها أين سيقع النصّ ولا بأيّ مقاس. الآن حقل يظهر **في مكانه
      على اللوح** بنفس الخطّ والمقاس واللون، فما تكتبه هو ما تراه. */
   const [editor, setEditor] = useState<{ x: number; y: number; value: string; note?: boolean; editId?: string } | null>(null);
-  const [textSize, setTextSize] = useState(TEXT_SIZES[1]);
+  const [textSize, setTextSize] = useState(night ? NIGHT_TEXT[1] : TEXT_SIZES[1]);
   const [noteColor, setNoteColor] = useState(0);
   const noteColorRef = useRef(noteColor);
   noteColorRef.current = noteColor;
@@ -2326,7 +2338,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
   function writeMath(raw: string) {
     if (!user || !canDraw) return;
     const text = asMath(raw);
-    const at = (x: number, y: number): KitShape => ({ kind: "text", points: [{ x, y }], text, size: 3.4, color: colorRef.current });
+    const at = (x: number, y: number): KitShape => ({ kind: "text", points: [{ x, y }], text, size: MATH_SIZE, color: colorRef.current });
     const box = (k: KitShape) => boundsOf({ id: "", kind: "text", size: k.size!, points: k.points, text: k.text });
     const busy = shapes.current.filter((x) => x.kind !== "eraser").map((x) => ({ id: x.id, b: boundsOf(x) }));
     const free = (k: KitShape) => {
@@ -3096,7 +3108,7 @@ export function Whiteboard({ roomId, canDraw = true, roomName, subject, consoleE
           size={size}
           sizes={SIZES}
           onSize={setSize}
-          textSizes={TEXT_SIZES}
+          textSizes={NIGHT_TEXT}
           textSize={textSize}
           onTextSize={setTextSize}
           symbolsOpen={symbolsOpen}
