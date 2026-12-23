@@ -182,6 +182,7 @@ export class VoiceManager {
   private disconnectTimer?: ReturnType<typeof setTimeout>;
   private lastSnapshot: Record<string, VoiceParticipant> = {};
 
+  private sessionAt = 0;
   private watchTimer?: ReturnType<typeof setInterval>;
   private healedAt = 0;
   private healTimer?: ReturnType<typeof setTimeout>;
@@ -250,7 +251,7 @@ export class VoiceManager {
      الدخول — استماعٌ فقط، بلا `getUserMedia` ولا إذن متصفّح
      ════════════════════════════════════════════════════════ */
   async join() {
-    this.sessionId = await newSession();
+    await this.openSession();
     if (this.destroyed) return;
 
     const iceServers = await getIceServers().catch(() => FALLBACK_ICE);
@@ -412,6 +413,17 @@ export class VoiceManager {
     } finally { this.recovering = false; }
   }
 
+  private async openSession() {
+    this.sessionId = await newSession();
+    this.sessionAt = Date.now();
+  }
+
+  /** جلسة لم تُفاوَض تموت عند Cloudflare بعد نحو نصف دقيقة، والطلب عليها يعلّق
+      5 ثوانٍ قبل أن يُرفض. نستبدلها قبل أوّل استعمال بدل أن ننتظر الرفض. */
+  private async ensureSession() {
+    if (!this.pc?.remoteDescription && Date.now() - this.sessionAt > 20000) await this.openSession();
+  }
+
   /** الحضور كاملاً. لا يكتب `allowed` لغير المالك: القاعدة تحصر تغييره
       في المالك والمشرفين، وغيابه يعني «لا إذن» كما تعنيه `false`. */
   private async writePresence() {
@@ -551,6 +563,7 @@ export class VoiceManager {
       .then(async () => {
         const pc = this.pc;
         if (!pc || this.destroyed) return;
+        await this.ensureSession();
         const res = await pushTracks(this.sessionId, {
           tracks: [{
             location: "remote", sessionId: p.sessionId, trackName: p.trackName,
@@ -593,7 +606,7 @@ export class VoiceManager {
         /* v9: مستمعٌ دخل غرفة صامتة ثمّ تكلّم أحدٌ بعد دقائق — جلسته انتهت
            قبل أن تُفاوَض. جلسة جديدة، والإعادة المجدولة أدناه تسحب بها. */
         if (e instanceof RealtimeError && e.code === "session_error" && !this.pc?.remoteDescription && !this.destroyed) {
-          try { this.sessionId = await newSession(); } catch { /* تُعاد المحاولة */ }
+          try { await this.openSession(); } catch { /* تُعاد المحاولة */ }
         }
         const n = this.retries.get(uid) ?? 0;
         if (!this.destroyed) {
@@ -710,6 +723,7 @@ export class VoiceManager {
     const run = this.chain.then(async () => {
       const pc = this.pc;
       if (!pc) throw new Error("no peer connection");
+      await this.ensureSession();
       const tr = pc.addTransceiver(track, init);
       try {
         const offer = await pc.createOffer();
@@ -742,7 +756,7 @@ export class VoiceManager {
              الجلسة القديمة: نفتح جلسة جديدة ونعيد المحاولة مرّة واحدة. */
           const stale = e instanceof RealtimeError && e.code === "session_error" && !pc.remoteDescription;
           if (!stale) throw e;
-          this.sessionId = await newSession();
+          await this.openSession();
           res = await pushTracks(this.sessionId, body);
         }
         if (!res.sessionDescription) throw new RealtimeError("no answer from SFU");

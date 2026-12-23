@@ -401,8 +401,9 @@ export function RoomVoiceBar({
     setMicBusy(true);
     const res = await m.enableMic();
     setMicBusy(false);
-    if (res === "reconnect") {
-      /* المسار القديم انتهى ورفض الخادم الجديد: اتصال جديد، والميكروفون يُفتح معه */
+    if (res === "reconnect" || ((res === "blocked" || res === "network") && !attempts.current)) {
+      /* المسار القديم انتهى، أو تعثّر أوّل اتصال: اتصال جديد، والميكروفون يُفتح معه.
+         تعثّرٌ واحد لا يعني شبكة محجوبة، فلا نطلب من الأستاذ أن يضغط ثانية. */
       wantMic.current = true;
       m.onConnectionLost?.(res);
       return;
