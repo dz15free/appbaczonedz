@@ -9,7 +9,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
    localStorage تمتلئ بعد حصّتين. ولا يُرفع شيء إلى الخادم.
    ════════════════════════════════════════════════════════════ */
 
-export interface NotebookPage { id: string; img: string; at: number }
+export interface NotebookPage {
+  id: string; img: string; at: number;
+  /** ما كُتب بلوحة المفاتيح، بحروفه */
+  text?: string;
+  /** صورة خطّ اليد وحده، إن كان على اللوح خطّ يد لم يُقرأ بعد */
+  hand?: string;
+  /** في النصّ ما قُرئ آليّاً من خطّ اليد، فيُطلب مراجعته */
+  auto?: boolean;
+}
 interface Row { id: string; name: string; text: string; pages: NotebookPage[]; at: number }
 
 const MAX_PAGES = 40;
@@ -75,11 +83,18 @@ export function useNotebook(uid: string, roomId: string, name: string) {
     timer.current = window.setTimeout(() => { timer.current = null; save(); }, 500);
   }, [save]);
 
-  const addPage = useCallback((img: string) => {
-    const next = [...cur.current.pages, { id: Date.now().toString(36), img, at: Date.now() }].slice(-MAX_PAGES);
+  const addPage = useCallback((p: Pick<NotebookPage, "img" | "text" | "hand">) => {
+    const next = [...cur.current.pages, { ...p, id: Date.now().toString(36), at: Date.now() }].slice(-MAX_PAGES);
     cur.current.pages = next;
     setPages(next);
     save();
+  }, [save]);
+  const setPage = useCallback((pid: string, p: Pick<NotebookPage, "text" | "hand" | "auto">) => {
+    const next = cur.current.pages.map((k) => (k.id === pid ? { ...k, ...p } : k));
+    cur.current.pages = next;
+    setPages(next);
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => { timer.current = null; save(); }, 500);
   }, [save]);
   const delPage = useCallback((pid: string) => {
     const next = cur.current.pages.filter((p) => p.id !== pid);
@@ -88,5 +103,5 @@ export function useNotebook(uid: string, roomId: string, name: string) {
     save();
   }, [save]);
 
-  return { text, setText, pages, addPage, delPage, failed };
+  return { text, setText, pages, addPage, setPage, delPage, failed };
 }

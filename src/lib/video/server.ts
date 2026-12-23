@@ -141,6 +141,17 @@ export function playUrl(key: string) {
   return presign("GET", key, PLAY_URL_TTL);
 }
 
+/** رفع ملفّ صغير دفعة واحدة. الرابط لهذا المفتاح وحده وينتهي بعد ساعة */
+export const presignPut = (key: string) => presign("PUT", key, 3600);
+
+/** قراءة ملفّ بنوع نحدّده نحن لا الرافع، للعرض أو للتنزيل باسمه */
+export function fileUrl(key: string, type: string, downloadName?: string) {
+  const q = [`response-content-type=${encodeURIComponent(type)}`];
+  /* بلا فراغات في الترويسة: `+` في الرابط يُفسد التوقيع */
+  if (downloadName) q.push(`response-content-disposition=${encodeURIComponent(`attachment;filename*=UTF-8''${encodeURIComponent(downloadName).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`)}`);
+  return presign("GET", key, PLAY_URL_TTL, q.join("&"));
+}
+
 /* ── الهويّة والصلاحيات ── */
 
 export async function requireUid(req: Request): Promise<string> {

@@ -36,6 +36,19 @@ const PROMPT = `أنت محرّك تعرّف على المعادلات الري�
 - إن كان المكتوب غير واضح أو ليس رياضياً، أخرج الكلمة: UNCLEAR
 - لا تُصحّح المعادلة ولا تحلّها — انسخ ما هو مكتوب حرفياً.`;
 
+/* السبورة كلّها: نصّ عربيّ ومعادلات معاً. الإكمال من الذاكرة ممنوع صراحةً:
+   آية أو حديث يُكمله النموذج من عنده خطأ لا يُغتفر، والناقص يُعلَّم [؟]. */
+const BOARD_PROMPT = `أنت تنسخ ما كُتب بخطّ اليد على سبورة قسم في ثانوية جزائرية (عربية أو فرنسية أو إنجليزية، ومعادلات).
+
+أخرج النصّ وحده، سطراً مقابل كلّ سطر، من الأعلى إلى الأسفل، بلا مقدّمة ولا شرح ولا أسوار كود ولا علامات Markdown.
+
+قواعد:
+- انسخ المكتوب حرفياً. لا تصحّح، لا تحلّ، لا تلخّص، لا تترجم، ولا تُضف كلمة ليست في الصورة.
+- لا تُكمل أبداً من ذاكرتك، وخاصّة الآيات والأحاديث والأبيات: ما لا تقرؤه بوضوح اكتب مكانه [؟].
+- المعادلات برموز عاديّة تُقرأ في رسالة: x² و x₁ و √(x+1) و (a+b)/2 و lim[x→+∞] و ∫ و ≤ و ⇒. لا LaTeX ولا $.
+- الرسم والأسهم والأشكال بلا كتابة تُهمَل.
+- إن لم يكن في الصورة أيّ كتابة تُقرأ، أخرج الكلمة: UNCLEAR`;
+
 export async function POST(req: NextRequest) {
   if (!KEY) {
     return Response.json({ error: "مفتاح GEMINI_API_KEY مفقود." }, { status: 500 });
@@ -49,9 +62,10 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "طلبات كثيرة. انتظر بضع دقائق." }, { status: 429 });
   }
 
-  let image = "";
+  let image = "", board = false;
   try {
     const body = await req.json();
+    board = body.mode === "board";
     image = typeof body.image === "string" ? body.image : "";
   } catch {
     return Response.json({ error: "طلب غير صالح." }, { status: 400 });
@@ -67,17 +81,21 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "الصورة كبيرة جداً." }, { status: 413 });
   }
 
+  const mime = /^data:(image\/(?:png|jpeg|webp));/.exec(image)?.[1] ?? "image/png";
   const payload = {
     contents: [
       {
         role: "user",
         parts: [
-          { text: PROMPT },
-          { inline_data: { mime_type: "image/png", data: b64 } },
+          { text: board ? BOARD_PROMPT : PROMPT },
+          { inline_data: { mime_type: mime, data: b64 } },
         ],
       },
     ],
-    generationConfig: { temperature: 0, maxOutputTokens: 256 },
+    generationConfig: board
+      /* نسخ لا تفكير: بلا هذا يستهلك التفكير حدّ الإخراج فيُقطع النصّ */
+      ? { temperature: 0, maxOutputTokens: 2048, thinkingConfig: { thinkingBudget: 0 } }
+      : { temperature: 0, maxOutputTokens: 256 },
   };
 
   let lastErr = "";
@@ -99,6 +117,12 @@ export async function POST(req: NextRequest) {
         candidates?: { content?: { parts?: { text?: string }[] } }[];
       };
       const raw = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+
+      if (board) {
+        const text = raw.replace(/^```[a-z]*\n?|```\s*$/gi, "").trim();
+        if (!text || text === "UNCLEAR") return Response.json({ error: "لم نقرأ كتابة في هذه الصورة." }, { status: 422 });
+        return Response.json({ text });
+      }
 
       // تنظيف دفاعي: النموذج قد يضيف أسواراً أو $ رغم التعليمات
       const latex = raw
