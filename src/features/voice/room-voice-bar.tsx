@@ -114,7 +114,7 @@ function joinErrorNotice(e: unknown, canAdmin: boolean): Omit<Notice, "action"> 
    أحد «هل يسمعونني؟» — وحالة مكتوبة بكلمتين، وعدد من في الصوت.
    ════════════════════════════════════════════════════════════ */
 export function RoomVoiceBar({
-  roomId, isOwner, embedded, ownerId, voiceOpen, onToggleVoiceOpen, ready = true, canAdmin,
+  roomId, isOwner, embedded, ownerId, voiceOpen, onToggleVoiceOpen, ready = true, canAdmin, hideSpeaker,
 }: {
   roomId: string;
   isOwner: boolean;
@@ -128,6 +128,8 @@ export function RoomVoiceBar({
   ready?: boolean;
   /** يرى تفاصيل الإعداد التقنية في رسائل الخطأ (المالك/الأدمن) */
   canAdmin?: boolean;
+  /** «القسم» يعرض من يتكلّم في مكانه؛ البطاقة العائمة كانت تغطّي السبورة على الهاتف */
+  hideSpeaker?: boolean;
 }) {
   const { user } = useAuth();
   const managerRef = useRef<VoiceManager | null>(null);
@@ -538,7 +540,7 @@ export function RoomVoiceBar({
       )}
 
       {/* ── من يتكلّم الآن — بطاقة عائمة صغيرة ── */}
-      {speaker && !expanded && host && createPortal(
+      {speaker && !hideSpeaker && !expanded && host && createPortal(
         <div className="bz-vc-pip" role="status" aria-live="polite">
           <span className="bz-vc-pip-avatar">
             <LiveAvatar uid={speaker.uid} name={speaker.name || "ط"} size="md" className="h-8 w-8" />

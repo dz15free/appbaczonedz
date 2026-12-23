@@ -852,7 +852,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
       <div className="q-voice" aria-hidden="true" inert>
         <RoomVoiceBar
           roomId={roomId} isOwner={isOwner} ready={live} canAdmin={role === "admin"} ownerId={room.ownerId}
-          voiceOpen={x.voiceOpen} onToggleVoiceOpen={isOwner ? x.setVoiceOpen : undefined} embedded
+          voiceOpen={x.voiceOpen} onToggleVoiceOpen={isOwner ? x.setVoiceOpen : undefined} embedded hideSpeaker
         />
       </div>
 
