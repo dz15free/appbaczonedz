@@ -13,7 +13,7 @@ import {
   useBlogIndex, loadContent, saveArticle, setStatus, deleteArticle, slugTaken,
   type DraftInput,
 } from "@/features/blog/blog-store";
-import { BLOG_LABELS, slugify, estimateReadMinutes, type BlogIndexEntry } from "@/features/blog/types";
+import { BLOG_LABELS, slugify, estimateReadMinutes, postDateLabel, type BlogIndexEntry } from "@/features/blog/types";
 import { sanitizeArticle, htmlToText } from "@/features/blog/sanitize";
 
 /* ════════════════════════════════════════════════════════════
@@ -193,7 +193,7 @@ function Row({ uid, entry, onEdit }: { uid: string; entry: BlogIndexEntry; onEdi
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13.5px] font-bold">{entry.title}</p>
-        <p className="truncate text-[11.5px] text-text-muted" dir="ltr">/blog/{entry.slug}</p>
+        <p className="truncate text-[11.5px] text-text-muted" dir="ltr">/blog/{entry.slug}</p><p className="text-[11px] text-text-muted">{postDateLabel(entry)}</p>
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {published && (

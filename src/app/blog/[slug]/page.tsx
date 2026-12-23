@@ -12,7 +12,7 @@ import { sanitizeArticle, htmlToText } from "@/features/blog/sanitize";
 import { renderArticleMath } from "@/features/blog/math";
 /* خطوط KaTeX وتنسيقها — لصفحة المقال وحدها، لا لبقيّة الموقع */
 import "katex/dist/katex.min.css";
-import { labelName, readingMinutes, minutesLabel } from "@/features/blog/types";
+import { labelName, readingMinutes, minutesLabel, realUpdate } from "@/features/blog/types";
 import { absUrl } from "@/lib/site-url";
 import { PublicSidebarLayout } from "@/features/sidebar/sidebar-server";
 import { resolveAuthor } from "@/features/authors/authors";
@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 function arDate(ms?: number): string {
   if (!ms) return "";
-  return new Intl.DateTimeFormat("ar-DZ", { year: "numeric", month: "long", day: "numeric" }).format(new Date(ms));
+  return new Intl.DateTimeFormat("ar-DZ", { year: "numeric", month: "long", day: "numeric", timeZone: "Africa/Algiers" }).format(new Date(ms));
 }
 
 export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -64,7 +64,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const author = resolveAuthor(post.authorName);
   const authorUrl = absUrl(`/author/${author.slug}`);
   /* «آخر تحديث» يظهر فقط إن كان التحديث حقيقياً (بعد يوم من النشر على الأقل) */
-  const updated = post.updatedAt && post.publishedAt && post.updatedAt - post.publishedAt > 86_400_000 ? post.updatedAt : 0;
+  const updated = realUpdate(post);
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [

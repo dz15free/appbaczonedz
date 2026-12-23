@@ -1,7 +1,7 @@
 import type { BlogContent, BlogIndexEntry, BlogPost } from "@/features/blog/types";
-import { getBlogCoverFallback } from "@/features/blog/blog-cover-fallbacks";
+import { blogCover } from "@/features/blog/blog-covers";
 import { CODE_POSTS } from "@/features/blog/code-posts";
-import { estimateReadMinutes } from "@/features/blog/types";
+import { byNewest, estimateReadMinutes } from "@/features/blog/types";
 
 /* ════════════════════════════════════════════════════════════
    قراءة المدوّنة **على الخادم**
@@ -45,25 +45,9 @@ async function readJson<T>(path: string, ttl = TTL): Promise<T | null> {
   }
 }
 
-const LABEL_COVERS: Record<string, string> = {
-  organize: "/blog/start.svg",
-  subjects: "/blog/plan.svg",
-  branches: "/blog/plan.svg",
-  mindset: "/blog/month.svg",
-  tools: "/blog/plan.svg",
-};
-
 function normalize(id: string, raw: Omit<BlogIndexEntry, "id">): BlogIndexEntry {
   const slug = raw.slug ?? id;
-  const fallback = getBlogCoverFallback(slug);
-  /* 🐛 بعض الأغلفة كانت روابط مباشرة لصور مواقع أخرى — حتى مصغّرات بحث
-     Google نفسها. صورة لا نملكها: مشكلة حقوق، وعلامة سيّئة عند مراجع
-     أدسنس، وقد تختفي في أيّ لحظة. لا نعرض إلّا صوراً من موقعنا. */
-  const rawCover = raw.cover?.trim() || "";
-  const ownCover = rawCover && (rawCover.startsWith("/") || /^https:\/\/(www\.)?baczone\.app\//.test(rawCover) || /firebasestorage\.googleapis\.com/.test(rawCover)) ? rawCover : "";
-  const labelCover = LABEL_COVERS[(Array.isArray(raw.labels) ? raw.labels[0] : "") ?? ""] ?? "/blog/start.svg";
-  const cover = ownCover || fallback?.cover || (rawCover ? labelCover : "");
-  const coverAlt = (ownCover ? raw.coverAlt?.trim() : "") || fallback?.coverAlt || (cover ? "رسم توضيحي لمقال من مقالات BacZone" : "");
+  const { cover, coverAlt } = blogCover(slug, raw.cover, raw.coverAlt);
 
   return {
     id,
@@ -114,6 +98,7 @@ export async function getAllEntries(): Promise<BlogIndexEntry[]> {
     .filter((p) => (p.publishedAt ?? 0) <= now &&!taken.has(p.slug.toLowerCase()))
     .map(({ html, ...entry }) => ({
       ...entry,
+      ...blogCover(entry.slug),
       id: `code-${entry.slug}`,
       status: "published",
       authorName: "Raouf Said",
@@ -121,7 +106,7 @@ export async function getAllEntries(): Promise<BlogIndexEntry[]> {
       updatedAt: entry.updatedAt ?? entry.publishedAt,
       oldSlugs: [],
     }));
-  return [...fromDb, ...fromCode].sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0));
+  return [...fromDb, ...fromCode].sort(byNewest);
 }
 
 /** المنشور وحده — وهو ما يراه الزائر ومحرّك البحث */
