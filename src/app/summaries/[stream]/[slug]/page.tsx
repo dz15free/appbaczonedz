@@ -14,6 +14,8 @@ import { sanitizeArticle } from "@/features/blog/sanitize";
 import { renderArticleMath } from "@/features/blog/math";
 import SUMMARY_TEXT from "@/features/summaries/summaries-content.json";
 import "katex/dist/katex.min.css";
+import { PartnerCards, PartnerCredit } from "@/features/summaries/partner-block";
+import { partnersOfUnit } from "@/features/summaries/partner-summaries";
 import {
   SUMMARIES, lessonsOf, lessonsWord, pagesWord, streamByName, streamBySlug, subjectsOfStream, summaryBySlug,
   summaryDescription, summaryFile, summaryLang, summaryPath, summarySeoTitle, unitName,
@@ -62,6 +64,7 @@ export default async function SummaryPage({ params }: Props) {
   const at = group.units.findIndex((u) => u.id === s.id);
   const prev = group.units[at - 1];
   const next = group.units[at + 1];
+  const partners = partnersOfUnit(s.slug);
   const description = summaryDescription(s);
   /* نصّ الملخّص نفسه في الصفحة، لا داخل PDF وحده: هو ما يقرؤه الزائر على الهاتف
      وما يراه Google ومراجع AdSense. يُولَّد من مصدر الـPDF نفسه (المكتبة). */
@@ -139,6 +142,10 @@ export default async function SummaryPage({ params }: Props) {
                   <p>لا يعرض متصفّحك الملفّ هنا. <a href={file} target="_blank" rel="noopener">افتح الملخّص PDF</a>.</p>
                 </object>
               </section>
+              {partners.length ? <section className="bz-sum-partner" aria-label="ملخّصات إضافية لهذه الوحدة">
+                <header><h3>ملخّصات إضافية لهذه الوحدة</h3><PartnerCredit /></header>
+                <PartnerCards items={partners} />
+              </section> : null}
               <nav className="bz-sum-pager" aria-label="وحدات المادّة">
                 {prev ? <Link href={summaryPath(prev, stream)}><FontAwesomeIcon icon={faArrowRight} /><span><small>الوحدة السابقة</small><b lang={lang} dir="auto">{unitName(prev)}</b></span></Link> : <span />}
                 {next ? <Link href={summaryPath(next, stream)} className="is-next"><span><small>الوحدة التالية</small><b lang={lang} dir="auto">{unitName(next)}</b></span><FontAwesomeIcon icon={faArrowLeft} /></Link> : <span />}

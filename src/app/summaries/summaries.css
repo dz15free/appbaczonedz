@@ -129,3 +129,27 @@
 @media (max-width: 480px) { .bz-sum-text .katex { font-size: 1.05em; } }
 .bz-sum-text figure { text-align: center; margin: 12px 0; }
 .bz-sum-text figure img { max-width: 100%; height: auto; }
+
+/* ── ملخّصات Study with Zack ──────────────────────────────── */
+.bz-sum-partner { margin-top: 14px; padding: 16px; border: 1px dashed color-mix(in srgb, var(--sum-color) 38%, var(--bz-line)); border-radius: 20px; }
+.bz-sum-partner > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; margin-bottom: 12px; }
+.bz-sum-partner > header h3 { color: var(--bz-ink); font-size: 15px; font-weight: 800; }
+.bz-sum-partner .bz-sum-by { color: var(--bz-ink-3); font-size: 12.5px; }
+.bz-sum-partner .bz-sum-by b { color: var(--bz-ink); }
+.bz-sum-by b { margin-inline-start: 3px; unicode-bidi: isolate; }
+.bz-sum-by a { margin-inline-start: 6px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.bz-sum-by svg { width: 10px; height: 10px; }
+.bz-sum-partner .bz-sum-by a { color: var(--bz-blue); }
+.bz-sum-unit.is-partner { border-inline-start-style: dashed; }
+.bz-sum-unit.is-partner .bz-sum-unit-no { align-self: flex-start; }
+.bz-sum-card + .bz-sum-embed { margin-top: 14px; }
+.bz-sum-embed { overflow: hidden; border: 1px solid var(--bz-line); border-radius: 22px; background: var(--bz-surface); }
+.bz-sum-embed iframe { display: block; width: 100%; height: 75vh; min-height: 440px; background: #fff; }
+.bz-sum-toc b .is-plain { display: inline; width: auto; height: auto; background: none; color: inherit; font-size: inherit; font-weight: inherit; }
+.bz-sum-toc small { color: var(--bz-ink-3); font-weight: 500; }
+.bz-sum-prose { display: grid; gap: 10px; max-width: 72ch; }
+.bz-sum-prose p { color: var(--bz-ink-2); font-size: 14.5px; line-height: 2.05; }
+.bz-sum-partner-link { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin-top: 22px; padding: 18px 20px; border: 1px solid var(--bz-line); border-radius: 22px; background: var(--bz-surface); }
+.bz-sum-partner-link h2 { color: var(--bz-ink); font-size: 17px; font-weight: 800; }
+.bz-sum-partner-link p { margin-top: 4px; color: var(--bz-ink-3); font-size: 13px; line-height: 1.9; }
+.bz-sum-partner-link > a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--bz-blue); color: #fff; font-size: 13.5px; font-weight: 800; }
