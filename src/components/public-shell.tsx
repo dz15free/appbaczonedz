@@ -23,6 +23,7 @@ import {
   faEnvelope,
   faShieldHalved,
   faFileContract,
+  faPenToSquare,
   faCalendarCheck,
   faCalendarDays,
   faFileLines,
@@ -32,6 +33,7 @@ import {
   faVideo,
   faDownload,
 } from "@fortawesome/free-solid-svg-icons";
+import { ABOUT_LINKS } from "@/features/settings/legal-links";
 import { InstallAppButton } from "@/components/pwa/install-prompt";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useProfile } from "@/features/auth/use-profile";
@@ -50,6 +52,10 @@ const PUBLIC_NAV = [
   { href: "/tools", label: "الأدوات", icon: faCalculator },
   { href: "/features", label: "المنصّة", icon: faLayerGroup },
 ] as const;
+
+const ABOUT_ICON: Record<string, typeof faHouse> = {
+  "/about": faCircleInfo, "/contact": faEnvelope, "/editorial-policy": faPenToSquare, "/privacy": faShieldHalved, "/terms": faFileContract,
+};
 
 const BAC_TOOLS = [
   { href: "/calculate", label: "حساب معدل البكالوريا", desc: "اعرف معدلك حسب شعبتك", icon: faCalculator },
@@ -147,12 +153,10 @@ export function PublicHeader({ variant = "default" }: { variant?: "default" | "l
   const [desktopToolsOpen, setDesktopToolsOpen] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [mobileAboutOpen, setMobileAboutOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const desktopToolsMenuRef = useRef<HTMLDivElement>(null);
   const mobileToolsMenuRef = useRef<HTMLDivElement>(null);
   const aboutMenuRef = useRef<HTMLDivElement>(null);
-  const mobileAboutMenuRef = useRef<HTMLDivElement>(null);
   const menuId = "bz-public-menu";
 
   useEffect(() => {
@@ -160,22 +164,19 @@ export function PublicHeader({ variant = "default" }: { variant?: "default" | "l
     setDesktopToolsOpen(false);
     setMobileToolsOpen(false);
     setAboutOpen(false);
-    setMobileAboutOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    if (!desktopToolsOpen && !mobileToolsOpen && !aboutOpen && !mobileAboutOpen) return;
+    if (!desktopToolsOpen && !mobileToolsOpen && !aboutOpen) return;
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
       const insideDesktop = desktopToolsMenuRef.current?.contains(target) ?? false;
       const insideMobile = mobileToolsMenuRef.current?.contains(target) ?? false;
       const insideAbout = aboutMenuRef.current?.contains(target) ?? false;
-      const insideMobileAbout = mobileAboutMenuRef.current?.contains(target) ?? false;
-      if (!insideDesktop && !insideMobile && !insideAbout && !insideMobileAbout) {
+      if (!insideDesktop && !insideMobile && !insideAbout) {
         setDesktopToolsOpen(false);
         setMobileToolsOpen(false);
         setAboutOpen(false);
-        setMobileAboutOpen(false);
       }
     };
     const onKey = (event: KeyboardEvent) => {
@@ -183,7 +184,6 @@ export function PublicHeader({ variant = "default" }: { variant?: "default" | "l
         setDesktopToolsOpen(false);
         setMobileToolsOpen(false);
         setAboutOpen(false);
-        setMobileAboutOpen(false);
       }
     };
     document.addEventListener("pointerdown", onPointerDown);
@@ -192,7 +192,7 @@ export function PublicHeader({ variant = "default" }: { variant?: "default" | "l
       document.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("keydown", onKey);
     };
-  }, [desktopToolsOpen, mobileToolsOpen, aboutOpen, mobileAboutOpen]);
+  }, [desktopToolsOpen, mobileToolsOpen, aboutOpen]);
 
   useEffect(() => {
     if (variant !== "landing") return;
@@ -236,12 +236,10 @@ export function PublicHeader({ variant = "default" }: { variant?: "default" | "l
             <button type="button" className={`bz-pubnav ${aboutOpen ? "is-active" : ""}`} aria-expanded={aboutOpen} aria-haspopup="menu" onClick={() => setAboutOpen((open) => !open)}>
               <FontAwesomeIcon icon={faCircleInfo} className="h-[14px] w-[14px]" /> عن BacZone <FontAwesomeIcon icon={faChevronDown} className={`h-2.5 w-2.5 opacity-60 transition-transform ${aboutOpen ? "rotate-180" : ""}`} />
             </button>
-            {aboutOpen && <div className="bz-public-about-dropdown" role="menu">
-              <Link href="/about" role="menuitem" onClick={() => setAboutOpen(false)}><FontAwesomeIcon icon={faCircleInfo} /> من نحن</Link>
-              <Link href="/contact" role="menuitem" onClick={() => setAboutOpen(false)}><FontAwesomeIcon icon={faEnvelope} /> اتصل بنا</Link>
-              <Link href="/privacy" role="menuitem" onClick={() => setAboutOpen(false)}><FontAwesomeIcon icon={faShieldHalved} /> سياسة الخصوصية</Link>
-              <Link href="/terms" role="menuitem" onClick={() => setAboutOpen(false)}><FontAwesomeIcon icon={faFileContract} /> اتفاقية الاستخدام</Link>
-            </div>}
+            {/* في الصفحة دائماً (مخفيّة حتى تُفتح): الزاحف والقارئ الآليّ يريانها */}
+            <div className="bz-public-about-dropdown" role="menu" hidden={!aboutOpen}>
+              {ABOUT_LINKS.map((l) => <Link key={l.href} href={l.href} role="menuitem" onClick={() => setAboutOpen(false)}><FontAwesomeIcon icon={ABOUT_ICON[l.href] ?? faCircleInfo} /> {l.label}</Link>)}
+            </div>
           </div>
         </nav>
 
@@ -259,7 +257,7 @@ export function PublicHeader({ variant = "default" }: { variant?: "default" | "l
             aria-expanded={menuOpen}
             aria-controls={menuId}
             aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"}
-            onClick={() => { setMenuOpen((open) => !open); setMobileToolsOpen(false); setMobileAboutOpen(false); }}
+            onClick={() => { setMenuOpen((open) => !open); setMobileToolsOpen(false); }}
           >
             <FontAwesomeIcon icon={menuOpen ? faXmark : faBars} className="h-4 w-4" />
           </button>
@@ -273,7 +271,7 @@ export function PublicHeader({ variant = "default" }: { variant?: "default" | "l
             const active = item.href === "/" ? pathname === "/" || pathname === "/home" : isActivePath(pathname, item.href);
             if (item.href === "/tools") return (
               <div key={item.href} ref={mobileToolsMenuRef} className="bz-public-mobile-tools">
-                <button type="button" className={`bz-pubmenu-link bz-public-mobile-tools-trigger ${mobileToolsOpen || pathname?.startsWith("/tools") || pathname === "/calculate" ? "is-active" : ""}`} aria-expanded={mobileToolsOpen} aria-controls="bz-public-mobile-tools-list" onClick={() => { setMobileToolsOpen((open) => !open); setMobileAboutOpen(false); }}><FontAwesomeIcon icon={item.icon} className="h-4 w-4" /><span>{item.label}</span><FontAwesomeIcon icon={faChevronDown} className={`ms-auto h-3 w-3 transition-transform ${mobileToolsOpen ? "rotate-180" : ""}`} /></button>
+                <button type="button" className={`bz-pubmenu-link bz-public-mobile-tools-trigger ${mobileToolsOpen || pathname?.startsWith("/tools") || pathname === "/calculate" ? "is-active" : ""}`} aria-expanded={mobileToolsOpen} aria-controls="bz-public-mobile-tools-list" onClick={() => { setMobileToolsOpen((open) => !open); }}><FontAwesomeIcon icon={item.icon} className="h-4 w-4" /><span>{item.label}</span><FontAwesomeIcon icon={faChevronDown} className={`ms-auto h-3 w-3 transition-transform ${mobileToolsOpen ? "rotate-180" : ""}`} /></button>
                 {mobileToolsOpen && <div id="bz-public-mobile-tools-list" className="bz-public-mobile-tools-list"><Link href="/tools" onClick={() => { setMobileToolsOpen(false); setMenuOpen(false); }}><b>كل أدوات البكالوريا</b><small>فهرس الأدوات</small></Link>{BAC_TOOLS.map((tool) => <Link key={tool.href} href={tool.href} onClick={() => { setMobileToolsOpen(false); setMenuOpen(false); }}><FontAwesomeIcon icon={tool.icon} /><span><b>{tool.label}</b><small>{tool.desc}</small></span></Link>)}</div>}
               </div>
             );
@@ -285,9 +283,11 @@ export function PublicHeader({ variant = "default" }: { variant?: "default" | "l
             );
           })}
           <InstallAppButton onClick={() => setMenuOpen(false)} className="bz-pubmenu-link is-install"><FontAwesomeIcon icon={faDownload} className="h-4 w-4" /><span>ثبّت التطبيق</span></InstallAppButton>
-          <div ref={mobileAboutMenuRef} className="bz-pubmenu-about mt-2 border-t border-border/70 pt-3">
-            <button type="button" className="bz-pubmenu-link" onClick={() => { setMobileAboutOpen((open) => !open); setMobileToolsOpen(false); }} aria-expanded={mobileAboutOpen} aria-controls="bz-public-mobile-about-list"><FontAwesomeIcon icon={faCircleInfo} className="h-4 w-4" /><span>عن BacZone</span><FontAwesomeIcon icon={faChevronDown} className={`ms-auto h-3 w-3 transition-transform ${mobileAboutOpen ? "rotate-180" : ""}`} /></button>
-            {mobileAboutOpen && <div id="bz-public-mobile-about-list" className="bz-pubmenu-about-list"> <Link href="/about" onClick={() => { setMobileAboutOpen(false); setMenuOpen(false); }}><FontAwesomeIcon icon={faCircleInfo} /> من نحن</Link><Link href="/contact" onClick={() => { setMobileAboutOpen(false); setMenuOpen(false); }}><FontAwesomeIcon icon={faEnvelope} /> اتصل بنا</Link><Link href="/privacy" onClick={() => { setMobileAboutOpen(false); setMenuOpen(false); }}><FontAwesomeIcon icon={faShieldHalved} /> سياسة الخصوصية</Link><Link href="/terms" onClick={() => { setMobileAboutOpen(false); setMenuOpen(false); }}><FontAwesomeIcon icon={faFileContract} /> اتفاقية الاستخدام</Link></div>}
+          <div className="bz-pubmenu-about mt-2 border-t border-border/70 pt-3">
+            <p className="px-3 pb-1 text-xs font-bold text-text-muted">عن BacZone</p>
+            <div className="bz-pubmenu-about-list">
+              {ABOUT_LINKS.map((l) => <Link key={l.href} href={l.href} onClick={() => setMenuOpen(false)}><FontAwesomeIcon icon={ABOUT_ICON[l.href] ?? faCircleInfo} /> {l.label}</Link>)}
+            </div>
           </div>
           <div className="mt-2 border-t border-border/70 pt-3"><PublicAuthActions mobile /></div>
         </nav>

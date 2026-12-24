@@ -4,7 +4,6 @@ import { toast, errorText } from "@/components/ui/toast";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { hasAllMention, canBroadcast, sendBroadcast } from "@/features/notifications/broadcast";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { textDir } from "@/lib/text-dir";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -66,7 +65,7 @@ import {
   type Thread,
 } from "@/features/community/social";
 import { RichText } from "@/components/ui/linkify";
-import { loginHrefFor } from "@/features/auth/use-require-auth";
+import { VisitorIntro } from "@/features/landing/visitor-intro";
 import { ShareButton } from "@/components/ui/share-sheet";
 import { MentionInput } from "@/components/ui/mention-input";
 import type { MentionMap } from "@/features/community/mentions";
@@ -77,7 +76,6 @@ const MAX_IMAGES = 6;
 type Tab = "feed" | "people" | "messages";
 
 export default function CommunityPage() {
-  const router = useRouter();
   const { user, loading } = useAuth();
   const profile = useProfile(user?.uid);
   const me: Person | null = user ? { uid: user.uid, name: profile?.name || user.displayName || "تلميذ" } : null;
@@ -109,9 +107,6 @@ export default function CommunityPage() {
     } catch { /* بلا History API — التبويب يعمل والعنوان لا يتحدّث */ }
   }
 
-  useEffect(() => {
-    if (!loading && !user) router.replace(loginHrefFor(window.location.pathname, window.location.search));
-  }, [loading, user, router]);
 
   /* الرسائل غير المقروءة لكلّ محادثة، من إشعاراتها (سجلّ القراءة الوحيد،
      ومنه يحسب التطبيق عدّاده أيضاً). فتح المحادثة يعلّمها مقروءة. */
@@ -130,6 +125,7 @@ export default function CommunityPage() {
     return () => { if (typeof unsub === "function") unsub(); };
   }, [myUid]);
 
+  if (!loading && !user) return <VisitorIntro area="community" />;
   if (loading || !user || !me) return <div className="p-10 text-center text-text-muted">جارٍ التحميل...</div>;
 
   const TABS: { id: Tab; label: string; count?: number }[] = [

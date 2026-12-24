@@ -18,5 +18,8 @@ export const LEGAL_LINKS: LegalLink[] = [
   { href: "/terms",   label: "شروط الاستخدام",    short: "الشروط" },
 ];
 
+/** «عن BacZone» في القوائم: كلّها عدا المقالات (لها مكانها في القائمة) */
+export const ABOUT_LINKS = LEGAL_LINKS.filter((l) => l.href !== "/blog");
+
 /** المسارات وحدها — لقائمة السماح في robots ولخريطة الموقع */
 export const LEGAL_PATHS = LEGAL_LINKS.map((l) => l.href);

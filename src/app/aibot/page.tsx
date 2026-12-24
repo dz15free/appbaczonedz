@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faArrowUp,
@@ -34,7 +33,7 @@ import { displayScripture } from "@/features/ai/scripture-guard";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { extractTasksFromPlan, addStudyTasksBatch } from "@/features/study/study-tasks";
 import { isFirebaseConfigured, rtdb } from "@/lib/firebase/config";
-import { loginHrefFor } from "@/features/auth/use-require-auth";
+import { VisitorIntro } from "@/features/landing/visitor-intro";
 import { prepareQuestionFile, type QuestionFile } from "@/features/ai/question-files";
 import { errorText } from "@/components/ui/toast";
 import Link from "next/link";
@@ -141,7 +140,6 @@ function MessageAttachment({ attachment, uid, conversationId }: { attachment: Kh
 }
 
 export default function AibotPage() {
-  const router = useRouter();
   const { user, loading } = useAuth();
   const profile = useProfile(user?.uid);
   const trackName = TRACKS.find((t) => t.id === profile?.track)?.name ?? "";
@@ -173,9 +171,6 @@ export default function AibotPage() {
     if (q) setInput(q.slice(0, 500));
   }, []);
 
-  useEffect(() => {
-    if (!loading && !user) router.replace(loginHrefFor(window.location.pathname, window.location.search));
-  }, [loading, user, router]);
 
   useEffect(() => {
     if (!isFirebaseConfigured) return;
@@ -427,6 +422,7 @@ export default function AibotPage() {
     );
   }
 
+  if (!loading && !user) return <VisitorIntro area="aibot" />;
   if (loading || !user) return <div className="p-10 text-center text-text-muted">جارٍ التحميل...</div>;
 
   return (

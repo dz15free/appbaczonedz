@@ -7,7 +7,7 @@ const TITLE = "سياسة الخصوصية";
 const DESC =
   "ما تجمعه منصّة BacZoneDZ وتطبيق Android الرسمي من بيانات، ولماذا، ومن يعالجها، " +
   "وكيف تتحكّم فيها وتحذف حسابك — مكتوبة بلغة مفهومة لا بصيغة قانونية مبهمة.";
-const UPDATED = "2026-12-23";
+const UPDATED = "2026-12-24";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -201,15 +201,33 @@ export default function PrivacyPage() {
         <li><strong>إحصائية:</strong> Google Analytics 4، لمعرفة الصفحات الأكثر زيارة. ويمكنك تعطيلها بإضافة {" "}
           <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer nofollow">إلغاء تتبّع Google Analytics</a>.
         </li>
+        <li><strong>إعلانية:</strong> تضعها Google وشركاؤها حين تُعرض إعلانات AdSense في الموقع. التفاصيل وطريقة إيقافها في القسم التالي.</li>
       </ul>
 
       <h2>٦. الإعلانات</h2>
+      <h3>في الموقع — Google AdSense</h3>
       <p>
-        الموقع لا يستعمل أيّ شبكة إعلانات خارجية، ولا ملفّات تعريف ارتباط
-        إعلانية. والإعلانات التي قد تظهر فيه إعلانات مباشرة من شركائنا
-        (صورة ورابط) نضعها نحن داخل المنصّة بعد تسجيل الدخول، وتحمل وسم
-        «إعلان»، ولا تُرسل عنك أيّ بيانات إلى المعلِن. ويعرض التطبيق
-        الخاصّ بحساب المعدّل إعلاناته بطريقته الموضّحة أدناه.
+        قد نعرض في الصفحات العامّة إعلانات عبر <strong>Google AdSense</strong>،
+        لتغطية تكاليف التشغيل وإبقاء المحتوى مجّانياً. وعندها:
+      </p>
+      <ul>
+        <li>يستعمل مزوّدون خارجيون، ومنهم Google، ملفّات تعريف الارتباط لعرض إعلانات مبنيّة على زياراتك السابقة لموقعنا أو لمواقع أخرى.</li>
+        <li>تتيح ملفّات الارتباط الإعلانية لـGoogle وشركائها أن يعرضوا لك إعلانات بحسب زيارتك لموقعنا ومواقع أخرى على الإنترنت.</li>
+        <li>
+          يمكنك إيقاف الإعلانات المخصّصة من{" "}
+          <a href="https://myadcenter.google.com/" target="_blank" rel="noopener noreferrer nofollow">إعدادات الإعلانات في Google</a>،
+          وإيقاف ملفّات بعض المزوّدين الآخرين من{" "}
+          <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer nofollow">aboutads.info</a>.
+        </li>
+        <li>
+          تفاصيل ما تعالجه Google في صفحة{" "}
+          <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer nofollow">كيف تستعمل Google المعلومات من المواقع التي تستخدم خدماتها</a>.
+        </li>
+      </ul>
+      <p>
+        ولا نعطي المعلنين اسمك ولا بريدك ولا رسائلك. وقد تظهر داخل المنصّة بعد
+        تسجيل الدخول إعلانات مباشرة من شركائنا (صورة ورابط) نضعها نحن وتحمل وسم
+        «إعلان»، ولا تُرسل عنك أيّ بيانات إلى المعلِن.
       </p>
 
       <h3>في تطبيق Android — Google AdMob</h3>

@@ -22,7 +22,7 @@ import { NewRoomDialog } from "@/features/rooms/qism/new-room-dialog";
 import { UpcomingSessions } from "@/features/rooms/upcoming-sessions";
 import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/field";
-import { loginHrefFor } from "@/features/auth/use-require-auth";
+import { VisitorIntro } from "@/features/landing/visitor-intro";
 
 export default function RoomsPage() {
   const router = useRouter();
@@ -44,9 +44,6 @@ export default function RoomsPage() {
     if (user && new URLSearchParams(window.location.search).get("new") === "1") setShowCreate(true);
   }, [user]);
 
-  useEffect(() => {
-    if (!loading && !user) router.replace(loginHrefFor(window.location.pathname, window.location.search));
-  }, [loading, user, router]);
 
   const loadRooms = useCallback(async () => {
     const r = await listLiveRooms();
@@ -80,6 +77,7 @@ export default function RoomsPage() {
     }
   }
 
+  if (!loading && !user) return <VisitorIntro area="rooms" />;
   if (loading || !user) return <div className="p-10 text-center text-text-muted">جارٍ التحميل...</div>;
 
   return (
