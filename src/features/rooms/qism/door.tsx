@@ -8,6 +8,7 @@ import { subjectName } from "@/lib/constants";
 import { listenUpcomingSessions, type Room } from "@/features/rooms/rooms";
 import { unlockAudio } from "@/features/voice/voice-manager";
 import { Glyph } from "@/features/rooms/qism/glyph";
+import { Recordings } from "@/features/rooms/recording/recordings";
 
 /* ════════════════════════════════════════════════════════════
    باب القسم
@@ -133,6 +134,7 @@ export function Door({ room, name, onEnter, onBack }: { room: Room; name: string
           ادخل إلى القسم
         </button>
         <p>تدخل باسم {name}.</p>
+        {room.ownerRole === "teacher" && <Recordings roomId={room.id} subject={room.subject} title="حصص مسجّلة" bare />}
       </section>
     </main>
   );

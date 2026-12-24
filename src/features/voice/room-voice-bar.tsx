@@ -1,5 +1,6 @@
 "use client";
 
+import { setMicSource } from "@/features/rooms/recording/mic-source";
 import { publishSpeaking } from "@/features/voice/speaking-store";
 import { publishScreen, screenShareSupported } from "@/features/voice/screen-store";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -254,6 +255,7 @@ export function RoomVoiceBar({
       .then(async () => {
         if (cancelled) { void m.leave(); return; }
         managerRef.current = m;
+        if (isOwner) setMicSource(() => (m.isMicOn() ? m.getLocalStream() : null));
         m.ownerUid = ownerId ?? "";
         m.setVoiceOpen(!!voiceOpen);
         setListening(true);
@@ -295,7 +297,7 @@ export function RoomVoiceBar({
       clearTimeout(again);
       window.removeEventListener("online", online);
       void m.leave();
-      if (managerRef.current === m) managerRef.current = null;
+      if (managerRef.current === m) { managerRef.current = null; if (isOwner) setMicSource(null); }
       Object.values(monitors.current).forEach((stop) => stop());
       monitors.current = {};
       setStreams({});

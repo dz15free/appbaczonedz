@@ -32,6 +32,8 @@ export interface QismState {
   stepAt?: number;
   pinned?: string;
   halqa?: { q?: string; way: HalqaWay; turn?: string; turnAt?: number; sec?: number; open?: boolean } | null;
+  /** الحصّة تُسجَّل منذ هذا الوقت */
+  rec?: number | null;
   /** جولة «سؤال فهم سريع»: رقمها وقت بدايتها */
   round?: number;
 }

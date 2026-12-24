@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { dbGet, dbSet, dbUpdate } from "@/lib/firebase/server-db";
 import { tooMany } from "@/lib/firebase/server-auth";
 import { STUDENT_LIMIT, HttpError, addUsage, fileUrl, headObject, isId, newVid, presignPut, quotaOf, requireUid } from "@/lib/video/server";
+import { roomAccess as room } from "@/lib/storage/room-access";
 import { WORK_TTL, dropUpload, type Upload } from "@/lib/storage/uploads";
 import { MAX_GROUP_FILE, MAX_ROOM_FILE, MAX_WORK_FILE, isWorkType, roomFileType, sizeText } from "@/lib/room-file-types";
 
@@ -24,27 +25,6 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const ok = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
-
-async function room(uid: string, roomId: unknown) {
-  if (!isId(roomId)) throw new HttpError(400, "طلب غير صالح.");
-  const [ownerId, paid, mod, role, banned, access] = await Promise.all([
-    dbGet<string>(`rooms/${roomId}/ownerId`),
-    dbGet<boolean>(`rooms/${roomId}/isPaid`),
-    dbGet<unknown>(`roomLive/${roomId}/mods/${uid}`),
-    dbGet<string>(`users/${uid}/role`),
-    dbGet(`bannedUsers/${roomId}/${uid}`),
-    dbGet(`userAccess/${uid}/room/${roomId}`),
-  ]);
-  if (!ownerId) throw new HttpError(404, "الغرفة غير موجودة.");
-  const admin = role === "admin", owner = ownerId === uid, isMod = Boolean(mod);
-  return {
-    owner, admin, role,
-    /* «القلم» يكتب على السبورة ولا يضيف ملفّات */
-    canAdd: owner || admin || (mod === true && !banned),
-    /* شرط قراءة الغرفة نفسه في القواعد، وبلا المطرودين */
-    canSee: owner || admin || (!banned && (paid !== true || isMod || Boolean(access))),
-  };
-}
 
 async function group(uid: string, groupId: unknown) {
   if (!isId(groupId)) throw new HttpError(400, "طلب غير صالح.");

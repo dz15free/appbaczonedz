@@ -88,7 +88,7 @@ function Pick({ onFiles, className, children }: { onFiles: (f: File[]) => void; 
 }
 
 /* ── عرض ملفّ ── */
-function Preview({ file, roomId, isOwner, onClose }: { file: RoomFile; roomId: string; isOwner: boolean; onClose: () => void }) {
+export function Preview({ file, roomId, isOwner, onClose }: { file: RoomFile; roomId: string; isOwner: boolean; onClose?: () => void }) {
   const [src, setSrc] = useState<{ url: string; download: string } | null>(null);
   const [bad, setBad] = useState("");
   const [again, setAgain] = useState(0);
@@ -117,7 +117,7 @@ function Preview({ file, roomId, isOwner, onClose }: { file: RoomFile; roomId: s
   return (
     <div className="bz-rf-view">
       <header>
-        <button type="button" className="bz-rf-x" onClick={onClose} aria-label="العودة إلى قائمة الملفّات"><Glyph name="chevR" /></button>
+        {onClose && <button type="button" className="bz-rf-x" onClick={onClose} aria-label="العودة إلى قائمة الملفّات"><Glyph name="chevR" /></button>}
         <div><strong dir="auto">{titleOf(file.name)}</strong>{isOwner && <small>يراه التلاميذ معك ما دام مفتوحاً</small>}</div>
         {src && <a className="bz-rf-btn" href={src.download} download={driveId ? undefined : file.name} target={src.download.startsWith("data:") ? undefined : "_blank"} rel="noopener noreferrer"><Glyph name="save" size={18} />تنزيل</a>}
       </header>

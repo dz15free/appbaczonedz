@@ -68,6 +68,7 @@ export function NewRoomDialog({ later = false, onClose }: { later?: boolean; onC
   const [price, setPrice] = useState("");
   const [name, setName] = useState(first.name);
   const [branches, setBranches] = useState<BranchMap>({ all: true });
+  const [taped, setTaped] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState<{ id: string; ts: number } | null>(null);
@@ -119,7 +120,7 @@ export function NewRoomDialog({ later = false, onClose }: { later?: boolean; onC
           .catch(() => toast.error("أُنشئت الغرفة، لكنّ وضع المراجعة لم يُفعَّل"));
       }
       if (when === "later") { setDone({ id, ts }); setBusy(false); return; }
-      router.push(`/rooms/${id}?start=${pick.tool}`);
+      router.push(`/rooms/${id}?start=${pick.tool}${taped && isTeacher && doing !== "peers" ? "&record=1" : ""}`);
     } catch {
       setBusy(false);
       setErr("لم تُنشأ الغرفة. تحقّق من الاتصال ثمّ أعد المحاولة.");
@@ -198,6 +199,10 @@ export function NewRoomDialog({ later = false, onClose }: { later?: boolean; onC
                   <input value={name} maxLength={80} placeholder={autoName} onChange={(e) => setName(e.target.value)} />
                 </label>
               </div>
+
+              {isTeacher && doing !== "peers" && when === "now" && (
+                <label className="q-nr-rec"><input type="checkbox" checked={taped} onChange={(e) => setTaped(e.target.checked)} /><span><b>سجّل الحصّة</b>صوتك والسبورة والملفّات. تنشر التسجيل بعد الحصّة إن أردت.</span></label>
+              )}
 
               <details className="q-nr-more">
                 <summary>خيارات أخرى<Glyph name="down" /></summary>

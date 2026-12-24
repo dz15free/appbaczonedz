@@ -2,6 +2,7 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { isAdminRequest } from "@/lib/firebase/server-auth";
 import { cleanSiteCache, type CacheBucket } from "@/lib/storage/site-cache";
 import { sweepUploads } from "@/lib/storage/uploads";
+import { sweepRecordings } from "@/lib/storage/recordings";
 
 /* ════════════════════════════════════════════════════════════
    /api/storage — التخزين يبقى تحت الشريحة المجّانية
@@ -32,8 +33,9 @@ async function run(req: Request, dry: boolean) {
   try {
     const site = await cleanSiteCache(b, process.env.OPEN_NEXT_BUILD_ID, dry);
     const uploads = !dry && new URL(req.url).searchParams.get("uploads") === "1" ? await sweepUploads() : null;
-    if (!dry) console.warn("[storage]", JSON.stringify({ site, uploads }));
-    return json({ site, uploads });
+    const recordings = uploads ? await sweepRecordings() : null;
+    if (!dry) console.warn("[storage]", JSON.stringify({ site, uploads, recordings }));
+    return json({ site, uploads, recordings });
   } catch (e) {
     console.error("[storage]", e);
     return json({ error: "لم يكتمل التنظيف. أعد المحاولة." }, 500);

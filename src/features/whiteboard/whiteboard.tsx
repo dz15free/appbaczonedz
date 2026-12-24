@@ -23,6 +23,7 @@ import { BoardHistory, agoText, partial } from "@/features/whiteboard/board-hist
 import { RewindBar, type RewindView } from "@/features/whiteboard/rewind-bar";
 import { ref, get, onValue, set, remove, update } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
+import { onLive } from "@/lib/firebase/live";
 import { Icon, type IconName } from "@/components/ui/icon";
 import {
   FloatingConsole, ConsoleZone, ConsoleDivider, ConsoleButton, ContextBar, ContextButton,
@@ -1478,8 +1479,7 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
     selectedRef.current = null;
     scheduleRedraw();
 
-    const sref = ref(rtdb, strokesPath);
-    const unsub = onValue(sref, (snap) => {
+    const unsub = onLive(strokesPath, (snap) => {
       const val = (snap.val() as Record<string, Omit<Shape, "id">>) ?? {};
       const ids = Object.keys(val);
       const present = new Set(ids);
@@ -1520,8 +1520,7 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
 
   // ── مزامنة الصفحة النشطة وعدد الصفحات ──
   useEffect(() => {
-    const metaRef = ref(rtdb, `roomLive/${roomId}/whiteboard/meta`);
-    const unsub = onValue(metaRef, (snap) => {
+    const unsub = onLive(`roomLive/${roomId}/whiteboard/meta`, (snap) => {
       const m = (snap.val() as { activePage?: number; pageCount?: number }) ?? {};
       if (typeof m.pageCount === "number") setPageCount(Math.max(1, m.pageCount));
       if (typeof m.activePage === "number") {

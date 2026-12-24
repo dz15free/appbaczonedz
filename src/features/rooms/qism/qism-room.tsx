@@ -42,6 +42,7 @@ import { PollCard } from "@/features/rooms/qism/poll-card";
 import { STEP_NAMES, chosenSteps, useMics, usePulse, useQism, type HalqaWay } from "@/features/rooms/qism/use-qism";
 import { useRoomLogic } from "@/features/rooms/qism/use-room-logic";
 import { useNotebook } from "@/features/rooms/qism/notebook";
+import { RecBadge, Recordings, useRecorder } from "@/features/rooms/recording/recordings";
 import type { SheetInfo } from "@/features/rooms/qism/sheet";
 import { BoardPage, savePage } from "@/features/rooms/qism/board-page";
 import { boardText, handImage } from "@/features/rooms/qism/board-text";
@@ -71,7 +72,7 @@ import { KITS, kitForSubject } from "@/features/rooms/qism/kits";
    القسم، الجلسة) في `roomLive/{id}/qism` وحدها.
    ════════════════════════════════════════════════════════════ */
 
-type PanelId = "class" | "chat" | "ask" | "questions" | "tools" | "files" | "notes" | "book" | "equation" | "curve" | "guide" | "halqa" | "pin" | "steps" | "poll" | "exit" | "kit" | "status" | "privacy" | "second";
+type PanelId = "class" | "chat" | "ask" | "questions" | "tools" | "files" | "notes" | "book" | "equation" | "curve" | "guide" | "halqa" | "pin" | "steps" | "poll" | "exit" | "kit" | "status" | "privacy" | "second" | "recs";
 
 type WallId = "whiteboard" | "video" | "files" | "notes";
 const WALL: Record<string, string> = { welcome: "السبورة", whiteboard: "السبورة", video: "شاشة الفيديو", files: "الملفّات", notes: "مطويّة الدرس" };
@@ -106,6 +107,9 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const { roomId, isOwner, isPrivileged, live, exam } = x;
   const q = useQism(roomId, isOwner, live);
   const mates = !!(q.state.mates ?? q.state.peers);
+  const rec = useRecorder(user.uid, roomId, isOwner, live, (on) => q.patch({ rec: on ? Date.now() : null }), !!q.state.rec);
+  /** التسجيل للأساتذة: المساحة محدودة، والقائمة تظهر لمن في القسم */
+  const teacherRoom = isOwner ? role === "teacher" || role === "admin" : room.ownerRole === "teacher";
   /** السبورة مفتوحة للجميع بقرار صاحب الغرفة */
   const openBoard = !!q.state.peers && q.state.mates !== undefined;
   const boss = mates ? "صاحب الغرفة" : "الأستاذ";
@@ -403,7 +407,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
     void bzPrompt({ title: "كود الدخول", body: "أعطه للتلميذ بعد وصول الدفع. يصلح لتلميذ واحد.", defaultValue: c, readOnly: true });
   };
   const goFull = () => { if (full) void exitFullscreen(); else void enterFullscreen(main.current, { landscape: small }); };
-  const leave = () => { if (full) void exitFullscreen(); router.push("/rooms"); };
+  const leave = async () => { if (full) void exitFullscreen(); if (rec.on) await rec.stop(); router.push("/rooms"); };
 
   const cur = steps[step];
   const passed = running && q.state.stepAt ? Math.max(0, Math.floor((now - q.state.stepAt) / 60_000)) : 0;
@@ -458,7 +462,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const panelTitle: Record<PanelId, string> = {
     class: others > 0 ? `الحاضرون (${others})` : "الحاضرون", chat: "الدردشة", ask: mates ? "سؤال دون اسمك" : "اسأل الأستاذ", questions: "أسئلة بلا أسماء", tools: isOwner ? "أدوات الحصّة" : "أدواتي", files: "ملفّات القسم",
     notes: "مطويّة الدرس", book: "كرّاسي", equation: edit ? "تعديل المعادلة" : "معادلة", curve: "منحنى دالّة", guide: guideTitle(kind), halqa: "الجلسة", pin: "يبقى مكتوباً", steps: "مسار الحصّة", poll: "الاستطلاع",
-    exit: isOwner && !mates ? "إنهاء الحصّة" : "الخروج من القسم", kit: "حقيبة المادّة", status: "حالتي", privacy: "من يدخل إلى القسم؟", second: "شاشة ثانية",
+    exit: isOwner && !mates ? "إنهاء الحصّة" : "الخروج من القسم", kit: "حقيبة المادّة", status: "حالتي", privacy: "من يدخل إلى القسم؟", second: "شاشة ثانية", recs: "تسجيلات الحصّة",
   };
   const panelBody = (): ReactNode => {
     switch (panel) {
@@ -531,14 +535,16 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           {isOwner
             ? <p>{others > 1 ? `ما زال في القسم ${others - 1} غيرك. إن خرجت بقي القسم مفتوحاً لهم، وتعود إليه متى شئت.` : "السبورة والملفّات محفوظة. تعود إليها متى شئت."}</p>
             : <p>كرّاسك محفوظ في هذا الجهاز{book.pages.length ? `، وفيه ${book.pages.length} من صور السبورة` : ""}. تعود إلى القسم متى شئت.</p>}
+          {rec.on && <><p>الحصّة تُسجَّل الآن. ينتهي التسجيل ويُحفظ قبل خروجك.</p><button type="button" className="q-btn q-primary" disabled={rec.phase !== "on"} onClick={() => void rec.stop().then(() => open("recs"))}><Glyph name="pause" />{rec.phase === "saving" ? "نحفظ التسجيل…" : "إنهاء التسجيل وحفظه"}</button></>}
           {!isOwner && onBoard && <button type="button" className="q-btn q-soft" onClick={copyBoard}><Glyph name="book" />انسخ السبورة قبل الخروج</button>}
           {!isOwner && (book.pages.length > 0 || !!book.text.trim()) && <button type="button" className="q-btn" onClick={() => open("book")}><Glyph name="save" />احفظ ورقة كرّاسي</button>}
           {!isOwner && room.ownerRole === "teacher" && <button type="button" className="q-btn" onClick={act(() => setRate(true))}><Glyph name="star" />قيّم الأستاذ</button>}
           {!isOwner && room.isPaid && <button type="button" className="q-btn" onClick={act(() => setRateRoom(true))}><Glyph name="star" />قيّم الغرفة</button>}
-          <button type="button" className="q-btn q-danger" onClick={leave}><Glyph name="out" />{isOwner ? "خروج" : "الخروج من القسم"}</button>
+          <button type="button" className="q-btn q-danger" onClick={() => void leave()} disabled={rec.phase === "saving"}><Glyph name="out" />{isOwner ? "خروج" : "الخروج من القسم"}</button>
           <button type="button" className="q-btn" onClick={() => open(null)}>البقاء في القسم</button>
         </div>
       );
+      case "recs": return <div className="q-pad"><Recordings roomId={roomId} subject={room.subject} isOwner={isOwner} rec={isOwner ? rec : undefined} /></div>;
       case "tools": return (
         <Tools groups={isOwner ? [
           { t: "على الجدار", items: [
@@ -560,6 +566,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
             { g: "ring", t: "الجلسة", d: "حلقة نقاش بالدور أو مفتوحة", on: !!halqa, run: () => (halqa ? endHalqa() : open("halqa")) },
           ] },
           { t: "القسم", items: [
+            teacherRoom && { g: "mic" as GlyphName, t: rec.on ? "الحصّة تُسجَّل الآن" : "تسجيل الحصّة", d: rec.on ? "الإنهاء والحفظ من هنا" : "صوتك والسبورة، يعيدها التلاميذ متى شاؤوا", on: rec.on, run: () => open("recs") },
             { g: "pin", t: "يبقى مكتوباً", d: "قانون يظلّ ظاهراً طول الحصّة", on: !!q.state.pinned, run: () => open("pin") },
             { g: "flag", t: "مسار الحصّة", d: steps.length ? steps.map((k) => k.t).join("، ") : "اختياري: مراحل تحدّدها أنت", run: () => open("steps") },
             { g: "group", t: "الحاضرون", d: "الكلمة، القلم، والمشرفون", badge: x.hands.length, run: () => open("class") },
@@ -578,6 +585,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           { t: "الحصّة", items: [
             { g: "q", t: mates ? "سؤال دون اسمك" : "اسأل الأستاذ", d: mates ? "يصل إلى صاحب الغرفة" : "سؤال مكتوب دون اسمك", run: () => open("ask") },
             { g: "file", t: "ملفّات القسم", d: "الدروس والتمارين", run: () => open("files") },
+            teacherRoom && { g: "play" as GlyphName, t: "الحصص المسجّلة", d: "أعد مشاهدة ما فاتك", run: () => open("recs") },
             { g: "note", t: "مطويّة الدرس", d: `ما كتبه ${boss}`, run: () => open("notes") },
             { g: "group", t: "الحاضرون", d: "من معك في القسم", run: () => open("class") },
             { g: "chat", t: "الدردشة", d: "رسائل القسم", badge: small ? 0 : x.unread, run: () => open("chat") },
@@ -637,6 +645,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
 
   /* حالة الأستاذ كما يراها الجميع. صيغ بلا تذكير ولا تأنيث */
   const ownerIn = isOwner || x.members.some((m) => m.uid === room.ownerId);
+  const recBadge = isOwner ? rec.on && <RecBadge rec={rec} onOpen={() => open("recs")} /> : ownerIn && !!q.state.rec && <RecBadge />;
   const pres = !ownerIn ? "out" : x.ownerStatus === "busy" || x.ownerStatus === "brb" ? x.ownerStatus : ownerLoud ? "loud" : "in";
   const presText = { out: "خارج القسم الآن", busy: "انشغال قصير", brb: "عودة بعد قليل", loud: "على الميكروفون", in: "في القسم" }[pres];
   const ownerName = room.ownerName || boss;
@@ -675,11 +684,12 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
       {watch && w.thumb && <div className="q-amb" aria-hidden="true"><i style={{ backgroundImage: `url(${w.thumb})` }} /></div>}
       <header className="q-head">
         <div className="q-title">
-          <h1>{q.state.topic || room.name}</h1>
+          <h1>{q.state.topic || room.name}</h1>{!small && recBadge}
           <p>
             {isOwner ? !small && <button type="button" className="q-pres" data-s={away ? pres : "in"} onClick={() => open("status")} title="حالتي كما يراها الجميع">{x.ownerStatus === "busy" ? "مشغول" : x.ownerStatus === "brb" ? "سأعود بعد قليل" : "متاح"}<Glyph name="down" size={14} /></button>
               : (!small || away || gone) && <b className="q-pres" data-s={pres}>{small ? presText : <span><bdi>{ownerName}</bdi>: {presText}</span>}</b>}
-            {small ? (isOwner || !(away || gone)) && (stepLine || subject) : <><span>{subject}</span>{others > 0 && (isOwner || !!exam || night || !!watch || docked) && <button type="button" className="q-count" onClick={() => open(panel === "class" ? null : "class")} title="كلّ الحاضرين"><Glyph name="group" size={16} />{others} في القسم</button>}</>}
+            {small && recBadge}
+            {small ? !recBadge && (isOwner || !(away || gone)) && (stepLine || subject) : <><span>{subject}</span>{others > 0 && (isOwner || !!exam || night || !!watch || docked) && <button type="button" className="q-count" onClick={() => open(panel === "class" ? null : "class")} title="كلّ الحاضرين"><Glyph name="group" size={16} />{others} في القسم</button>}</>}
           </p>
         </div>
         {!small && !flat && !exam && steps.length > 0 && (

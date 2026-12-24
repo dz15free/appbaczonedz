@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { onValue, push, ref, remove, set, update } from "firebase/database";
 import { bzConfirm } from "@/components/ui/confirm";
 import { rtdb } from "@/lib/firebase/config";
+import { onLive } from "@/lib/firebase/live";
 import { getFullscreenHost } from "@/lib/fullscreen";
 import { openDoc, type DocKind, type DocSource } from "@/features/rooms/doc-source";
 import { COPY_EVENT, answersCopy } from "@/features/rooms/copy-page";
@@ -60,7 +61,8 @@ function drawInk(cx: CanvasRenderingContext2D, k: Ink, w: number, h: number, rot
 
 export function DocView({ roomId, fileId, name, view, src, isOwner, download, onBack, onCopy }: {
   roomId: string; fileId: string; name: string; view: DocKind; src: string; isOwner: boolean; download: ReactNode;
-  onBack: () => void; onCopy?: (pages: { img: string }[]) => void;
+  /** بلا قائمة ملفّات خلفه (مشاهدة تسجيل): لا زرّ عودة */
+  onBack?: () => void; onCopy?: (pages: { img: string }[]) => void;
 }) {
   const base = `roomLive/${roomId}/pdfSync/${fileId}`;
   const slot = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), sheet = useRef<HTMLDivElement>(null);
@@ -240,7 +242,7 @@ export function DocView({ roomId, fileId, name, view, src, isOwner, download, on
       const un = onValue(ref(rtdb, `${base}/v`), (s) => { const v = s.val() as Seen | null; if (!off && v) { setPage(v.p || 1); setRot(v.r || 0); } off = true; });
       return () => { off = true; un(); };
     }
-    return onValue(ref(rtdb, `${base}/v`), (s) => {
+    return onLive(`${base}/v`, (s) => {
       const v = s.val() as Seen | null;
       setTeacher(v);
       if (v && now.current.follow) { setPage(v.p || 1); setRot(v.r || 0); }
@@ -252,9 +254,9 @@ export function DocView({ roomId, fileId, name, view, src, isOwner, download, on
   }, [follow]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setInks([]);
-    return onValue(ref(rtdb, `${base}/ink/${page}`), (s) => setInks(Object.entries((s.val() as Record<string, Ink> | null) ?? {})));
+    return onLive(`${base}/ink/${page}`, (s) => setInks(Object.entries((s.val() as Record<string, Ink> | null) ?? {})));
   }, [base, page]);
-  useEffect(() => onValue(ref(rtdb, `${base}/ptr`), (s) => {
+  useEffect(() => onLive(`${base}/ptr`, (s) => {
     const v = s.val() as Ptr | null, el = dot.current;
     if (!el) return;
     const on = !!v && v.p === now.current.page;
@@ -446,7 +448,7 @@ export function DocView({ roomId, fileId, name, view, src, isOwner, download, on
     <div className="bz-dv" data-compact={compact || undefined} data-tool={isOwner ? tool : "move"}>
       {!compact && (
         <header>
-          <button type="button" className="bz-dv-ib" onClick={() => { setBig(false); onBack(); }} aria-label="كلّ الملفّات"><Glyph name="list" /></button>
+          {onBack && <button type="button" className="bz-dv-ib" onClick={() => { setBig(false); onBack(); }} aria-label="كلّ الملفّات"><Glyph name="list" /></button>}
           <div><strong dir="auto">{name}</strong><small>{isOwner ? "يراه التلاميذ الآن" : !teacher ? "يعرضها الأستاذ" : follow ? "تتابع الأستاذ" : "تتصفّح وحدك"}</small></div>
           {onCopy && <button type="button" className="bz-dv-tb" onClick={() => void copy()} disabled={!ready}><Glyph name="book" size={18} /><span>إلى كرّاسي</span></button>}
           {download}
@@ -493,7 +495,7 @@ export function DocView({ roomId, fileId, name, view, src, isOwner, download, on
       )}
       {ready && (
         <div className="bz-dv-bar" role="toolbar" aria-label="التنقّل في الورقة">
-          {compact && <button type="button" onClick={onBack} aria-label="كلّ الملفّات"><Glyph name="list" /></button>}
+          {compact && onBack && <button type="button" onClick={onBack} aria-label="كلّ الملفّات"><Glyph name="list" /></button>}
           {pages > 1 && <>
             <button type="button" disabled={page <= 1} onClick={() => go(page - 1)} aria-label="الصفحة السابقة"><Glyph name="chevR" /></button>
             <button type="button" className="bz-dv-n" onClick={() => setGrid(!grid)} aria-expanded={grid} aria-label={`الصفحة ${page} من ${pages}، اضغط لاختيار صفحة`}>{page} من {pages}</button>
