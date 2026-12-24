@@ -147,6 +147,8 @@ export interface RoomControlBarProps {
   onShare?: () => void;
   onInvite?: () => void;
   onAccessCode?: () => void;
+  /** نبذة الغرفة المدفوعة: ما يراه التلميذ قبل الدفع */
+  onBrief?: () => void;
   onFocus: () => void;
   focusActive: boolean;
   /* أدوات التلميذ */
@@ -326,6 +328,7 @@ export function RoomControlBar(p: RoomControlBarProps) {
     ...(p.onShare ? [{ id: "share", icon: "share" as IconName, label: "مشاركة الرابط", onClick: p.onShare }] : []),
     ...(p.onInvite ? [{ id: "invite", icon: "users" as IconName, label: "دعوة أصدقاء", onClick: p.onInvite }] : []),
     ...(p.onAccessCode ? [{ id: "code", icon: "lock" as IconName, label: "كود وصول", tone: "amber" as const, onClick: p.onAccessCode }] : []),
+    ...(p.onBrief ? [{ id: "brief", icon: "page" as IconName, label: "نبذة للمشتري", onClick: p.onBrief }] : []),
     ...(p.isOwner && p.onSaveCard ? [{ id: "save", icon: "plus" as IconName, label: "احفظ بطاقة", onClick: p.onSaveCard }] : []),
   ];
 

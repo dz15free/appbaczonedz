@@ -1,5 +1,6 @@
 "use client";
 
+import { ChargilyKeyCheck } from "@/features/paid/chargily-check";
 import { moveEmails } from "@/features/auth/private-email";
 import { authHeader } from "@/lib/firebase/auth-header";
 import { useEffect, useState, useMemo, useRef } from "react";
@@ -732,6 +733,7 @@ export default function AdminPage() {
             <p className="mt-2 text-[11px] font-bold text-text-muted">
               الوضع الحالي: {payMode === "live" ? "مباشر" : "تجريبي"}
             </p>
+            <ChargilyKeyCheck />
           </div>
         )}
 

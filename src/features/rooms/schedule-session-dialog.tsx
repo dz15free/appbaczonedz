@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useProfile } from "@/features/auth/use-profile";
 import { scheduleSession } from "@/features/rooms/rooms";
+import { saveBrief } from "@/features/paid/paid-brief";
 import { ROOM_SUBJECTS } from "@/features/rooms/create-room-dialog";
 import { Input, Button } from "@/components/ui/field";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -29,6 +30,7 @@ export function ScheduleSessionDialog({ onClose }: Props) {
   const [err, setErr] = useState("");
   const [isPaid, setIsPaid] = useState(false);
   const [price, setPrice] = useState("");
+  const [about, setAbout] = useState("");
   const isTeacher = profile?.role === "teacher" || profile?.role === "admin";
 
   async function submit() {
@@ -46,7 +48,7 @@ export function ScheduleSessionDialog({ onClose }: Props) {
     setLoading(true);
     setErr("");
     try {
-      await scheduleSession({
+      const roomId = await scheduleSession({
         name,
         subject: subject || undefined,
         ownerId: user.uid,
@@ -56,6 +58,7 @@ export function ScheduleSessionDialog({ onClose }: Props) {
         isPaid: isPaid && isTeacher,
         price: isPaid && isTeacher ? priceNum : undefined,
       });
+      if (isPaid && isTeacher && about.trim()) await saveBrief("room", roomId, { about }).catch(() => {});
       onClose();
     } catch {
       setErr("تعذّر الجدولة. حاول مجدداً.");
@@ -124,7 +127,10 @@ export function ScheduleSessionDialog({ onClose }: Props) {
                   <span className="mb-1 block text-xs font-semibold text-text-muted">السعر بالدينار الجزائري</span>
                   <input type="number" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="2000" min="1"
                     className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:border-primary" />
-                  <p className="mt-1.5 text-[11px] text-text-muted">سيتواصل التلاميذ مع الأدمن للدفع والحصول على كود الدخول.</p>
+                  <span className="mb-1 mt-3 block text-xs font-semibold text-text-muted">نبذة يراها التلميذ قبل الدفع</span>
+                  <textarea rows={3} dir="auto" maxLength={1200} value={about} onChange={(e) => setAbout(e.target.value)} placeholder="ماذا تراجعون في هذه الحصّة؟ لأيّ مستوى؟"
+                    className="w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-sm leading-relaxed outline-none focus:border-primary" />
+                  <p data-app-hide className="mt-1.5 text-[11px] leading-relaxed text-text-muted">يدفع التلميذ بالبطاقة (من 75 دج فما فوق) أو يدخل بكود وصول من الإدارة.</p>
                 </div>
               )}
             </div>

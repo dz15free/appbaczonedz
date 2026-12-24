@@ -12,9 +12,9 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { useSiteSubjects } from "@/features/study/subjects-store";
-import { ChargilyPayButton } from "@/features/paid/chargily-button";
-import { SupportChatSheet } from "@/features/support/support-chat";
-import { redeemCode, listenHasAccess } from "@/features/paid/paid-access";
+import { PriceHead, PurchaseOptions } from "@/features/paid/purchase-options";
+import { RoomBrief } from "@/features/rooms/room-brief";
+import { listenHasAccess } from "@/features/paid/paid-access";
 import { addNotification } from "@/features/community/social";
 import type { Room, ScheduledSession } from "@/features/rooms/rooms";
 import { branchLabel, matchesBranch, isExactBranchMatch, type BranchMap } from "@/features/feed/targeting";
@@ -321,80 +321,24 @@ function formatWhen(ts: number): string {
 export function RoomAccessSheet({
   room, uid, open, onClose,
 }: { room: Room; uid: string; open: boolean; onClose: () => void }) {
-  const [support, setSupport] = useState(false);
-  const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
   const [done, setDone] = useState(false);
-
-  async function activate() {
-    if (!code.trim() || busy) return;
-    setBusy(true);
-    setErr("");
-    const e = await redeemCode(code, uid, "");
-    setBusy(false);
-    if (e) { setErr(e); return; }
-    setDone(true);
-    setCode("");
-  }
-
   return (
-    <BottomSheet open={open} onClose={onClose} title="الدخول إلى الغرفة" maxHeight="88vh">
-      <div className="space-y-3.5 pb-2">
-        <div className="rounded-2xl border border-border bg-background p-3.5">
-          <p className="text-sm font-extrabold text-text-primary">{room.name}</p>
-          <p className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-text-muted">{room.ownerName} <OwnerRoleTag role={room.ownerRole} uid={room.ownerId} /></p>
-          <p data-app-hide className="mt-2 text-2xl font-extrabold text-text-primary">
-            {(room.price ?? 0).toLocaleString("en-US")} دج
-          </p>
-          <p data-app-only className="mt-2 text-[12px] text-text-muted">تُفتح هذه الغرفة بكود وصول.</p>
-        </div>
-
+    <BottomSheet open={open} onClose={onClose} title="تفاصيل الغرفة" maxHeight="90vh">
+      <div className="space-y-4 pb-3">
+        <PriceHead title={room.name} by={room.ownerName} anchor={`buy-${room.id}`}
+          price={<p className="bz-gate-price">{(room.price ?? 0).toLocaleString("en-US")} <small>دج</small></p>} />
         {done ? (
-          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-center">
-            <FontAwesomeIcon icon={faCheck} className="h-6 w-6 text-emerald-600" />
-            <p className="mt-2 text-sm font-extrabold text-emerald-700">تمّ تفعيل دخولك — انضمّ الآن.</p>
-          </div>
+          <Link href={`/rooms/${room.id}`} className="bz-buy-main">تمّ التفعيل. ادخل الغرفة الآن</Link>
         ) : (
           <>
-            <div data-app-hide className="rounded-2xl border border-border bg-surface p-3">
-              <p className="mb-2 text-[12px] font-extrabold text-text-primary">١ · الدفع الإلكتروني</p>
-              <ChargilyPayButton itemType="room" itemId={room.id} price={room.price ?? 0} />
+            <RoomBrief room={room} />
+            <div className="bz-buy-card" id={`buy-${room.id}`}>
+              <PurchaseOptions itemType="room" itemId={room.id} price={room.price ?? 0} uid={uid} onDone={() => setDone(true)}
+                note="تُفتح الغرفة فور تأكّد الدفع، ويبقى دخولك إليها." />
             </div>
-
-            <div className="rounded-2xl border border-border bg-surface p-3">
-              <p data-app-hide className="mb-1.5 text-[12px] font-extrabold text-text-primary">٢ · الدفع عبر التواصل مع الإدارة</p>
-              <button data-app-hide onClick={() => setSupport(true)}
-                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/5 text-[12.5px] font-extrabold text-primary transition hover:bg-primary/10">
-                <FontAwesomeIcon icon={faComments} className="h-3.5 w-3.5" /> تواصل مع الإدارة
-              </button>
-
-              <div className="mt-3">
-                <label htmlFor="bz-room-code" className="mb-1 block text-[11px] font-bold text-text-muted">
-                  عندك كود وصول؟
-                </label>
-                <div className="flex gap-2">
-                  <input id="bz-room-code" value={code} onChange={(e) => setCode(e.target.value)}
-                    placeholder="BZ-XXXX-XXXX" dir="ltr"
-                    className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-primary" />
-                  <button onClick={activate} disabled={busy || !code.trim()}
-                    className="shrink-0 rounded-xl bg-gradient-primary px-4 text-xs font-extrabold text-white disabled:opacity-50">
-                    {busy ? <FontAwesomeIcon icon={faSpinner} className="h-3.5 w-3.5 animate-spin" />
-                      : <><FontAwesomeIcon icon={faKey} className="me-1 h-3 w-3" />تفعيل</>}
-                  </button>
-                </div>
-                {err && <p className="mt-1.5 text-[11px] font-bold text-danger">{err}</p>}
-              </div>
-            </div>
-
-            <p data-app-hide className="flex items-start gap-1.5 text-[11px] leading-relaxed text-text-muted">
-              <FontAwesomeIcon icon={faCircleInfo} className="mt-0.5 h-3 w-3 shrink-0 text-primary" />
-              الدخول يُفتح فور تأكّد الدفع، ويبقى صالحاً لهذه الغرفة.
-            </p>
           </>
         )}
       </div>
-      <SupportChatSheet open={support} onClose={() => setSupport(false)} initialKind="payment" />
     </BottomSheet>
   );
 }

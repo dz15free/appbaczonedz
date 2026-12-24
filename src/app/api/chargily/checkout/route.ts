@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { dbGet, dbSet, dbUpdate, dbPush, isServerDbReady } from "@/lib/firebase/server-db";
+import { chargilyBase, chargilyMode, chargilySecret } from "@/lib/chargily";
 import { bearerUid, isDbKey, tooMany } from "@/lib/firebase/server-auth";
 
 export const runtime = "nodejs";
@@ -19,24 +20,6 @@ export const runtime = "nodejs";
    بوابة دفع، فنقرأ السعر من العنصر نفسه.
 ════════════════════════════════════════════════════════════ */
 
-const SECRET = process.env.CHARGILY_SECRET_KEY;
-
-/* الوضع يُقرأ من لوحة الإدارة أوّلاً ثم من البيئة.
-   فالتحويل بين التجربة والإنتاج ضغطة زرّ لا إعادة نشر. */
-async function resolveBase(): Promise<"live" | "test"> {
-  try {
-    const v = await dbGet<string>("settings/chargilyMode");
-    if (v === "live" || v === "test") return v;
-  } catch { /* نرجع إلى البيئة */ }
-  return process.env.CHARGILY_MODE === "live" ? "live" : "test";
-}
-
-function baseUrl(mode: "live" | "test") {
-  return mode === "live"
-    ? "https://pay.chargily.net/api/v2"
-    : "https://pay.chargily.net/test/api/v2";
-}
-
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://baczone.app").replace(/\/+$/, "");
 
 type ItemType = "library" | "room" | "course";
@@ -48,7 +31,8 @@ const ITEM_PATHS: Record<ItemType, string> = {
 };
 
 export async function POST(req: NextRequest) {
-  if (!SECRET) {
+  const secret = chargilySecret();
+  if (!secret) {
     return Response.json({ error: "الدفع الإلكتروني غير مُفعّل بعد." }, { status: 503 });
   }
   if (!isServerDbReady()) {
@@ -130,12 +114,12 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "تعذّر إنشاء الطلب." }, { status: 500 });
   }
 
-  const mode = await resolveBase();
+  const mode = await chargilyMode();
   try {
-    const res = await fetch(`${baseUrl(mode)}/checkouts`, {
+    const res = await fetch(`${chargilyBase(mode)}/checkouts`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${SECRET}`,
+        Authorization: `Bearer ${secret}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -154,8 +138,17 @@ export async function POST(req: NextRequest) {
     const data = (await res.json()) as { checkout_url?: string; id?: string; message?: string };
     if (!res.ok || !data.checkout_url) {
       await dbSet(`chargilyOrders/${orderId}/status`, "failed");
+      /* 🐛 كان نصّ البوابة يصل كما هو، فقرأ التلميذ «Unauthenticated.» وظنّ
+         الخلل في حسابه. 401 من Chargily يعني أنّ مفتاحنا مرفوض أو
+         أنّ خدمتهم متوقّفة (كما في ديسمبر 2026)، ولا شأن للتلميذ بأيّهما. */
+      console.error("[BacZone] Chargily refused checkout:", res.status, data.message);
+      const ours = res.status === 401 || res.status === 403;
       return Response.json(
-        { error: data.message || "تعذّر إنشاء عملية الدفع." },
+        {
+          error: ours
+            ? "الدفع بالبطاقة متوقّف مؤقّتاً عندنا، ولم يُخصم منك شيء. راسل الإدارة من الزرّ أسفله وتفتح لك الوصول."
+            : "تعذّر إنشاء عملية الدفع، ولم يُخصم منك شيء. أعد المحاولة بعد قليل أو راسل الإدارة.",
+        },
         { status: 502 },
       );
     }

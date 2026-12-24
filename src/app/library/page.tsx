@@ -1,6 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ChargilyPayButton } from "@/features/paid/chargily-button";
+import { PriceHead, PurchaseOptions } from "@/features/paid/purchase-options";
+import { BriefBody, BriefEditorSheet, useBrief } from "@/features/paid/item-brief";
+import { removeBrief } from "@/features/paid/paid-brief";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { ReportLinkButton } from "@/features/community/report-link";
 import { useSiteSubjects } from "@/features/study/subjects-store";
 import Link from "next/link";
@@ -14,10 +17,9 @@ import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { AdSlot } from "@/components/ui/ad-slot";
 import { useSiteSettings } from "@/features/settings/use-site-settings";
-import { listenHasAccess, redeemCode, createAccessCode } from "@/features/paid/paid-access";
+import { listenHasAccess, createAccessCode } from "@/features/paid/paid-access";
 import { setPaidFileUrl, removePaidFileUrl, listenPaidFileUrl } from "@/features/paid/library-private";
 import { ContentRatingBadge, ContentRatingSheet } from "@/features/community/content-rating";
-import { SupportChatSheet } from "@/features/support/support-chat";
 import { useQueryParam } from "@/features/auth/use-require-auth";
 import { VisitorIntro } from "@/features/landing/visitor-intro";
 import { ShareButton } from "@/components/ui/share-sheet";
@@ -58,6 +60,8 @@ export default function LibraryPage() {
   const [form, setForm] = useState({ title: "", subject: "math", chapter: "", description: "", fileUrl: "", isPaid: false, price: "" });
   const [adding, setAdding] = useState(false);
   const [formErr, setFormErr] = useState("");
+  /* بعد نشر ملخّص مدفوع نفتح نبذته مباشرة: ما يراه التلميذ قبل الدفع */
+  const [briefFor, setBriefFor] = useState<{ id: string; title: string } | null>(null);
 
   /* 🐛 «0 مصدر» داخل تطبيق الهاتف: كان الاستماع يبدأ عند فتح الصفحة قبل
      أن تكتمل الجلسة (في التطبيق تصل عبر /app/enter بعد لحظة)، فترفض
@@ -139,7 +143,10 @@ export default function LibraryPage() {
       };
       if (paid) { entry.isPaid = true; entry.price = priceNum; }
       const created = await push(ref(rtdb, "library"), entry);
-      if (paid && created.key) await setPaidFileUrl(created.key, form.fileUrl.trim());
+      if (paid && created.key) {
+        await setPaidFileUrl(created.key, form.fileUrl.trim());
+        setBriefFor({ id: created.key, title: form.title.trim() });
+      }
       // المصدر المجّاني يصير صفحة عامّة فوراً: نُعلم الخادم ليُحدّث الصفحات ويُبلغ محرّكات البحث
       if (!paid && created.key) notifyLibrarySeo(created.key);
       setForm({ title: "", subject: "math", chapter: "", description: "", fileUrl: "", isPaid: false, price: "" }); setShowAdd(false);
@@ -193,10 +200,11 @@ export default function LibraryPage() {
             {filtered.map((e) => (
               <LibEntryCard key={e.id} e={e} highlighted={e.id === sharedId} uid={user.uid} isAdmin={profile?.role === "admin"}
                 isTeacher={profile?.role === "teacher"} myUid={user.uid} myName={user.displayName || "تلميذ"}
-                onDelete={() => { if (confirm("حذف؟")) { void remove(ref(rtdb, `library/${e.id}`)); if (e.isPaid) void removePaidFileUrl(e.id); } }} />
+                onDelete={() => { if (confirm("حذف؟")) { void remove(ref(rtdb, `library/${e.id}`)); if (e.isPaid) { void removePaidFileUrl(e.id); void removeBrief("library", e.id); } } }} />
             ))}
           </div>
         )}
+        {briefFor && <BriefEditorSheet type="library" id={briefFor.id} title={briefFor.title} open onClose={() => setBriefFor(null)} />}
         {showAdd && canPublish && (
           <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/60 p-4 sm:items-center" onClick={() => setShowAdd(false)}>
             <div className="w-full max-w-md rounded-2xl bg-surface p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
@@ -278,17 +286,15 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
   ];
   const { settings } = useSiteSettings();
   const [hasAccess, setHasAccess] = useState(false);
-  const [showRedeem, setShowRedeem] = useState(false);
-  const [code, setCode] = useState("");
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [showBuy, setShowBuy] = useState(false);
+  const [showBrief, setShowBrief] = useState(false);
+  const [briefV, setBriefV] = useState(0);
   const [showGen, setShowGen] = useState(false);
   const [genCode, setGenCode] = useState("");
   const [genBusy, setGenBusy] = useState(false);
   const isOwnerOrAdmin = e.uploaderId === myUid || isAdmin;
   const locked = !!e.isPaid && !hasAccess && !isOwnerOrAdmin;
   const [showRate, setShowRate] = useState(false);
-  const [showPay, setShowPay] = useState(false);
   /* التعديل داخل البطاقة لا في نافذة: المستخدم يرى ما يُعدّله في سياقه،
      والنافذة تقطعه عن بقيّة القائمة بلا فائدة هنا. */
   const [editing, setEditing] = useState(false);
@@ -349,14 +355,6 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
 
   const icon = e.fileType === "pdf" ? faFilePdf : e.fileType === "link" ? faLink : faFileLines;
   const color = e.fileType === "pdf" ? "text-danger" : e.fileType === "link" ? "text-primary" : "text-text-muted";
-
-  async function doRedeem() {
-    setBusy(true); setErr("");
-    const error = await redeemCode(code, uid, "");
-    setBusy(false);
-    if (error) { setErr(error); return; }
-    setShowRedeem(false); setCode("");
-  }
 
   return (
     <div className={`rounded-xl border bg-surface p-4 transition ${
@@ -429,9 +427,9 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
       )}
 
       {locked ? (
-            <button onClick={() => setShowRedeem(true)}
-              className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-white hover:opacity-90">
-              <FontAwesomeIcon icon={faLock} className="h-3 w-3" /> فتح
+            <button onClick={() => setShowBuy(true)}
+              className="flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-gradient-primary px-3 py-2 text-xs font-bold text-white hover:opacity-90">
+              تفاصيل
             </button>
           ) : (
             fileUrl ? (
@@ -474,6 +472,13 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
             </button>
           )}
           {e.isPaid && isOwnerOrAdmin && (
+            <button onClick={() => setShowBrief(true)}
+              title="نبذة للمشتري" aria-label="نبذة للمشتري"
+              className="grid h-8 w-full place-items-center rounded-lg text-text-muted hover:bg-primary/10 hover:text-primary">
+              <FontAwesomeIcon icon={faFileLines} className="h-3.5 w-3.5" />
+            </button>
+          )}
+          {e.isPaid && isOwnerOrAdmin && (
             <button onClick={() => setShowGen(true)}
               title="توليد كود وصول"
               className="grid h-8 w-full place-items-center rounded-lg bg-amber-400/15 text-amber-600 hover:bg-amber-400/25">
@@ -498,42 +503,31 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
         />
       )}
 
-      {/* لوحة فتح القفل بالكود */}
-      {showRedeem && locked && (
-        <div className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/5 p-3">
-          <p data-app-hide className="text-xs font-semibold leading-relaxed">
-            هذا الملخّص مدفوع ({e.price} دج). اختر طريقة الدفع المناسبة لك.
-          </p>
-          <p data-app-only className="text-xs font-semibold leading-relaxed">
-            هذا الملخّص يُفتح بكود وصول.
-          </p>
-
-          {/* الدفع الفوري أوّلاً — أسرع طريق، ومن لا يملك بطاقة يجد
-              البديل تحته مباشرة. لا نُلغي التواصل مع الإدارة: بعض
-              التلاميذ لا يملكون بطاقة أصلاً، وإغلاق الباب يخسرهم. */}
-          <ChargilyPayButton
-            itemType="library"
-            itemId={e.id}
-            price={e.price ?? 0}
-            className="mt-2"
-          />
-
-          <button data-app-hide onClick={() => setShowPay(true)}
-            className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-border py-2 text-xs font-bold text-text-muted transition hover:border-primary hover:text-primary active:scale-95">
-            <FontAwesomeIcon icon={faComments} className="h-3.5 w-3.5" />
-            أو ادفع بالتواصل مع الإدارة
-          </button>
-          <SupportChatSheet open={showPay} onClose={() => setShowPay(false)} initialKind="payment" />
-          <div className="mt-2 flex gap-2">
-            <input value={code} onChange={(ev) => setCode(ev.target.value)} placeholder="أدخل كود الوصول"
-              className="h-9 flex-1 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary" dir="ltr" />
-            <button onClick={doRedeem} disabled={busy || !code.trim()}
-              className="rounded-lg bg-gradient-primary px-4 text-xs font-bold text-white disabled:opacity-50">
-              {busy ? "..." : "تفعيل"}
-            </button>
+      {/* تفاصيل المدفوع: ماذا تشتري، ثمّ كيف تدفع */}
+      {locked && (
+        <BottomSheet open={showBuy} onClose={() => setShowBuy(false)} title="تفاصيل الملخّص" maxHeight="90vh">
+          <div className="space-y-4 pb-3">
+            <PriceHead title={e.title} by={e.uploaderName} anchor={`buy-${e.id}`}
+              price={<p className="bz-gate-price">{(e.price ?? 0).toLocaleString("en-US")} <small>دج</small></p>} />
+            <BriefBody type="library" id={e.id} about={e.description} teacher={{ uid: e.uploaderId, name: e.uploaderName }}
+              facts={[
+                { icon: "book", label: "المادّة", value: subjectLabel(SUBJECTS, e.subject) },
+                ...(e.chapter ? [{ icon: "layers" as const, label: "الوحدة", value: e.chapter }] : []),
+                { icon: "file", label: "النوع", value: e.fileType === "pdf" ? "ملفّ PDF" : e.fileType === "doc" ? "ملفّ Word" : "رابط" },
+                { icon: "timer", label: "أُضيف", value: new Date(e.createdAt).toLocaleDateString("ar-DZ-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }) },
+              ]} />
+            <div className="bz-buy-card" id={`buy-${e.id}`}>
+              <PurchaseOptions itemType="library" itemId={e.id} price={e.price ?? 0} uid={uid} onDone={() => setShowBuy(false)} action="افتح"
+                note="يُفتح الملفّ فور تأكّد الدفع ويبقى في حسابك." />
+            </div>
           </div>
-          {err && <p className="mt-1.5 text-xs text-danger">{err}</p>}
-        </div>
+        </BottomSheet>
+      )}
+      {e.isPaid && isOwnerOrAdmin && (
+        <>
+          <BriefReminder id={e.id} version={briefV} onOpen={() => setShowBrief(true)} />
+          <BriefEditorSheet type="library" id={e.id} title={e.title} open={showBrief} onClose={() => setShowBrief(false)} onSaved={() => setBriefV((v) => v + 1)} />
+        </>
       )}
 
       {/* لوحة توليد الأكواد (للأستاذ/الأدمن) */}
@@ -564,5 +558,16 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
         </div>
       )}
     </div>
+  );
+}
+
+/* لصاحب الملخّص المدفوع بلا نبذة: التلميذ يرى عندها اسماً وسعراً فقط */
+function BriefReminder({ id, version, onOpen }: { id: string; version: number; onOpen: () => void }) {
+  const brief = useBrief("library", id, version);
+  if (brief !== null) return null;
+  return (
+    <button type="button" onClick={onOpen} className="mt-3 w-full rounded-xl border border-dashed border-primary/40 bg-primary/5 px-3 py-2.5 text-start text-[12px] font-bold leading-relaxed text-primary">
+      أضف نبذة وصفحات للمعاينة: التلميذ يراها قبل أن يدفع.
+    </button>
   );
 }
