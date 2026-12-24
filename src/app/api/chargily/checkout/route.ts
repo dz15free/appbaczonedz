@@ -140,13 +140,13 @@ export async function POST(req: NextRequest) {
       await dbSet(`chargilyOrders/${orderId}/status`, "failed");
       /* 🐛 كان نصّ البوابة يصل كما هو، فقرأ التلميذ «Unauthenticated.» وظنّ
          الخلل في حسابه. 401 من Chargily يعني أنّ مفتاحنا مرفوض أو
-         أنّ خدمتهم متوقّفة (كما في ديسمبر 2026)، ولا شأن للتلميذ بأيّهما. */
+         الخدمة لا تستجيب، ولا شأن للتلميذ بأيّهما. */
       console.error("[BacZone] Chargily refused checkout:", res.status, data.message);
       const ours = res.status === 401 || res.status === 403;
       return Response.json(
         {
           error: ours
-            ? "الدفع بالبطاقة متوقّف مؤقّتاً عندنا، ولم يُخصم منك شيء. راسل الإدارة من الزرّ أسفله وتفتح لك الوصول."
+            ? "تعذّر الدفع بالبطاقة الآن، ولم يُخصم منك شيء. اختر التحويل عبر بريد الجزائر، أو راسل الإدارة من الزرّ أسفله."
             : "تعذّر إنشاء عملية الدفع، ولم يُخصم منك شيء. أعد المحاولة بعد قليل أو راسل الإدارة.",
         },
         { status: 502 },

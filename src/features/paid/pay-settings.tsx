@@ -61,7 +61,7 @@ export function PaySettings() {
         className="mt-3 min-h-[44px] rounded-xl bg-primary px-5 text-sm font-bold text-white disabled:opacity-60">{busy ? "جارٍ الحفظ…" : "احفظ وفعّل"}</button>
       <div className="mt-4 divide-y divide-border border-t border-border text-[13px]">
         <Switch on={ready} disabled={!cfg.rip} label="استقبال التحويلات" hint={cfg.rip ? "يظهر التحويل مع البطاقة في «طريقة الدفع»" : "احفظ رقم الحساب أوّلاً"} onChange={(v) => flip("transferOn", v)} />
-        <Switch on={!cfg.cardOff} label="زرّ البطاقة (Chargily)" hint="عند إيقافه تبقى البطاقة ظاهرة وعليها «متوقّفة مؤقّتاً»" onChange={(v) => flip("cardOff", !v)} />
+        <Switch on={!cfg.cardOff} label="زرّ البطاقة (Chargily)" hint="عند إيقافه تبقى البطاقة ظاهرة وعليها «غير متاحة الآن»" onChange={(v) => flip("cardOff", !v)} />
         <Switch on={cfg.appOn === true} label="الشراء داخل تطبيق Android" hint="مغلق لأنّه يخالف سياسة Google Play للمحتوى الرقمي" onChange={(v) => void flipApp(v)} />
       </div>
     </div>

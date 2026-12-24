@@ -92,7 +92,7 @@ export function PayMethods({ cfg, itemType, itemId, title, price, kind }: {
       <h4 id={`${id}-t`}>طريقة الدفع</h4>
       <div role="radiogroup" aria-labelledby={`${id}-t`} className="bz-pm-list">
         <Tile name={id} value="card" on={method === "card"} off={!canCard} icon="card" title="البطاقة الذهبية أو CIB"
-          hint={canCard ? "يُفتح المحتوى مباشرة بعد الدفع" : "الخدمة متوقّفة عند شركة الدفع"} badge={canCard ? undefined : "متوقّفة مؤقّتاً"} onPick={pick} />
+          hint={canCard ? "يُفتح المحتوى مباشرة بعد الدفع" : "اختر التحويل عبر بريد الجزائر"} badge={canCard ? undefined : "غير متاحة الآن"} onPick={pick} />
         {canTransfer && (
           <Tile name={id} value="transfer" on={method === "transfer"} icon="bank" title="تحويل عبر بريد الجزائر"
             hint="من BaridiMob أو مكتب البريد، ثمّ ترسل الوصل" onPick={pick} />
