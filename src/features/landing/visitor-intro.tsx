@@ -7,6 +7,7 @@ import { faArrowLeft, faBookOpen } from "@fortawesome/free-solid-svg-icons";
 import { PublicHeader } from "@/components/public-shell";
 import { SiteFooter } from "@/components/ui/site-footer";
 import { getFeaturePage } from "@/features/landing/features-data";
+import { VisitorSessions } from "@/features/landing/visitor-sessions";
 import { FEATURE_ICON } from "@/features/landing/feature-icon";
 
 /* ════════════════════════════════════════════════════════════
@@ -119,6 +120,8 @@ export function VisitorIntro({ area }: { area: Area }) {
               <Link href={`/login${q}`} className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-border bg-surface px-6 text-[15px] font-bold transition hover:border-primary">لديّ حساب</Link>
             </div>
           </header>
+
+          {area === "rooms" && <VisitorSessions />}
 
           <section className="mt-9">
             <h2 className="bz-feature-h2">{a.insideTitle}</h2>

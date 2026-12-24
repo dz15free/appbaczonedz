@@ -59,6 +59,7 @@ export async function POST(req: NextRequest) {
       `roomSummaries/${roomId}`,
       `roomExamPapers/${roomId}`,
       `roomExamGrades/${roomId}`,
+      `paidPreview/room/${roomId}`,
     ];
     paths.forEach((path) => { updates[path] = null; });
 

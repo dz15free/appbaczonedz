@@ -655,6 +655,22 @@
         }
       }
     },
+    // نبذة ما قبل الشراء (وصف ونقاط وصور معاينة): يقرؤها كلّ مسجَّل، ويكتبها صاحب المحتوى والأدمن.
+    "paidPreview": {
+      "$type": {
+        ".validate": "$type === 'library' || $type === 'room'",
+        "$id": {
+          ".read": "auth != null",
+          ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'admin' || ($type === 'library' && root.child('library').child($id).child('uploaderId').val() === auth.uid) || ($type === 'room' && root.child('rooms').child($id).child('ownerId').val() === auth.uid) || (!newData.exists() && (($type === 'library' && !root.child('library').child($id).exists()) || ($type === 'room' && !root.child('rooms').child($id).exists()))))",
+          "about": { ".validate": "newData.isString() && newData.val().length <= 1200" },
+          "points": { "$i": { ".validate": "$i.matches(/^[0-7]$/) && newData.isString() && newData.val().length <= 140" } },
+          "pages": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 2000" },
+          "images": { "$i": { ".validate": "$i.matches(/^[0-2]$/) && newData.isString() && newData.val().length <= 400000 && newData.val().beginsWith('data:image/jpeg;base64,')" } },
+          "updatedAt": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
     "userAccess": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",

@@ -71,12 +71,12 @@ export function ChargilyPayButton({
             ادفع بالبطاقة الذهبية أو CIB
           </span>
           <span className="block text-[11px] leading-snug opacity-85">
-            {busy ? "جارٍ التحويل إلى صفحة الدفع…" : `المبلغ: ${price} دج`}
+            {busy ? "جارٍ التحويل إلى صفحة الدفع…" : `المبلغ: ${price.toLocaleString("en-US")} دج`}
           </span>
         </span>
         {!busy && <Icon name="chevLeft" size={15} className="shrink-0 opacity-85" />}
       </button>
-      {err && <p className="mt-1.5 text-[11px] font-bold text-danger">{err}</p>}
+      {err && <p role="alert" className="mt-2 text-[12.5px] font-bold leading-relaxed text-danger">{err}</p>}
       <p className="mt-1.5 text-[10.5px] leading-relaxed text-text-muted">
         الدفع يتمّ على صفحة Chargily الآمنة — لا نرى بيانات بطاقتك ولا نحفظها.
       </p>

@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import crypto from "crypto";
 import { dbGet, dbSet, dbUpdate, dbPush, isServerDbReady } from "@/lib/firebase/server-db";
 import { isDbKey } from "@/lib/firebase/server-auth";
+import { chargilySecret } from "@/lib/chargily";
 
 export const runtime = "nodejs";
 
@@ -22,7 +23,7 @@ export const runtime = "nodejs";
       الردّ، فنتجاهل الطلب المُعالَج مسبقاً بدل منح وصول مرّتين.
 ════════════════════════════════════════════════════════════ */
 
-const SECRET = process.env.CHARGILY_SECRET_KEY;
+const SECRET = chargilySecret();
 
 function verify(rawBody: string, signature: string): boolean {
   if (!SECRET || !signature) return false;

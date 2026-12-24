@@ -5,11 +5,12 @@ import { StageFaces } from "@/features/rooms/stage-faces";
 import { bzConfirm, bzPrompt } from "@/components/ui/confirm";
 import { toast } from "@/components/ui/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChargilyPayButton } from "@/features/paid/chargily-button";
+import { PaidRoomGate } from "@/features/rooms/room-brief";
+import { BriefEditorSheet } from "@/features/paid/item-brief";
 import { useParams, useRouter } from "next/navigation";
 import { ContentRatingBadge, ContentRatingSheet } from "@/features/community/content-rating";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faHouse, faVideo, faChalkboard, faFolderOpen, faCircleCheck, faNoteSticky, faSpinner, faLock, faTrash } from "@fortawesome/free-solid-svg-icons";
+import { faHouse, faVideo, faChalkboard, faFolderOpen, faCircleCheck, faNoteSticky, faSpinner, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { ref, onValue, set, remove, update } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
 /* وحدة ملء الشاشة الواحدة — انظر التعليق عند `enterFullscreen` أدناه */
@@ -34,12 +35,11 @@ import { useActiveTool, type RoomTool } from "@/features/rooms/use-active-tool";
 import { ChatPanel } from "@/features/chat/chat-panel";
 import { RoomVoiceBar } from "@/features/voice/room-voice-bar";
 import { playHandRaiseSound } from "@/lib/sound";
-import { listenHasAccess, redeemCode, createAccessCode } from "@/features/paid/paid-access";
+import { listenHasAccess, createAccessCode } from "@/features/paid/paid-access";
 import { sendAnonQuestion, listenAnonQuestions, markAnonAnswered, deleteAnonQuestion, type AnonQuestion } from "@/features/rooms/rooms";
 import { saveFlashcard } from "@/features/study/save-flashcard";
 import { StudentChallengeLayer, CreateChallengeSheet, TeacherChallengePanel, useChallenge } from "@/features/rooms/room-challenge";
 import { RateTeacherSheet } from "@/features/community/teacher-rating-ui";
-import { SupportChatSheet } from "@/features/support/support-chat";
 import { markAttendance } from "@/features/community/teacher-rating";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import dynamic from "next/dynamic";
@@ -705,6 +705,7 @@ export function ClassicRoom() {
       .catch(() => bzPrompt({ title: "انسخ رابط الغرفة", defaultValue: url, readOnly: true }));
   }
 
+  const [briefOpen, setBriefOpen] = useState(false);
   // توليد كود وصول لغرفة مدفوعة
   async function generateAccessCode() {
     if (!room || !user) return;
@@ -1127,6 +1128,10 @@ export function ClassicRoom() {
         </>
       )}
 
+      {room?.isPaid && (isOwner || profileRole === "admin") && (
+        <BriefEditorSheet type="room" id={roomId} title={room.name} open={briefOpen} onClose={() => setBriefOpen(false)} />
+      )}
+
       {/* درج دعوة الأصدقاء */}
       {isPrivileged && room && (
         <InviteSheet
@@ -1447,6 +1452,7 @@ export function ClassicRoom() {
           onShare={shareRoomLink}
           onInvite={isPrivileged ? () => setInviteOpen(true) : undefined}
           onAccessCode={isOwner && room?.isPaid ? generateAccessCode : undefined}
+          onBrief={(isOwner || profileRole === "admin") && room?.isPaid ? () => setBriefOpen(true) : undefined}
           onFocus={() => { if (isOwner) { void enterFullscreen(); } else { void enterStudentFocus(); } }}
           focusActive={fullscreen || studentFocus}
           onStudentFiles={!isOwner ? () => setFocusSheet("files") : undefined}
@@ -1651,72 +1657,6 @@ export function AnonAskForm({ onSend }: { onSend: (q: string) => void }) {
       >
         إرسال السؤال
       </button>
-    </div>
-  );
-}
-
-/* بوّابة الغرف المدفوعة — قفل + كود وصول */
-export function PaidRoomGate({ room, uid, onUnlocked }: {
-  room: Room; uid: string; onUnlocked: () => void;
-}) {
-  const router = useRouter();
-  const [code, setCode] = useState("");
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [showPay, setShowPay] = useState(false);
-
-  async function unlock() {
-    setBusy(true); setErr("");
-    const error = await redeemCode(code, uid, "");
-    setBusy(false);
-    if (error) { setErr(error); return; }
-    onUnlocked();
-  }
-
-  return (
-    <div className="flex min-h-[80vh] flex-col items-center justify-center px-5 text-center">
-      <div className="w-full max-w-sm rounded-3xl border border-amber-400/30 bg-surface p-6 shadow-glass">
-        <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-amber-400/15 text-amber-500">
-          <FontAwesomeIcon icon={faLock} className="h-8 w-8" />
-        </span>
-        <h1 className="mt-4 font-display text-xl font-extrabold">{room.name}</h1>
-        {/* داخل التطبيق: لا سعر ولا دعوة للدفع (سياسة Google Play للمحتوى
-            الرقمي) — الكود وحده، وهو فتح لما حصل عليه التلميذ خارج التطبيق. */}
-        <p data-app-hide className="mt-1 text-sm text-text-muted">غرفة مدفوعة — ادفع بالبطاقة أو أدخل كود وصول</p>
-        <p data-app-only className="mt-1 text-sm text-text-muted">هذه الغرفة تُفتح بكود وصول.</p>
-        <div data-app-hide className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3 py-1 text-sm font-bold text-amber-600">
-          <FontAwesomeIcon icon={faLock} className="h-3 w-3" /> {room.price} دج
-        </div>
-
-        {/* الدفع الفوري أوّلاً — أسرع طريق. ومن لا يملك بطاقة يجد
-            البديلين تحته: الكود، والتواصل مع الإدارة. */}
-        <ChargilyPayButton
-          itemType="room"
-          itemId={room.id}
-          price={room.price ?? 0}
-          className="mt-4 text-right"
-        />
-
-        <button data-app-hide onClick={() => setShowPay(true)}
-          className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-border py-2 text-xs font-bold text-text-muted transition hover:border-primary hover:text-primary active:scale-95">
-          أو ادفع بالتواصل مع الإدارة
-        </button>
-        <SupportChatSheet open={showPay} onClose={() => setShowPay(false)} initialKind="payment" />
-
-        <div className="mt-3 flex gap-2">
-          <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="أدخل كود الوصول"
-            className="h-11 flex-1 rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-primary" dir="ltr" />
-          <button onClick={unlock} disabled={busy || !code.trim()}
-            className="rounded-xl bg-gradient-primary px-5 text-sm font-bold text-white disabled:opacity-50">
-            {busy ? "..." : "دخول"}
-          </button>
-        </div>
-        {err && <p className="mt-2 text-sm text-danger">{err}</p>}
-
-        <button onClick={() => router.replace("/rooms")} className="mt-4 text-xs font-semibold text-text-muted hover:text-primary">
-          ← العودة للغرف
-        </button>
-      </div>
     </div>
   );
 }

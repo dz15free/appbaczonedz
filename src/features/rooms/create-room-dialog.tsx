@@ -7,6 +7,7 @@ import { BranchPicker } from "@/features/feed/admin-feed";
 import type { BranchMap } from "@/features/feed/targeting";
 import { useRouter } from "next/navigation";
 import { createRoom, type RoomType } from "@/features/rooms/rooms";
+import { saveBrief } from "@/features/paid/paid-brief";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useProfile } from "@/features/auth/use-profile";
 import { Input, Button } from "@/components/ui/field";
@@ -71,6 +72,7 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
   const [loading, setLoading] = useState(false);
   const [isPaid, setIsPaid] = useState(false);
   const [price, setPrice] = useState("");
+  const [about, setAbout] = useState("");
   const [branches, setBranches] = useState<BranchMap>({ all: true });
   const [start, setStart] = useState<StartTool>("whiteboard");
   const [error, setError] = useState("");
@@ -112,6 +114,8 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
         price: isPaid && isTeacher ? priceNum : undefined,
         branches,
       });
+      /* النبذة لا تُعطّل الغرفة: إن لم تُحفظ الآن تُكتب من داخلها */
+      if (isPaid && isTeacher && about.trim()) await saveBrief("room", id, { about }).catch(() => {});
       router.push(`/rooms/${id}?start=${start}`);
     } catch {
       setLoading(false);
@@ -306,7 +310,11 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
                           className={`h-11 w-full rounded-xl border bg-background px-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10 ${priceErr ? "border-danger" : "border-border"}`}
                         />
                         {priceErr && <p role="alert" className="mt-1.5 text-xs font-semibold text-danger">{priceErr}</p>}
-                        <p data-app-hide className="mt-2 text-[11px] leading-relaxed text-text-muted">يدخلها التلاميذ بكود وصول تعطيه لهم.</p>
+                        <p data-app-hide className="mt-2 text-[11px] leading-relaxed text-text-muted">يدفع التلميذ بالبطاقة (من 75 دج فما فوق) أو يدخل بكود وصول تعطيه له.</p>
+                        <label className="mb-1.5 mt-3 block text-xs font-bold text-text-muted" htmlFor="room-about">نبذة يراها التلميذ قبل الدفع</label>
+                        <textarea id="room-about" rows={3} dir="auto" maxLength={1200} value={about} onChange={(e) => setAbout(e.target.value)}
+                          placeholder="ماذا تراجعون؟ كم حصّة؟ لأيّ مستوى؟"
+                          className="w-full resize-y rounded-xl border border-border bg-background px-3 py-2.5 text-sm leading-relaxed outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10" />
                       </div>
                     )}
                   </div>

@@ -8,10 +8,9 @@ import {
   faComments, faKey, faCheck, faSpinner, faCircleInfo,
 } from "@fortawesome/free-solid-svg-icons";
 import { StarRow } from "@/features/community/content-rating";
-import { ChargilyPayButton } from "@/features/paid/chargily-button";
-import { SupportChatSheet } from "@/features/support/support-chat";
+import { Icon } from "@/components/ui/icon";
+import { PriceHead, PurchaseOptions } from "@/features/paid/purchase-options";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { redeemCode } from "@/features/paid/paid-access";
 import { useCourseReviews } from "@/features/courses/reviews";
 import {
   type Course, type CourseStatus, COURSE_STATUS_LABEL, COURSE_STATUS_TONE,
@@ -192,6 +191,10 @@ export function CourseCardSkeleton() {
   );
 }
 
+/** «درس واحد · درسان · 5 دروس · 12 درساً» */
+const lessonsCount = (n: number) =>
+  n === 1 ? "درس واحد" : n === 2 ? "درسان" : n % 100 >= 3 && n % 100 <= 10 ? `${n} دروس` : n % 100 >= 11 ? `${n} درساً` : `${n} درس`;
+
 /* ════════════════════════════════════════════════════════════
    لوح الحصول على الدورة
 
@@ -204,93 +207,46 @@ export function CourseCardSkeleton() {
 export function CoursePurchaseSheet({
   course, uid, open, onClose,
 }: { course: Course; uid: string; open: boolean; onClose: () => void }) {
-  const [showSupport, setShowSupport] = useState(false);
-  const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
   const [done, setDone] = useState(false);
-
-  async function activate() {
-    if (!code.trim() || busy) return;
-    setBusy(true);
-    setErr("");
-    const e = await redeemCode(code, uid, "");
-    setBusy(false);
-    if (e) { setErr(e); return; }
-    setDone(true);
-    setCode("");
-  }
+  const lessons = course.sections.flatMap((s) => s.lessons ?? []);
+  const free = lessons.find((l) => l.preview);
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="احصل على الدورة" maxHeight="88vh">
-      <div className="space-y-3.5 pb-2">
-        <div className="rounded-2xl border border-border bg-background p-3.5">
-          <p className="text-sm font-extrabold text-text-primary">{course.title}</p>
-          <p className="mt-0.5 text-[11.5px] text-text-muted">{course.teacherName}</p>
-          <div className="mt-2"><CoursePrice course={course} size="lg" /></div>
-          <p data-app-hide className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-text-muted">
-            <FontAwesomeIcon icon={faCircleInfo} className="mt-0.5 h-3 w-3 shrink-0 text-primary" />
-            بعد إتمام الدفع يُفتح لك محتوى الدورة كاملاً مدى الحياة، ويصلك إشعار بذلك.
-          </p>
-        </div>
+    <BottomSheet open={open} onClose={onClose} title="احصل على الدورة" maxHeight="90vh">
+      <div className="space-y-4 pb-3">
+        <PriceHead title={course.title} by={course.teacherName} anchor={`buy-${course.id}`} price={<CoursePrice course={course} size="lg" />} />
 
         {done ? (
-          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-center">
-            <FontAwesomeIcon icon={faCheck} className="h-6 w-6 text-emerald-600" />
-            <p className="mt-2 text-sm font-extrabold text-emerald-700">تمّ تفعيل وصولك — ابدأ التعلّم الآن.</p>
-          </div>
+          <Link href={`/courses/${course.id}/learn`} className="bz-buy-main">تمّ التفعيل. ابدأ الدورة الآن</Link>
         ) : (
           <>
-            {/* الخيار الأوّل: الدفع الفوري */}
-            <div data-app-hide className="rounded-2xl border border-border bg-surface p-3">
-              <p className="mb-2 text-[12px] font-extrabold text-text-primary">١ · الدفع الإلكتروني</p>
-              <ChargilyPayButton itemType="course" itemId={course.id} price={course.price ?? 0} />
+            {/* نبذة: ما يشتريه بالضبط، قبل أزرار الدفع */}
+            <div className="bz-brief">
+              {course.shortDesc && <section><h3>نبذة</h3><p className="bz-brief-about" dir="auto">{course.shortDesc}</p></section>}
+              {!!course.outcomes?.length && (
+                <section>
+                  <h3>ماذا ستتعلّم</h3>
+                  <ul className="bz-brief-points">{course.outcomes.slice(0, 5).map((o, i) => <li key={i}><Icon name="check" size={15} /><span dir="auto">{o}</span></li>)}</ul>
+                </section>
+              )}
+              <section>
+                <h3>محتوى الدورة</h3>
+                <ol className="bz-brief-chapters">
+                  {course.sections.map((s) => <li key={s.id}><b><bdi>{s.title}</bdi></b><span>{lessonsCount((s.lessons ?? []).length)}</span></li>)}
+                </ol>
+                <p className="mt-2 text-[12px] text-text-muted">{[lessonsCount(lessons.length), course.totalDuration ? formatDuration(course.totalDuration) : "", "وصول مدى الحياة"].filter(Boolean).join(" · ")}</p>
+              </section>
+              {free && (
+                <Link href={`/courses/${course.id}/learn?lesson=${free.id}`} className="bz-buy-alt"><Icon name="play" size={16} /><span>جرّب درساً مجّانياً قبل الشراء</span></Link>
+              )}
             </div>
-
-            {/* الخيار الثاني: التواصل مع الإدارة */}
-            <div className="rounded-2xl border border-border bg-surface p-3">
-              <p data-app-hide className="mb-1.5 text-[12px] font-extrabold text-text-primary">٢ · الدفع عبر التواصل مع الإدارة</p>
-              <p data-app-hide className="mb-2.5 text-[11px] leading-relaxed text-text-muted">
-                راسل الإدارة، اتّفق على طريقة الدفع المناسبة، وبعد التأكّد من الدفع تمنحك
-                الإدارة كود وصول تُفعّله هنا — أو تفتح لك الدورة مباشرة.
-              </p>
-              <button
-                data-app-hide
-                onClick={() => setShowSupport(true)}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-primary/40 bg-primary/5 py-2.5 text-[12.5px] font-extrabold text-primary transition hover:bg-primary/10 active:scale-[0.98]"
-              >
-                <FontAwesomeIcon icon={faComments} className="h-3.5 w-3.5" />
-                تواصل مع الإدارة
-              </button>
-
-              <div className="mt-3">
-                <label htmlFor="bz-course-code" className="mb-1 block text-[11px] font-bold text-text-muted">
-                  عندك كود وصول؟
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    id="bz-course-code"
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    placeholder="BZ-XXXX-XXXX"
-                    dir="ltr"
-                    className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-sm outline-none focus:border-primary"
-                  />
-                  <button
-                    onClick={activate}
-                    disabled={busy || !code.trim()}
-                    className="shrink-0 rounded-xl bg-gradient-primary px-4 text-xs font-extrabold text-white disabled:opacity-50"
-                  >
-                    {busy ? <FontAwesomeIcon icon={faSpinner} className="h-3.5 w-3.5 animate-spin" /> : <><FontAwesomeIcon icon={faKey} className="me-1 h-3 w-3" />تفعيل</>}
-                  </button>
-                </div>
-                {err && <p className="mt-1.5 text-[11px] font-bold text-danger">{err}</p>}
-              </div>
+            <div className="bz-buy-card" id={`buy-${course.id}`}>
+              <PurchaseOptions itemType="course" itemId={course.id} price={course.price ?? 0} uid={uid} onDone={() => setDone(true)}
+                note="بعد تأكّد الدفع تُفتح لك الدورة كاملة ويصلك إشعار." />
             </div>
           </>
         )}
       </div>
-      <SupportChatSheet open={showSupport} onClose={() => setShowSupport(false)} initialKind="payment" />
     </BottomSheet>
   );
 }
