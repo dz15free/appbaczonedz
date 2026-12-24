@@ -13,6 +13,7 @@ import { REC_BYTES, REC_CAP, dropRecording, partKey, recPath, type Recording } f
      end        انتهى: ينتظر قرار صاحبه
      list       ما يحقّ لصاحب الطلب رؤيته: المنشور لمن في الغرفة، والكلّ لصاحبها
      open       روابط المشاهدة، بالشرط نفسه
+     preview    لمن لم يدفع بعد: أسماء المنشور ومدّته، بلا معرّف ولا رابط
      publish · rename · delete    لصاحب الغرفة وللإدارة
 
    لا يراه تلميذ قبل أن ينشره الأستاذ، وفي الغرفة المدفوعة لا يراه إلّا من دفع.
@@ -107,6 +108,13 @@ async function list(uid: string, b: Body) {
   };
 }
 
+/* صفحة الشراء: يعرف التلميذ ما يشمله السعر قبل أن يدفع */
+async function preview(uid: string, b: Body) {
+  await roomAccess(uid, b.roomId);
+  const all = Object.values((await dbGet<Record<string, Recording>>(`roomRecordings/${b.roomId as string}`)) ?? {});
+  return { list: all.filter((x) => x.status === "published" && x.size > 0).sort((a, z) => z.at - a.at).map(({ title, at, ms }) => ({ title, at, ms })) };
+}
+
 async function open(uid: string, b: Body) {
   if (!isId(b.recId)) throw new HttpError(400, "طلب غير صالح.");
   const r = await roomAccess(uid, b.roomId);
@@ -139,7 +147,7 @@ async function remove(uid: string, b: Body) {
   return { ok: true };
 }
 
-const ACTIONS: Record<string, (uid: string, b: Body) => Promise<unknown>> = { begin, part, "part-done": partDone, end, list, open, publish, rename, delete: remove };
+const ACTIONS: Record<string, (uid: string, b: Body) => Promise<unknown>> = { begin, part, "part-done": partDone, end, list, preview, open, publish, rename, delete: remove };
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ action: string }> }) {
   try {

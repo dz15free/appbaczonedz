@@ -6857,6 +6857,7 @@ html[data-app="1"] .bz-tfocus-stage { padding-top: 44px !important; }
 .bz-brief-sessions li { display: flex; gap: 10px; padding: 11px 13px; border-radius: 14px; background: rgba(48, 68, 224, .07); font-size: 13px; line-height: 1.7; }
 .bz-brief-sessions svg { flex: none; margin-top: 3px; color: var(--bz-blue); }
 .bz-brief-sessions b { display: block; font-size: 14px; overflow-wrap: anywhere; }
+.bz-brief-recs { margin-top: 8px; font-size: 12.5px; line-height: 1.7; color: var(--bz-text-muted); }
 .bz-brief-teacher { display: flex; align-items: center; gap: 11px; padding: 11px 13px; border: 1px solid var(--bz-border); border-radius: 16px; font-size: 14.5px; }
 .bz-brief-link { flex: none; font-size: 12.5px; font-weight: 700; color: var(--bz-blue); }
 .bz-brief blockquote { margin-top: 9px; padding: 10px 13px; border-radius: 13px; background: var(--bz-bg); font-size: 13px; line-height: 1.8; }

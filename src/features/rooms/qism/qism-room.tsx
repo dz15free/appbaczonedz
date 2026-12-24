@@ -544,7 +544,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           <button type="button" className="q-btn" onClick={() => open(null)}>البقاء في القسم</button>
         </div>
       );
-      case "recs": return <div className="q-pad"><Recordings roomId={roomId} subject={room.subject} isOwner={isOwner} rec={isOwner ? rec : undefined} /></div>;
+      case "recs": return <div className="q-pad"><Recordings roomId={roomId} subject={room.subject} isOwner={isOwner} rec={isOwner ? rec : undefined} paid={!!room.isPaid} /></div>;
       case "tools": return (
         <Tools groups={isOwner ? [
           { t: "على الجدار", items: [
