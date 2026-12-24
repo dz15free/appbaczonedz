@@ -22,6 +22,7 @@ import { prepareFile } from "@/lib/upload";
 import { FileViewer } from "@/features/files/file-viewer";
 import { FileCard } from "@/features/files/file-card";
 import { loginHrefFor } from "@/features/auth/use-require-auth";
+import { CodeTicket, isCodeMessage } from "@/features/paid/code-ticket";
 import { SendCodeBar } from "@/features/paid/send-code";
 import { parseThreadUid, listenSupportMessages, sendSupportMessage } from "@/features/support/admin-chat";
 
@@ -186,6 +187,8 @@ export default function DMPage() {
                     pay={isPayThread}
                     onZoom={(url, name) => setLightbox({ url, name })}
                   />
+                ) : isCodeMessage(m.text) ? (
+                  <CodeTicket code={m.text ?? ""} />
                 ) : (
                   <div
                     className={`bz-v9-bubble ${mine ? "is-mine" : "is-theirs"} max-w-[85%] break-words rounded-lg px-3 py-2 text-sm sm:max-w-[75%] ${

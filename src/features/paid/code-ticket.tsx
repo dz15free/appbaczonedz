@@ -1,0 +1,27 @@
+"use client";
+
+import { useState } from "react";
+import { Icon } from "@/components/ui/icon";
+import { toast } from "@/components/ui/toast";
+
+/** رسالة ليس فيها إلّا كود دخول */
+export const isCodeMessage = (text: string | undefined) => /^BZ-[A-Z0-9]{1,6}-[A-Z0-9]{1,6}$/.test((text ?? "").trim());
+
+/* كود الدخول في المحادثة: بطاقة تُنسخ بلمسة، لا نصّ يُحدَّد حرفاً حرفاً */
+export function CodeTicket({ code }: { code: string }) {
+  const [done, setDone] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code.trim());
+      setDone(true);
+      setTimeout(() => setDone(false), 1800);
+    } catch { toast.error("تعذّر النسخ. انقله يدوياً."); }
+  }
+  return (
+    <div className="bz-ticket" dir="rtl">
+      <span>كود الدخول</span>
+      <b dir="ltr">{code.trim()}</b>
+      <button type="button" onClick={copy}><Icon name={done ? "check" : "copy"} size={16} />{done ? "نُسخ" : "نسخ الكود"}</button>
+    </div>
+  );
+}

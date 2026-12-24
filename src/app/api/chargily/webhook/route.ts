@@ -54,13 +54,14 @@ async function sendReceipt(orderId: string, code: string, o: {
   const text = [
     "تمّ الدفع بنجاح، شكراً لك.",
     `${o.itemTitle}: ${o.price.toLocaleString("en-US")} دج`,
-    `كود الدخول: ${code}`,
     "",
     "المحتوى مفتوح الآن في حسابك، ولا تحتاج الكود إلّا إن طُلب منك. هو خاصّ بحسابك ولا يعمل في حساب آخر.",
     `https://baczone.app${itemPath(o.itemType, o.itemId)}`,
   ].join("\n");
   const thread = `${[o.uid, admin].sort().join("_")}_pay`;
-  await dbSet(`dms/${thread}/messages/receipt_${orderId}`, { senderId: admin, text, createdAt: now });
+  /* الكود وحده أوّلاً ليُنسخ بلمسة، ثمّ الوصل والرابط */
+  await dbSet(`dms/${thread}/messages/receipt_${orderId}_code`, { senderId: admin, text: code, createdAt: now });
+  await dbSet(`dms/${thread}/messages/receipt_${orderId}`, { senderId: admin, text, createdAt: now + 1 });
   const lastText = `وصل الدفع: ${o.itemTitle}`;
   await dbUpdate(`dmThreads/${o.uid}/${admin}_pay`, { name: `${support?.adminName || "BaczoneDz"} — الدفع`, lastText, lastAt: now });
   const buyer = await dbGet<string>(`users/${o.uid}/name`).catch(() => null);

@@ -9,6 +9,11 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { ref, query, orderByChild, limitToFirst, limitToLast, get } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
+import { rank } from "@/lib/search-match";
+import { searchUsers } from "@/features/community/social";
+import { useAuth } from "@/features/auth/auth-provider";
+import { useSiteSubjects } from "@/features/study/subjects-store";
+import { LiveAvatar } from "@/components/ui/live-avatar";
 
 interface Result {
   id: string;
@@ -19,83 +24,44 @@ interface Result {
 }
 
 const ICON = { room: faUsers, group: faLayerGroup, user: faUser, post: faComment, library: faBookOpen };
-const LABEL = { room: "غرفة", group: "مجموعة", user: "مستخدم", post: "منشور", library: "مكتبة" };
+const LABEL = { room: "غرفة", group: "مجموعة", user: "تلميذ", post: "منشور", library: "مكتبة" };
 
-async function searchRooms(q: string): Promise<Result[]> {
-  const lower = q.toLowerCase();
-  /* المرآة العامّة لا العقدة الكاملة: البحث يحتاج أسماءً، وقراءة
-     `rooms` كانت تُنزّل دردشة كل غرفة في المنصّة معها. */
-  const snap = await get(query(ref(rtdb, "roomsPublic"), orderByChild("name"), limitToFirst(200)));
-  const val = snap.val() ?? {};
-  return Object.entries(val)
-    /* الخاصّة لا تُكتشف بجزءٍ من اسمها — كانت تظهر هنا رغم غيابها عن القوائم.
-       الدخول إليها بالرابط أو بالاسم كاملاً («انضمّ بالاسم») يبقى كما هو. */
-    .filter(([, r]: any) => r.type !== "private")
-    .filter(([, r]: any) => r.name && String(r.name).toLowerCase().includes(lower))
-    .slice(0, 6)
-    .map(([id, r]: any) => ({
-      id, name: r.name, sub: r.subject ?? undefined,
-      href: `/rooms/${id}`, kind: "room" as const,
-    }));
+/* القوائم تُنزَّل مرّة واحدة لكلّ فتح للنافذة ثمّ تُصفّى مع كلّ حرف: كانت
+   تُنزَّل كلّها من جديد عند كلّ توقّف عن الكتابة. */
+type Row = Record<string, unknown> & { id: string };
+const text = (v: unknown) => (typeof v === "string" ? v : "");
+async function rows(path: string, by: string, last: boolean, n: number): Promise<Row[]> {
+  try {
+    const snap = await get(query(ref(rtdb, path), orderByChild(by), last ? limitToLast(n) : limitToFirst(n)));
+    return Object.entries((snap.val() ?? {}) as Record<string, object>).map(([id, v]) => ({ ...v, id }) as Row);
+  } catch { return []; }
 }
+const loadAll = () => Promise.all([
+  /* المرآة العامّة لا العقدة الكاملة: قراءة `rooms` كانت تُنزّل دردشة كلّ غرفة */
+  rows("roomsPublic", "name", false, 200),
+  rows("groups", "name", false, 200),
+  rows("community/posts", "createdAt", true, 300),
+  rows("library", "createdAt", true, 300),
+]);
 
-async function searchGroups(q: string): Promise<Result[]> {
-  const lower = q.toLowerCase();
-  const snap = await get(query(ref(rtdb, "groups"), orderByChild("name"), limitToFirst(200)));
-  const val = snap.val() ?? {};
-  return Object.entries(val)
-    .filter(([, g]: any) => g.name && String(g.name).toLowerCase().includes(lower))
-    .slice(0, 6)
-    .map(([id, g]: any) => ({
-      id, name: g.name, sub: g.subject ?? undefined,
-      href: `/groups/${id}`, kind: "group" as const,
-    }));
-}
-
-async function searchUsers(q: string): Promise<Result[]> {
-  const lower = q.toLowerCase();
-  const snap = await get(query(ref(rtdb, "users"), orderByChild("name"), limitToFirst(400)));
-  const val = snap.val() ?? {};
-  return Object.entries(val)
-    .filter(([, u]: any) => u.name && String(u.name).toLowerCase().includes(lower))
-    .slice(0, 8)
-    .map(([id, u]: any) => ({
-      id, name: u.name, sub: u.track ?? undefined,
-      href: `/u/${id}?name=${encodeURIComponent(u.name)}`, kind: "user" as const,
-    }));
-}
-
-async function searchPosts(q: string): Promise<Result[]> {
-  const lower = q.toLowerCase();
-  const snap = await get(query(ref(rtdb, "community/posts"), orderByChild("createdAt"), limitToLast(300)));
-  const val = snap.val() ?? {};
-  return Object.entries(val)
-    .filter(([, p]: any) => p.text && String(p.text).toLowerCase().includes(lower))
-    .reverse()
-    .slice(0, 6)
-    .map(([id, p]: any) => ({
-      id,
-      name: String(p.text).slice(0, 80),
-      sub: p.authorName ? `بقلم ${p.authorName}` : undefined,
-      href: `/community/${id}`, kind: "post" as const,
-    }));
-}
-
-async function searchLibrary(q: string): Promise<Result[]> {
-  const lower = q.toLowerCase();
-  const snap = await get(query(ref(rtdb, "library"), orderByChild("createdAt"), limitToLast(300)));
-  const val = snap.val() ?? {};
-  return Object.entries(val)
-    .filter(([, e]: any) =>
-      (e.title && String(e.title).toLowerCase().includes(lower)) ||
-      (e.description && String(e.description).toLowerCase().includes(lower)) ||
-      (e.chapter && String(e.chapter).toLowerCase().includes(lower)))
-    .reverse()
-    .slice(0, 6)
-    .map(([id, e]: any) => ({
-      id, name: e.title ?? "ملف", sub: e.chapter ?? undefined,
-      href: `/library`, kind: "library" as const,
-    }));
+async function searchAll(q: string, all: Awaited<ReturnType<typeof loadAll>>, myUid: string, subject: (id?: string) => string): Promise<Result[]> {
+  const [rooms, groups, posts, library] = all;
+  const people = await searchUsers(q, myUid);
+  return [
+    ...people.slice(0, 8).map((u): Result => ({
+      id: u.uid, name: u.name, kind: "user", href: `/u/${u.uid}?name=${encodeURIComponent(u.name)}`,
+      sub: u.role === "teacher" ? `أستاذ ${subject(u.teachSubject)}`.trim() : u.role === "admin" ? "إدارة BacZone" : u.track || undefined,
+    })),
+    /* الخاصّة لا تُكتشف بجزء من اسمها؛ الدخول إليها بالرابط أو بالاسم كاملاً */
+    ...rank(q, rooms.filter((r) => r.type !== "private"), (r) => [text(r.name), text(r.ownerName), subject(text(r.subject))], 6)
+      .map((r): Result => ({ id: r.id, name: text(r.name), sub: [subject(text(r.subject)), text(r.ownerName)].filter(Boolean).join(" · "), href: `/rooms/${r.id}`, kind: "room" })),
+    ...rank(q, library, (e) => [text(e.title), text(e.chapter), text(e.uploaderName), text(e.description), subject(text(e.subject))], 6)
+      .map((e): Result => ({ id: e.id, name: text(e.title) || "ملفّ", sub: [subject(text(e.subject)), text(e.uploaderName)].filter(Boolean).join(" · "), href: `/library?item=${e.id}`, kind: "library" })),
+    ...rank(q, groups, (g) => [text(g.name), text(g.description), subject(text(g.subject))], 6)
+      .map((g): Result => ({ id: g.id, name: text(g.name), sub: subject(text(g.subject)) || undefined, href: `/groups/${g.id}`, kind: "group" })),
+    ...rank(q, posts.filter((p) => !p.visibility || p.visibility === "public").reverse(), (p) => [text(p.text), text(p.authorName)], 6)
+      .map((p): Result => ({ id: p.id, name: text(p.text).slice(0, 80) || "منشور", sub: p.authorName ? `بقلم ${text(p.authorName)}` : undefined, href: `/community/${p.id}`, kind: "post" })),
+  ];
 }
 
 interface Props { onClose: () => void; }
@@ -107,24 +73,25 @@ export function SearchModal({ onClose }: Props) {
   const [results, setResults] = useState<Result[]>([]);
   const [loading, setLoading] = useState(false);
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lists = useRef<ReturnType<typeof loadAll> | null>(null);
+  const latest = useRef(0);
+  const { user } = useAuth();
+  const subjects = useSiteSubjects();
 
   useEffect(() => { inputRef.current?.focus(); }, []);
 
   useEffect(() => {
     if (debounce.current) clearTimeout(debounce.current);
     if (q.trim().length < 2) { setResults([]); return; }
+    const turn = ++latest.current;
     debounce.current = setTimeout(async () => {
       setLoading(true);
       try {
-        const [rooms, groups, users, posts, library] = await Promise.all([
-          searchRooms(q.trim()),
-          searchGroups(q.trim()),
-          searchUsers(q.trim()),
-          searchPosts(q.trim()),
-          searchLibrary(q.trim()),
-        ]);
-        setResults([...users, ...rooms, ...groups, ...posts, ...library]);
-      } finally { setLoading(false); }
+        lists.current ??= loadAll();
+        const found = await searchAll(q.trim(), await lists.current, user?.uid ?? "", (id) => subjects.find((x) => x.id === id)?.name ?? "");
+        /* جواب بحث أقدم وصل متأخّراً لا يمحو الأحدث */
+        if (turn === latest.current) setResults(found);
+      } finally { if (turn === latest.current) setLoading(false); }
     }, 300);
     return () => { if (debounce.current) clearTimeout(debounce.current); };
   }, [q]);
@@ -150,14 +117,16 @@ export function SearchModal({ onClose }: Props) {
         <div className="space-y-1">
           {items.map((r) => (
             <Link key={r.id} href={r.href} onClick={onClose} className="bz-srch-row">
-              <span className="bz-srch-ic" data-kind={r.kind}>
-                <FontAwesomeIcon icon={ICON[r.kind]} className="h-4 w-4" />
-              </span>
+              {r.kind === "user" ? <LiveAvatar uid={r.id} name={r.name} size="md" className="shrink-0" /> : (
+                <span className="bz-srch-ic" data-kind={r.kind}>
+                  <FontAwesomeIcon icon={ICON[r.kind]} className="h-4 w-4" />
+                </span>
+              )}
               <span className="min-w-0 flex-1">
                 <span className="bz-srch-t">{r.name}</span>
                 {r.sub && <span className="bz-srch-s">{r.sub}</span>}
               </span>
-              <span className="bz-srch-tag">{LABEL[r.kind]}</span>
+              {r.kind !== "user" && <span className="bz-srch-tag">{LABEL[r.kind]}</span>}
             </Link>
           ))}
         </div>
@@ -187,7 +156,7 @@ export function SearchModal({ onClose }: Props) {
             ref={inputRef}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="ابحث عن دورة، غرفة، ملخّص، أو زميل…"
+            placeholder="ابحث عن أستاذ، غرفة، ملخّص، أو زميل…"
             aria-label="ابحث في المنصّة"
             /* ١٦px إلزامي: أقلّ منه يجعل Safari على iPhone يُكبّر
                الصفحة لحظة اللمس فتخرج النافذة عن مكانها. */
@@ -218,7 +187,7 @@ export function SearchModal({ onClose }: Props) {
                 ))}
               </div>
               <p className="mt-4 px-1 text-[12px] font-semibold text-text-muted">
-                اكتب حرفين على الأقل للبحث في الدورات والغرف والمكتبة والمنشورات والأعضاء.
+                اكتب حرفين على الأقل للبحث في الأشخاص والغرف والمكتبة والمجموعات والمنشورات. تكفي أيّ كلمة من الاسم.
               </p>
             </div>
           ) : loading && results.length === 0 ? (
@@ -245,11 +214,11 @@ export function SearchModal({ onClose }: Props) {
             </div>
           ) : (
             <>
-              <Section title="المستخدمون" items={users} />
+              <Section title="الأشخاص" items={users} />
               <Section title="الغرف" items={rooms} />
+              <Section title="المكتبة" items={library} />
               <Section title="المجموعات" items={groups} />
               <Section title="المنشورات" items={posts} />
-              <Section title="المكتبة" items={library} />
             </>
           )}
         </div>

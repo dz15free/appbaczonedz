@@ -67,8 +67,9 @@ export function SendCodeBar({ me, other, texts }: {
         ownerId: item.ownerId, ownerName: item.ownerName, createdBy: me.uid,
       });
       const path = itemPath(target.type, target.id);
+      /* الكود وحده في رسالة ليُنسخ بلمسة، ثمّ الرابط والشرح في رسالة */
       await sendSupportMessage(me, other.uid, other.name, "payment",
-        `وصلنا الدفع، شكراً لك.\n${KIND[target.type]}: ${item.title}\nكود الدخول: ${code}\n\nافتح الرابط، والكود مكتوب فيه، ثمّ أكّد. وإن لم يظهر فاكتبه في خانة «عندك كود دخول؟». يصلح لحساب واحد.\nhttps://baczone.app${path}${path.includes("?") ? "&" : "?"}code=${code}`);
+        `وصلنا الدفع، شكراً لك.\n${KIND[target.type]}: ${item.title}\n\nافتح الرابط، والكود مكتوب فيه، ثمّ أكّد. وإن لم يظهر فالصقه في خانة «عندك كود دخول؟». يصلح لحساب واحد.\nhttps://baczone.app${path}${path.includes("?") ? "&" : "?"}code=${code}`, undefined, code);
       toast.success("وصل الكود إلى التلميذ في هذه المحادثة");
     } catch (e) {
       toast.error(errorText(e, "تعذّر إرسال الكود. أعد المحاولة."));
