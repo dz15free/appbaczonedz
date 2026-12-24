@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { connection } from "next/server";
 import { getGuideRows } from "@/features/guide/guide-server";
 import { BRANCHES } from "@/features/calculator/branches";
 import { GUIDES } from "@/features/guides/guides-data";
@@ -61,6 +62,9 @@ async function publishedCourses(): Promise<{ id: string; at: number }[]> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  /* تُولَّد عند الطلب: البناء بلا مفتاح القاعدة كان ينشر خريطة بلا أيّ صفحة
+     من `/resources` بعد كلّ إصدار. القراءات نفسها مخزّنة ساعة. */
+  await connection();
   const now = new Date();
   const posts = await getPublishedEntries();
   /* مصادر المكتبة المنشورة صفحاتٍ عامّة — الشروط في library-seo.ts

@@ -6471,6 +6471,7 @@ html.bz-exam-mode .bz-exam-running { min-height: 100dvh; border: 0; border-radiu
 .bz-landing-final-cta { isolation: isolate; }
 
 .bz-public-about-dropdown { position: absolute; right: 0; top: calc(100% + .75rem); z-index: 80; display: grid; min-width: 12rem; gap: .25rem; border: 1px solid rgb(148 163 184 / .2); border-radius: 1rem; background: var(--bz-surface, #fff); padding: .45rem; box-shadow: 0 22px 45px -24px rgb(15 23 42 / .55); }
+.bz-public-about-dropdown[hidden] { display: none; }
 .bz-public-about-dropdown a { display: flex; align-items: center; gap: .6rem; border-radius: .7rem; padding: .65rem .75rem; color: var(--bz-text); font-size: .75rem; font-weight: 800; white-space: nowrap; transition: background .16s ease, color .16s ease; }
 .bz-public-about-dropdown a:hover { background: rgb(48 68 224 / .09); color: #3044E0; }
 .bz-public-about-dropdown svg { width: .9rem; color: #3044E0; }

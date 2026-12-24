@@ -7,6 +7,7 @@ import { PublicBackButton } from "@/components/ui/public-back-button";
 import { absUrl } from "@/features/guide/site-url";
 import { OG_DEFAULT } from "@/lib/seo";
 import { AnnalesBrowser } from "@/features/annales/annales-browser";
+import { AnnalesGuide } from "@/features/annales/annales-guide";
 
 /* ════════════════════════════════════════════════════════════
    /annales — حوليات البكالوريا بحلولها (2008–2026)
@@ -51,6 +52,7 @@ export default function AnnalesPage() {
       </header>
       <div className="mx-auto w-full max-w-4xl px-5 pb-16 pt-7 sm:px-6 sm:pt-10">
         <AnnalesBrowser />
+        <AnnalesGuide />
         <aside className="bz-guide-actions mt-10"><div><span>بعد الحلّ</span><h2>من الموضوع إلى العلامة</h2></div><div className="bz-guide-action-links">
           <Link href="/tools/exam-simulator"><FontAwesomeIcon icon={faStopwatch} className="h-3 w-3" /> محاكاة البكالوريا بالتوقيت الرسمي <FontAwesomeIcon icon={faArrowLeft} className="ms-auto h-3 w-3" /></Link>
           <Link href="/summaries"><FontAwesomeIcon icon={faBookOpen} className="h-3 w-3" /> ملخّصات كلّ الدروس <FontAwesomeIcon icon={faArrowLeft} className="ms-auto h-3 w-3" /></Link>

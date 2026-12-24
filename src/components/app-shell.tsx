@@ -7,13 +7,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
-import { faHouse, faUsers, faGlobe, faBell, faLayerGroup, faMagnifyingGlass, faBullhorn, faXmark, faBookOpen, faBars, faPlus, faRobot, faTrophy, faClipboardCheck, faCalendarCheck, faListCheck, faEllipsis, faChevronDown, faUpRightFromSquare, faScaleBalanced, faFileLines, faCalendarDays, faCalculator, faGraduationCap, faClone, faChartLine, faLink, faChalkboardUser, faRightToBracket, faUserPlus, faDownload, faCircleQuestion } from "@fortawesome/free-solid-svg-icons";
+import { faHouse, faUsers, faGlobe, faBell, faLayerGroup, faMagnifyingGlass, faBullhorn, faXmark, faBookOpen, faBars, faPlus, faRobot, faTrophy, faClipboardCheck, faCalendarCheck, faListCheck, faEllipsis, faChevronDown, faUpRightFromSquare, faScaleBalanced, faFileLines, faCalendarDays, faCalculator, faGraduationCap, faClone, faChartLine, faLink, faChalkboardUser, faRightToBracket, faUserPlus, faDownload, faCircleQuestion, faCircleInfo } from "@fortawesome/free-solid-svg-icons";
 import { InstallAppButton } from "@/components/pwa/install-prompt";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useProfile } from "@/features/auth/use-profile";
 import { SearchModal } from "@/components/search-modal";
 import { recordDailyVisit } from "@/features/gamification/points";
 import { ensureNameInRTDB } from "@/lib/firebase/auth";
+import { ABOUT_LINKS } from "@/features/settings/legal-links";
 import { useSiteBanner } from "@/features/settings/use-bac-date";
 import { useSiteSettings } from "@/features/settings/use-site-settings";
 import { listenNotifications } from "@/features/community/social";
@@ -171,6 +172,8 @@ const MENU_ITEMS_TEACHER = [
   { href: "/blog", label: "مقالات BacZone", icon: faFileLines, external: false },
   { href: "/help", label: "دليل المنصّة", icon: faCircleQuestion, external: false },
 ];
+/* الخصوصية ومن نحن واتصل بنا: كانت في الفوتر وحده */
+const ABOUT_MENU = ABOUT_LINKS.map((l) => ({ href: l.href, label: l.label, icon: faCircleInfo, external: false }));
 const PLATFORM_PUBLIC_LINK = { href: "/tools", label: "الأدوات العامة", icon: faLayerGroup, external: false };
 
 
@@ -251,6 +254,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ...MORE_DROPDOWN_BASE,
     ...dynamicLinks,
     PLATFORM_PUBLIC_LINK,
+    ...ABOUT_MENU,
   ]);
   const isTeacher = profile?.role === "teacher";
   const courseLinks = courseLinksFor(profile?.role);
@@ -604,6 +608,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <span className="bz-menu-ic"><FontAwesomeIcon icon={faDownload} className="h-4 w-4" /></span>
                 <span className="min-w-0 flex-1 truncate text-start">ثبّت التطبيق</span>
               </InstallAppButton>
+              <p className="mt-3 border-t border-border px-3 pb-1 pt-3 text-xs font-bold text-text-muted">عن BacZone</p>
+              {ABOUT_LINKS.map((l) => (
+                <Link key={l.href} href={l.href} onClick={() => setMenuOpen(false)}
+                  className="flex min-h-11 items-center rounded-xl px-3 text-[13px] font-semibold text-text-muted transition hover:bg-primary/10 hover:text-primary">
+                  {l.label}
+                </Link>
+              ))}
             </nav>
 
             {/* روابط التواصل */}

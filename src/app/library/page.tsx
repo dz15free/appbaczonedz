@@ -18,7 +18,8 @@ import { listenHasAccess, redeemCode, createAccessCode } from "@/features/paid/p
 import { setPaidFileUrl, removePaidFileUrl, listenPaidFileUrl } from "@/features/paid/library-private";
 import { ContentRatingBadge, ContentRatingSheet } from "@/features/community/content-rating";
 import { SupportChatSheet } from "@/features/support/support-chat";
-import { loginHrefFor, useQueryParam } from "@/features/auth/use-require-auth";
+import { useQueryParam } from "@/features/auth/use-require-auth";
+import { VisitorIntro } from "@/features/landing/visitor-intro";
 import { ShareButton } from "@/components/ui/share-sheet";
 import { LibrarySeoEditor, notifyLibrarySeo } from "@/features/library/seo-editor";
 
@@ -58,7 +59,6 @@ export default function LibraryPage() {
   const [adding, setAdding] = useState(false);
   const [formErr, setFormErr] = useState("");
 
-  useEffect(() => { if (!loading && !user) router.replace(loginHrefFor(window.location.pathname, window.location.search)); }, [loading, user, router]);
   /* 🐛 «0 مصدر» داخل تطبيق الهاتف: كان الاستماع يبدأ عند فتح الصفحة قبل
      أن تكتمل الجلسة (في التطبيق تصل عبر /app/enter بعد لحظة)، فترفض
      القاعدة القراءة، وFirebase يُلغي المستمع نهائياً بعد الرفض — فتبقى
@@ -86,6 +86,7 @@ export default function LibraryPage() {
   // عنصر مشارَك عبر رابط: نتجاهل الفلاتر ونرفعه إلى الأعلى ونبرزه
   const sharedId = useQueryParam("item");
 
+  if (!loading && !user) return <VisitorIntro area="library" />;
   if (loading || !user) return <div className="p-10 text-center text-text-muted">جارٍ التحميل...</div>;
 
   const filtered = entries

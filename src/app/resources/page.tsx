@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faBookOpen, faFilePdf, faFolderOpen, faHouse } from "@fortawesome/free-solid-svg-icons";
 import { PublicHeader } from "@/components/public-shell";
@@ -11,7 +12,9 @@ import { SUBJECT_LABELS, driveRef, getLibraryPages, resourcePath, type LibraryPa
 /* فهرس المكتبة العامّة: كلّ مصدر منشور مجمَّعاً حسب المادّة. يربط
    الصفحات ببعضها (الزاحف يصل إليها من هنا لا من الخريطة وحدها). */
 
-export const revalidate = 3600;
+/* 🐛 كانت تُولَّد أثناء البناء، والبناء بلا مفتاح القاعدة: بعد كلّ نشر
+   تبقى الصفحة «لا مصادر منشورة» حتى تنتهي ساعة التخزين. الآن تُولَّد عند
+   الطلب (`connection`)، وقراءة القاعدة نفسها تبقى مخزّنة ساعة. */
 
 const TITLE = "مكتبة البكالوريا 2027: ملخصات ومواضيع وباقات PDF مجانية لكل المواد | BacZone";
 const DESCRIPTION = "مكتبة مجانية لتلاميذ البكالوريا في الجزائر: ملخصات الدروس، باقات عقبة بن نافع، اختبارات ومواضيع مع الحل بصيغة PDF، مرتّبة حسب المادة والشعبة.";
@@ -26,6 +29,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ResourcesHub() {
+  await connection();
   const pages = await getLibraryPages();
   const groups = new Map<string, LibraryPage[]>();
   for (const p of pages) groups.set(p.subject, [...(groups.get(p.subject) ?? []), p]);
@@ -65,6 +69,7 @@ export default async function ResourcesHub() {
       </header>
       <PublicSidebarLayout placement="guides">
         <div className="mx-auto w-full max-w-6xl space-y-8 px-5 pb-16 pt-7 sm:px-6 sm:pt-10">
+          {pages.length > 0 && <ResourcesOverview subjects={subjects.map((s) => ({ id: s, label: SUBJECT_LABELS[s] ?? s, pages: groups.get(s)! }))} />}
           {subjects.map((s) => (
             <section key={s} id={s} className="scroll-mt-24" aria-labelledby={`h-${s}`}>
               <h2 id={`h-${s}`} className="mb-3 font-display text-xl font-extrabold">{SUBJECT_LABELS[s] ?? s}</h2>
@@ -88,4 +93,49 @@ export default async function ResourcesHub() {
       </PublicSidebarLayout>
     </main>
   </>;
+}
+
+/* ماذا يوجد فعلاً في كلّ مادّة — محسوب من عناوين المصادر المنشورة، ومعه
+   ما ينقص وأين يُعوَّض. جدول يجيب «هل أجد هنا ما أبحث عنه؟» قبل التمرير. */
+const KINDS = [
+  { id: "trial", label: "بكالوريات تجريبية", re: /تجريبي|باقة الامتياز/ },
+  { id: "term", label: "اختبارات الفصول", re: /الفصل (الأول|الأوّل|الثاني|الثالث)/ },
+  { id: "summary", label: "ملخّصات وكتب ومجلّات", re: /ملخ|كتاب|خرائط|مطوي|أساسيات|قواعد|مجلة|مصطلحات/ },
+] as const;
+
+function kindOf(title: string): string {
+  return KINDS.find((k) => k.re.test(title))?.id ?? "other";
+}
+
+function ResourcesOverview({ subjects }: { subjects: { id: string; label: string; pages: LibraryPage[] }[] }) {
+  const rows = subjects.map((s) => {
+    const n: Record<string, number> = {};
+    for (const p of s.pages) { const k = kindOf(p.h1); n[k] = (n[k] ?? 0) + 1; }
+    return { ...s, n };
+  });
+  const noSummary = rows.filter((r) => !r.n.summary).map((r) => r.label);
+  const noTrial = rows.filter((r) => !r.n.trial).map((r) => r.label);
+  return (
+    <section aria-labelledby="overview">
+      <h2 id="overview" className="mb-3 font-display text-xl font-extrabold">ماذا تجد في كلّ مادّة</h2>
+      <div className="overflow-x-auto rounded-2xl border border-border bg-surface px-4 py-2">
+        <table className="w-full min-w-[460px] text-[13px]">
+          <thead><tr className="text-[11.5px] text-text-muted">{["المادّة", ...KINDS.map((k) => k.label), "أخرى"].map((h) => <th key={h} scope="col" className="whitespace-nowrap py-2 pe-3 text-start font-bold">{h}</th>)}</tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id} className="border-t border-border">
+                <th scope="row" className="py-2 pe-3 text-start font-bold"><a href={`#${r.id}`} className="hover:text-primary hover:underline">{r.label}</a></th>
+                {[...KINDS.map((k) => k.id), "other"].map((k) => <td key={k} className="py-2 pe-3">{r.n[k] ?? "—"}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-3 space-y-1.5 text-[13.5px] leading-7 text-text-muted">
+        <p>«بكالوريات تجريبية» مواضيع كاملة على شكل البكالوريا، والشعبة مكتوبة في عنوان كلّ واحد: موضوع شعبة أخرى قد يحوي وحدات خارج برنامجك. والمواضيع الرسمية ليست هنا بل في <Link href="/annales" className="font-bold text-primary hover:underline">الحوليات</Link>.</p>
+        {noSummary.length > 0 && <p>لا ملخّصات هنا بعد في: {noSummary.join("، ")}. ابحث عنها في <Link href="/summaries" className="font-bold text-primary hover:underline">ملخّصات الدروس</Link>، مرتّبة حسب الشعبة والوحدة.</p>}
+        {noTrial.length > 0 && <p>ولا بكالوريات تجريبية بعد في: {noTrial.join("، ")}. تدرّب فيها على مواضيع الدورات السابقة.</p>}
+      </div>
+    </section>
+  );
 }
