@@ -46,6 +46,13 @@ function fmtDate(ms: number) {
   return new Intl.DateTimeFormat("ar-DZ", { year: "numeric", month: "long", day: "numeric", timeZone: "Africa/Algiers" }).format(ms);
 }
 
+/* رابط صاحب الملفّ (قناته مثلاً) يُكتب في «المصدر» نصّاً فيظهر قابلاً للضغط */
+function SourceText({ text }: { text: string }) {
+  return <>{text.split(/(https:\/\/[^\s،]+)/).map((part, i) => i % 2
+    ? <a key={i} href={part} target="_blank" rel="noopener" dir="ltr" className="inline-block font-bold text-primary hover:underline">{part.replace("https://", "")}</a>
+    : part)}</>;
+}
+
 export default async function ResourcePage({ params }: Props) {
   const { slug } = await params;
   const p = await getLibraryPage(slug);
@@ -166,7 +173,7 @@ export default async function ResourcePage({ params }: Props) {
               {p.source && (
                 <p className="flex items-start gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-[13px] text-text-muted">
                   <FontAwesomeIcon icon={faCircleInfo} className="mt-1 h-3.5 w-3.5 shrink-0" />
-                  <span>المصدر: {p.source}. الملفّ محفوظ عند ناشره على Google Drive ونعرضه برابطه الأصلي. لطلب التعديل أو الحذف <Link href="/contact" className="font-bold text-primary hover:underline">راسلنا</Link>.</span>
+                  <span>المصدر: <SourceText text={p.source} />. الملفّ محفوظ عند ناشره على Google Drive ونعرضه برابطه الأصلي. لطلب التعديل أو الحذف <Link href="/contact" className="font-bold text-primary hover:underline">راسلنا</Link>.</span>
                 </p>
               )}
             </article>
