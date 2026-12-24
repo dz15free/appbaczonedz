@@ -1267,13 +1267,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible,
   width: 40px;
   height: 40px;
   border-radius: 13px;
-  color: #fff;
-  background: linear-gradient(135deg, rgb(var(--bz-primary)), #38bdf8);
+  color: var(--bz-blue);
+  background: var(--bz-blue-050);
 }
-.bz-srch-ic[data-kind="user"]    { background: linear-gradient(135deg, #7c3aed, #a78bfa); }
-.bz-srch-ic[data-kind="group"]   { background: linear-gradient(135deg, #0d9488, #2dd4bf); }
-.bz-srch-ic[data-kind="post"]    { background: linear-gradient(135deg, #0284c7, #38bdf8); }
-.bz-srch-ic[data-kind="library"] { background: linear-gradient(135deg, #059669, #10b981); }
 .bz-srch-t {
   display: block;
   font-size: 13.5px;
@@ -6753,6 +6749,12 @@ html[data-app="1"] .bz-tfocus-stage { padding-top: 44px !important; }
 .bz-buy-alt svg { flex: none; }
 .bz-buy-jump { flex: 1 0 auto; max-width: 220px; min-height: 44px; margin-inline-start: auto; padding: 0 20px; border-radius: 13px; background: var(--bz-blue); color: #fff; font-size: 14px; font-weight: 800; }
 .bz-buy-card { padding: 16px; border: 1px solid var(--bz-border); border-radius: 18px; background: var(--bz-surface); }
+
+/* كود الدخول داخل المحادثة */
+.bz-ticket { display: grid; gap: 4px; width: min(280px, 85%); padding: 16px; border: 1.5px dashed var(--bz-blue); border-radius: 18px; background: var(--bz-blue-050); text-align: center; }
+.bz-ticket > span { font-size: 12.5px; font-weight: 700; color: var(--bz-text-muted); }
+.bz-ticket b { font-size: 21px; font-weight: 800; letter-spacing: .04em; color: var(--bz-text); user-select: all; }
+.bz-ticket button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; margin-top: 8px; border-radius: 13px; background: var(--bz-blue); color: #fff; font-size: 14px; font-weight: 800; }
 
 /* اختيار طريقة الدفع: عمودان حين يتّسع المكان، وواحد في الهاتف */
 .bz-pm { display: grid; gap: 12px; container-type: inline-size; }

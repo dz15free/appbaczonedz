@@ -96,7 +96,9 @@ export async function sendSupportMessage(
   otherName: string,
   kind: SupportKind,
   text: string,
-  attachment?: { kind: "image" | "file"; dataUrl: string; name: string }
+  attachment?: { kind: "image" | "file"; dataUrl: string; name: string },
+  /** رسالة مستقلّة تسبق النصّ (كود الدخول)، بإشعار واحد للاثنتين */
+  before?: string
 ) {
   const trimmed = text.trim();
   if (!trimmed || !otherUid) return;
@@ -110,14 +112,16 @@ export async function sendSupportMessage(
     await set(a, attachment.dataUrl);
     attachmentId = a.key;
   }
+  const now = Date.now();
+  if (before) await push(ref(rtdb, `dms/${tid}/messages`), { senderId: me.uid, text: before, createdAt: now });
   await push(ref(rtdb, `dms/${tid}/messages`), {
     senderId: me.uid,
     text: trimmed.slice(0, 2000),
-    createdAt: Date.now(),
+    createdAt: now + 1,
   });
   if (attachment && attachmentId) {
     await push(ref(rtdb, `dms/${tid}/messages`), {
-      senderId: me.uid, text: "", type: attachment.kind, attachmentId, fileName: attachment.name.slice(0, 120), createdAt: Date.now() + 1,
+      senderId: me.uid, text: "", type: attachment.kind, attachmentId, fileName: attachment.name.slice(0, 120), createdAt: now + 2,
     });
   }
 
@@ -132,7 +136,7 @@ export async function sendSupportMessage(
   });
 
   // إشعار للطرف الآخر — باسم المُرسِل صريحاً، وبرابط يفتح الخيط الصحيح
-  const link = `/messages/${me.uid}${suffix}?name=${encodeURIComponent(me.name)}`;
+  const link = `${kind === "payment" ? "/pay/chat" : "/messages"}/${me.uid}?name=${encodeURIComponent(me.name)}`;
   // اسم مختلف عن وسيط الدالة text تفادياً لإعادة التعريف
   const notifText = kind === "payment"
     ? `💳 ${me.name} — بشأن الدفع: ${trimmed.slice(0, 60)}`
@@ -147,7 +151,7 @@ export async function sendSupportMessage(
   // ويصل أيضاً كإشعار متصفّح والموقع مغلق
   // الرمز في العنوان وحده: كان يتكرّر في العنوان والنصّ معاً.
   tryPushNotification(otherUid, {
-    title: kind === "payment" ? "💳 استفسار عن الدفع" : "💬 رسالة جديدة",
+    title: before ? "وصلك كود الدخول" : kind === "payment" ? "محادثة الدفع" : "💬 رسالة جديدة",
     body: `${me.name}: ${trimmed.slice(0, 60)}`,
     link,
   });

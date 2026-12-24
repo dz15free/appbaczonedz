@@ -537,17 +537,26 @@ export function listenComments(postId: string, cb: (comments: Comment[]) => void
 }
 
 /* ───────── البحث عن أشخاص ───────── */
-export async function searchUsers(term: string, myUid: string): Promise<Person[]> {
+export interface FoundPerson extends Person { track?: string; teachSubject?: string }
+
+/** بأيّ كلمة من الاسم (الخادم)، ومعها من يبدأ اسمه بالنصّ (القاعدة مباشرة):
+ *  الأخير يجد من سجّل للتوّ، ويبقي البحث يعمل إن تعذّر الخادم. */
+export async function searchUsers(term: string, myUid: string): Promise<FoundPerson[]> {
   const t = term.trim();
-  if (!t) return [];
-  const usersRef = ref(rtdb, "users");
+  if (t.length < 2) return [];
   /* بالاسم وحده: البحث بالبريد كان يعني أن يقرأ أيّ حساب بريد الجميع */
-  const byName = query(usersRef, orderByChild("name"), startAt(t), endAt(t + "\uf8ff"), limitToLast(20));
-  const out = new Map<string, Person>();
-  const val = ((await get(byName)).val() as Record<string, any>) ?? {};
-  for (const [uid, u] of Object.entries(val) as [string, any][]) {
-    if (uid !== myUid) out.set(uid, { uid, name: u.name ?? "تلميذ", role: u.role });
-  }
+  const [wide, near] = await Promise.all([
+    (async () => {
+      const r = await fetch(`/api/search/people?q=${encodeURIComponent(t)}`, { headers: await authHeader() });
+      return r.ok ? ((await r.json()) as { people: FoundPerson[] }).people : [];
+    })().catch(() => [] as FoundPerson[]),
+    get(query(ref(rtdb, "users"), orderByChild("name"), startAt(t), endAt(t + "\uf8ff"), limitToLast(20)))
+      .then((snap) => Object.entries((snap.val() as Record<string, FoundPerson & { name?: string }>) ?? {})
+        .map(([uid, u]): FoundPerson => ({ uid, name: u.name ?? "تلميذ", role: u.role, track: u.track, teachSubject: u.teachSubject })))
+      .catch(() => [] as FoundPerson[]),
+  ]);
+  const out = new Map<string, FoundPerson>();
+  for (const p of [...wide, ...near]) if (p.uid !== myUid && !out.has(p.uid)) out.set(p.uid, p);
   return [...out.values()];
 }
 

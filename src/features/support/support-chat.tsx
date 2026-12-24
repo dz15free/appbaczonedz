@@ -10,6 +10,7 @@ import {
   type SupportKind, type SupportMessage,
   useSupportInfo, listenSupportMessages, sendSupportMessage,
 } from "@/features/support/admin-chat";
+import { CodeTicket, isCodeMessage } from "@/features/paid/code-ticket";
 import { RichText } from "@/components/ui/linkify";
 import { getDMAttachment } from "@/features/community/social";
 
@@ -106,6 +107,7 @@ export function SupportChatSheet({
             ) : (
               list.map((m) => {
                 const mine = m.senderId === user.uid;
+                if (isCodeMessage(m.text)) return <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}><CodeTicket code={m.text} /></div>;
                 return (
                   <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                     <div
