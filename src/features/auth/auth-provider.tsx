@@ -1,13 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import {
-  browserLocalPersistence,
-  onAuthStateChanged,
-  setPersistence,
-  signOut,
-  type User,
-} from "firebase/auth";
+import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { clearProfileCache } from "@/features/auth/use-profile";
 import { ensureAccountVerificationNotification, removeAccountVerificationNotification } from "@/features/notifications/account-verification";
 import { ref, onValue } from "firebase/database";
@@ -35,9 +29,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let disposed = false;
     let unsubscribe: (() => void) | undefined;
 
-    /* نستمع لحالة الحساب فوراً حتى لا تنتظر الشاشة الأولى عملية persistence
-       البطيئة في Safari أو بعض متصفحات الحاسوب. ضبط الحفظ المحلي تحسين
-       مستقل ويعمل بالتوازي، ولا يمنع حسم حالة المستخدم أو فتح المنصة. */
+    /* مكان حفظ الدخول يُضبط مرّة عند تهيئة Auth (lib/firebase/config). لا
+       يُستدعى setPersistence هنا: نقل الحساب بعد الفتح يُخرج التبويبات الأخرى. */
     unsubscribe = onAuthStateChanged(auth, (u) => {
       if (disposed) return;
       // التسجيل يبقى مباشراً دون فرض تأكيد البريد قبل الدخول.
@@ -48,11 +41,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } else if (u?.emailVerified) {
         void removeAccountVerificationNotification(u.uid).catch(() => {});
       }
-    });
-
-    void setPersistence(auth, browserLocalPersistence).catch((error) => {
-      // الاستماع يستمر حتى لو منع المتصفح persistence صراحةً.
-      console.warn("[Auth] Local persistence unavailable:", error);
     });
 
     return () => {
