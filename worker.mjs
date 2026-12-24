@@ -3,8 +3,22 @@
 import site from "./.open-next/worker.js";
 export { DOQueueHandler, DOShardedTagCache, BucketCachePurge } from "./.open-next/worker.js";
 
+/* 🐛 OpenNext يرسل الصفحات الجاهزة وبيانات الانتقال بينها (RSC) بترويسة
+   stale-while-revalidate لشهر، والمتصفّح يطبّقها: بعد كلّ نشر يقرأ بيانات النسخة
+   السابقة من ذاكرته فيحمّل ملفّاتها داخل النسخة الجديدة، وتأخذ رقم الملفّ الجديد
+   فلا يُسجَّل — ثمّ «e[a] is not a function» عند أوّل انتقال. المتصفّح يسأل
+   الخادم دائماً؛ ذاكرة OpenNext في الخادم لا تتأثّر بهذه الترويسة. */
+async function page(request, env, ctx) {
+  const res = await site.fetch(request, env, ctx);
+  if (!/stale-while-revalidate/.test(res.headers.get("cache-control") ?? "")) return res;
+  if (!/text\/(html|x-component)/.test(res.headers.get("content-type") ?? "")) return res;
+  const out = new Response(res.body, res);
+  out.headers.set("cache-control", "public, max-age=0, must-revalidate");
+  return out;
+}
+
 export default {
-  fetch: (request, env, ctx) => site.fetch(request, env, ctx),
+  fetch: page,
   async scheduled(event, env, ctx) {
     /* نسخ الموقع كلّ 6 ساعات، وملفّات المستخدمين المنتهية مرّة في اليوم */
     const daily = new Date(event.scheduledTime).getUTCHours() === 3;

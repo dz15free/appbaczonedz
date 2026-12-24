@@ -57,6 +57,12 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
+  /* بيانات الانتقال بين الصفحات: كانت تُحفظ شهراً (انظر worker.mjs)، والمحفوظ منها
+     قبل الإصلاح يبقى في المتصفّحات. نسأل الخادم بدلها، كالصفحات أعلاه. */
+  if (req.method === "GET" && req.headers.get("RSC") && req.cache === "default") {
+    event.respondWith(fetch(req, { cache: "no-cache" }));
+    return;
+  }
   /* ملفّات صفحة «لا اتّصال» وحدها تُخدَم من الكاش عند انقطاع الشبكة */
   const url = new URL(req.url);
   const offlineAsset =
