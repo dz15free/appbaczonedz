@@ -706,14 +706,14 @@ export function ClassicRoom() {
   }
 
   const [briefOpen, setBriefOpen] = useState(false);
-  // توليد كود وصول لغرفة مدفوعة
+  // توليد كود دخول لغرفة مدفوعة
   async function generateAccessCode() {
     if (!room || !user) return;
     const c = await createAccessCode({
       itemType: "room", itemId: roomId, itemTitle: room.name,
       price: room.price ?? 0, ownerId: room.ownerId, ownerName: room.ownerName, createdBy: user.uid,
     });
-    void bzPrompt({ title: "كود الوصول", body: "أعطِه للتلميذ بعد الدفع.", defaultValue: c, readOnly: true });
+    void bzPrompt({ title: "كود الدخول", body: "أعطِه للتلميذ بعد الدفع.", defaultValue: c, readOnly: true });
   }
 
   function submitAnonQuestion(q: string) {

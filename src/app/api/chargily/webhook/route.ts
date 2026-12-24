@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { dbGet, dbSet, dbUpdate, dbPush, isServerDbReady } from "@/lib/firebase/server-db";
 import { isDbKey } from "@/lib/firebase/server-auth";
 import { chargilySecret } from "@/lib/chargily";
+import { itemPath } from "@/features/paid/item-link";
 
 export const runtime = "nodejs";
 
@@ -33,6 +34,38 @@ function verify(rawBody: string, signature: string): boolean {
   // الطولان يجب أن يتساويا قبل timingSafeEqual وإلّا رمى استثناءً
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
+}
+
+/** كود الوصل من رقم الطلب: إعادة إرسال الويب هوك تعطي الكود نفسه لا كوداً ثانياً */
+function receiptCode(orderId: string): string {
+  const hex = crypto.createHmac("sha256", SECRET).update(`code:${orderId}`, "utf8").digest("hex").toUpperCase();
+  return `BZ-${hex.slice(0, 5)}-${hex.slice(5, 10)}`;
+}
+
+/* وصل الشراء رسالةً من الإدارة في حساب المشتري، في محادثة الدفع نفسها.
+   المحتوى مفتوح له أصلاً؛ الكود مقفل على حسابه، فلا ينفع غيره. */
+async function sendReceipt(orderId: string, code: string, o: {
+  uid: string; itemType: "library" | "room" | "course"; itemId: string; itemTitle: string; price: number;
+}): Promise<string> {
+  const support = await dbGet<{ adminUid?: string; adminName?: string }>("settings/support");
+  const admin = support?.adminUid;
+  if (!isDbKey(admin) || admin === o.uid) return "";
+  const now = Date.now();
+  const text = [
+    "تمّ الدفع بنجاح، شكراً لك.",
+    `${o.itemTitle}: ${o.price.toLocaleString("en-US")} دج`,
+    `كود الدخول: ${code}`,
+    "",
+    "المحتوى مفتوح الآن في حسابك، ولا تحتاج الكود إلّا إن طُلب منك. هو خاصّ بحسابك ولا يعمل في حساب آخر.",
+    `https://baczone.app${itemPath(o.itemType, o.itemId)}`,
+  ].join("\n");
+  const thread = `${[o.uid, admin].sort().join("_")}_pay`;
+  await dbSet(`dms/${thread}/messages/receipt_${orderId}`, { senderId: admin, text, createdAt: now });
+  const lastText = `وصل الدفع: ${o.itemTitle}`;
+  await dbUpdate(`dmThreads/${o.uid}/${admin}_pay`, { name: `${support?.adminName || "BaczoneDz"} — الدفع`, lastText, lastAt: now });
+  const buyer = await dbGet<string>(`users/${o.uid}/name`).catch(() => null);
+  await dbUpdate(`dmThreads/${admin}/${o.uid}_pay`, { name: `${buyer || "تلميذ"} — الدفع`, lastText, lastAt: now });
+  return `/messages/${admin}_pay`;
 }
 
 export async function POST(req: NextRequest) {
@@ -96,6 +129,15 @@ export async function POST(req: NextRequest) {
     const commission = Math.round((order.price * pct) / 100);
     const net = order.price - commission;
 
+    /* كود الوصل يحمل معرّف المنح نفسه، ومستعمل باسم المشتري من البداية */
+    const code = receiptCode(orderId);
+    await dbSet(`accessCodes/${grantId}`, {
+      code, via: "chargily", itemType: order.itemType, itemId: order.itemId, itemTitle: order.itemTitle,
+      price: order.price, commissionPct: pct, ownerId: order.ownerId ?? "", ownerName: order.ownerName ?? "",
+      createdBy: "chargily", createdAt: Date.now(), redeemedBy: order.uid, redeemedAt: Date.now(),
+    });
+    await dbSet(`accessCodeLookup/${code}`, grantId);
+
     /* مرآة لكل أستاذ: `teacherSales/{ownerId}/{orderId}`.
        لماذا مرآة بدل استعلام على السجلّ العامّ: قواعد قاعدة البيانات لا
        تُصفّي القراءة بالحقول، فإتاحة السجلّ العامّ للأستاذ تعني أن يرى
@@ -135,6 +177,9 @@ export async function POST(req: NextRequest) {
 
     await dbUpdate(`chargilyOrders/${orderId}`, { status: "paid", paidAt: Date.now() });
 
+    /* الرسالة مساعدة: من دفع فُتح له، ولو تعذّرت */
+    await sendReceipt(orderId, code, order).catch((e) => console.error("[BacZone] receipt message:", e));
+
     /* إشعار التلميذ — نظام الإشعارات القائم نفسه.
        من دفع يجب أن يجد إشعاراً يفتح ما دفع مقابله مباشرة، لا أن يبحث
        عنه في القائمة. */
@@ -144,7 +189,7 @@ export async function POST(req: NextRequest) {
         order.itemType === "course"
           ? `تمّ الدفع بنجاح — دورة «${order.itemTitle}» صارت متاحة لك.`
           : `تمّ الدفع بنجاح — «${order.itemTitle}» صار متاحاً لك.`,
-      link: order.itemType === "course" ? `/courses/${order.itemId}` : "/library",
+      link: itemPath(order.itemType, order.itemId),
       read: false,
       createdAt: Date.now(),
     }).catch(() => { /* الإشعار مساعد لا شرط للوصول */ });

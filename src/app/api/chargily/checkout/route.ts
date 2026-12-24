@@ -125,7 +125,7 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify({
         amount: price,
         currency: "dzd",
-        success_url: `${SITE}/pay/success?order=${orderId}`,
+        success_url: `${SITE}/pay/success?order=${orderId}&type=${itemType}&item=${itemId}`,
         failure_url: `${SITE}/pay/failed?order=${orderId}`,
         webhook_endpoint: `${SITE}/api/chargily/webhook`,
         description: `${title} — BacZone`,

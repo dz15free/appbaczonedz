@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/icon";
 import { ChargilyPayButton } from "@/features/paid/chargily-button";
 import { SupportChatSheet } from "@/features/support/support-chat";
 import { redeemCode, type PaidItemType } from "@/features/paid/paid-access";
+import { itemPath } from "@/features/paid/item-link";
 
 /* ════════════════════════════════════════════════════════════
    خيارات الشراء — واحدة للغرفة والدورة والملخّص
@@ -13,7 +14,7 @@ import { redeemCode, type PaidItemType } from "@/features/paid/paid-access";
    عرضه الأدنى يفوق الشاشة الضيّقة فيخرج من البطاقة ويختفي زرّ الدخول.
 ════════════════════════════════════════════════════════════ */
 
-/** حقل كود الوصول: سطر واحد حين يتّسع المكان، وإلّا نزل الزرّ تحته كاملاً */
+/** حقل كود الدخول: سطر واحد حين يتّسع المكان، وإلّا نزل الزرّ تحته كاملاً */
 export function AccessCodeBox({ uid, onDone, action = "تفعيل" }: { uid: string; onDone: () => void; action?: string }) {
   const id = useId();
   const [code, setCode] = useState("");
@@ -35,7 +36,7 @@ export function AccessCodeBox({ uid, onDone, action = "تفعيل" }: { uid: str
 
   return (
     <form onSubmit={submit} className="bz-code" noValidate>
-      <label htmlFor={id}>عندك كود وصول؟</label>
+      <label htmlFor={id}>عندك كود دخول؟</label>
       <div className="bz-code-row">
         <input id={id} value={code} dir="ltr" placeholder="BZ-XXXX-XXXX" maxLength={40}
           onChange={(e) => { setCode(e.target.value.toUpperCase()); setErr(""); }}
@@ -64,8 +65,26 @@ export function PriceHead({ title, by, price, anchor }: { title: string; by?: st
   );
 }
 
-export function PurchaseOptions({ itemType, itemId, price, uid, onDone, action, note }: {
-  itemType: PaidItemType; itemId: string; price: number; uid: string; onDone: () => void;
+const KIND: Record<PaidItemType, string> = { library: "ملخّص", room: "الدخول إلى غرفة", course: "دورة" };
+const THIS: Record<PaidItemType, string> = { library: "هذا الملخّص", room: "هذه الغرفة", course: "هذه الدورة" };
+
+/* داخل التطبيق لا بيع، لكنّ خانة كود بلا شرح تترك التلميذ حائراً.
+   Google Play تسمح للتطبيق الذي لا يبيع بأن يذكر الموقع نصّاً بلا رابط. */
+function HowToGetIn({ itemType }: { itemType: PaidItemType }) {
+  return (
+    <div data-app-only className="bz-howin">
+      <h4>كيف تحصل على الدخول؟</h4>
+      <ol>
+        <li>افتح موقع BacZone من متصفّح هاتفك، وادخل بحسابك نفسه.</li>
+        <li>افتح {THIS[itemType]} هناك واشترِ الدخول.</li>
+        <li>ارجع إلى التطبيق: تجد المحتوى مفتوحاً. وإن وصلك كود، فاكتبه هنا.</li>
+      </ol>
+    </div>
+  );
+}
+
+export function PurchaseOptions({ itemType, itemId, title, price, uid, onDone, action, note }: {
+  itemType: PaidItemType; itemId: string; title: string; price: number; uid: string; onDone: () => void;
   action?: string;
   /** ما يحدث بعد الدفع */
   note?: string;
@@ -81,9 +100,11 @@ export function PurchaseOptions({ itemType, itemId, price, uid, onDone, action, 
           <span>ما عندكش بطاقة؟ ادفع بالتواصل مع الإدارة</span>
         </button>
       </div>
+      <HowToGetIn itemType={itemType} />
       <AccessCodeBox uid={uid} onDone={onDone} action={action} />
       {note && <p data-app-hide className="text-[11.5px] leading-relaxed text-text-muted">{note}</p>}
-      <SupportChatSheet open={support} onClose={() => setSupport(false)} initialKind="payment" />
+      <SupportChatSheet open={support} onClose={() => setSupport(false)} initialKind="payment"
+        draft={`السلام عليكم، أريد شراء ${KIND[itemType]} «${title}» بـ ${price.toLocaleString("en-US")} دج. كيف أدفع؟\nhttps://baczone.app${itemPath(itemType, itemId)}`} />
     </div>
   );
 }

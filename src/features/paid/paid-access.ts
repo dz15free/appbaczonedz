@@ -31,6 +31,8 @@ export interface AccessCode {
   redeemedAt?: number;
   settled?: boolean;       // هل سوّى الأدمن حساب الأستاذ؟
   settledAt?: number;
+  /** كود وصل مع دفع بالبطاقة: بيعه مسجّل في teacherSales، فلا يُحسب مرّتين */
+  via?: "chargily";
 }
 
 /** نسبة العمولة العامة (settings/commissionPct) */
@@ -61,7 +63,7 @@ function genCode(): string {
   return `BZ-${part()}-${part()}`;
 }
 
-/** إنشاء كود وصول جديد لعنصر مدفوع */
+/** إنشاء كود دخول جديد لعنصر مدفوع */
 export async function createAccessCode(input: {
   itemType: PaidItemType;
   itemId: string;
@@ -123,7 +125,7 @@ export async function ensureCodeLookups(codes: AccessCode[]) {
 export function listenMyCodes(uid: string, cb: (codes: AccessCode[]) => void) {
   return onValue(query(ref(rtdb, "accessCodes"), orderByChild("createdBy"), equalTo(uid)), (snap) => {
     const val = (snap.val() as Record<string, Omit<AccessCode, "id">>) ?? {};
-    cb(Object.entries(val).map(([id, c]) => ({ id, ...c })).sort((a, b) => b.createdAt - a.createdAt));
+    cb(Object.entries(val).map(([id, c]) => ({ id, ...c })).filter((c) => c.via !== "chargily").sort((a, b) => b.createdAt - a.createdAt));
   });
 }
 
@@ -131,7 +133,7 @@ export function listenMyCodes(uid: string, cb: (codes: AccessCode[]) => void) {
 export function listenOwnerCodes(ownerId: string, cb: (codes: AccessCode[]) => void) {
   return onValue(query(ref(rtdb, "accessCodes"), orderByChild("ownerId"), equalTo(ownerId)), (snap) => {
     const val = (snap.val() as Record<string, Omit<AccessCode, "id">>) ?? {};
-    cb(Object.entries(val).map(([id, c]) => ({ id, ...c })).sort((a, b) => b.createdAt - a.createdAt));
+    cb(Object.entries(val).map(([id, c]) => ({ id, ...c })).filter((c) => c.via !== "chargily").sort((a, b) => b.createdAt - a.createdAt));
   });
 }
 
@@ -139,7 +141,7 @@ export function listenOwnerCodes(ownerId: string, cb: (codes: AccessCode[]) => v
 export function listenAllCodes(cb: (codes: AccessCode[]) => void) {
   return onValue(query(ref(rtdb, "accessCodes"), orderByChild("createdAt")), (snap) => {
     const val = (snap.val() as Record<string, Omit<AccessCode, "id">>) ?? {};
-    cb(Object.entries(val).map(([id, c]) => ({ id, ...c })).sort((a, b) => b.createdAt - a.createdAt));
+    cb(Object.entries(val).map(([id, c]) => ({ id, ...c })).filter((c) => c.via !== "chargily").sort((a, b) => b.createdAt - a.createdAt));
   });
 }
 
@@ -200,7 +202,7 @@ export async function redeemCode(code: string, uid: string, name: string): Promi
 
 /**
  * إثبات شراء لا يمكن تزويره.
- * القيمة هي معرّف كود الوصول، وقاعدة Firebase تتحقّق أن هذا الكود
+ * القيمة هي معرّف كود الدخول، وقاعدة Firebase تتحقّق أن هذا الكود
  * مُستهلَك فعلاً باسم هذا التلميذ ولهذا العنصر بالذات — فلا ينفع اختلاقه.
  * (بخلاف userAccess الذي يستطيع التلميذ الكتابة فيه بنفسه.)
  */
@@ -221,7 +223,7 @@ export async function hasPurchased(uid: string, itemType: PaidItemType, itemId: 
 /**
  * منح الوصول لعنصر مدفوع.
  *
- * القيمة صارت معرّف كود الوصول بدل `true`، وقاعدة Firebase تتحقّق
+ * القيمة صارت معرّف كود الدخول بدل `true`، وقاعدة Firebase تتحقّق
  * أن هذا الكود مُستهلَك فعلاً باسم هذا التلميذ ولهذا العنصر — فلا
  * يستطيع أحد منح نفسه وصولاً دون شراء.
  *

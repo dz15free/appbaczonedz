@@ -197,7 +197,7 @@ export function TeacherFocusMode(props: TeacherFocusProps) {
         <SheetRow icon={faFolderOpen} label="ملفات الغرفة" onClick={() => setSheet("files")} />
         <SheetRow icon={faShareNodes} label="مشاركة رابط الغرفة" onClick={() => { setSheet(null); props.onShare(); }} />
         {props.onGenerateCode && (
-          <SheetRow icon={faKey} label="توليد كود وصول" onClick={() => { setSheet(null); props.onGenerateCode!(); }} />
+          <SheetRow icon={faKey} label="توليد كود دخول" onClick={() => { setSheet(null); props.onGenerateCode!(); }} />
         )}
       </div>
     </BottomSheet>
@@ -244,7 +244,7 @@ export function TeacherFocusMode(props: TeacherFocusProps) {
       active: props.activeTool === t.id,
     })),
     /* الشريط العائم يحمل ما يُستعمل **أثناء الشرح** فقط.
-       «لا أريد Toolbar طويلة» — فملخّص الحصة والمشاركة وكود الوصول
+       «لا أريد Toolbar طويلة» — فملخّص الحصة والمشاركة وكود الدخول
        إجراءات تُستعمل مرّة في الحصّة، لا تستحقّ زرّاً دائماً أمام العين؛
        انتقلت إلى درج «المزيد» الموجود أصلاً. وفّر ذلك ثلاثة أزرار. */
     { id: "challenge", icon: faBrain, label: props.hasChallenge ? "لوحة التحدي" : "تحدٍّ جديد", onClick: props.onChallenge, active: props.hasChallenge },

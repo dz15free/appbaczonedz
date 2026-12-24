@@ -6751,6 +6751,12 @@ html[data-app="1"] .bz-tfocus-stage { padding-top: 44px !important; }
 .bz-buy-jump { flex: 1 0 auto; max-width: 220px; min-height: 44px; margin-inline-start: auto; padding: 0 20px; border-radius: 13px; background: var(--bz-blue); color: #fff; font-size: 14px; font-weight: 800; }
 .bz-buy-card { padding: 16px; border: 1px solid var(--bz-border); border-radius: 18px; background: var(--bz-surface); }
 
+/* داخل التطبيق: من أين يأتي الدخول */
+.bz-howin h4 { font-size: 15px; font-weight: 800; color: var(--bz-text); }
+.bz-howin ol { margin: 10px 0 4px; padding: 0; list-style: none; counter-reset: howin; display: grid; gap: 10px; }
+.bz-howin li { counter-increment: howin; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; font-size: 13.5px; line-height: 1.7; color: var(--bz-text); }
+.bz-howin li::before { content: counter(howin); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 9px; background: var(--bz-blue-050); color: var(--bz-blue); font-size: 13px; font-weight: 800; }
+
 .bz-code label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 700; color: var(--bz-text); }
 /* الحقل يأخذ 190px على الأقلّ؛ وحين لا يبقى للزرّ مكان ينزل تحته بعرض كامل */
 .bz-code-row { display: flex; flex-wrap: wrap; gap: 8px; }

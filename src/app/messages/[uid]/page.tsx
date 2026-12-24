@@ -22,6 +22,7 @@ import { prepareFile } from "@/lib/upload";
 import { FileViewer } from "@/features/files/file-viewer";
 import { FileCard } from "@/features/files/file-card";
 import { loginHrefFor } from "@/features/auth/use-require-auth";
+import { SendCodeBar } from "@/features/paid/send-code";
 import { parseThreadUid, listenSupportMessages, sendSupportMessage } from "@/features/support/admin-chat";
 
 /* مرفق محادثة — يُحمَّل عند العرض */
@@ -194,6 +195,11 @@ export default function DMPage() {
           {messages.length === 0 && <p className="py-8 text-center text-sm text-text-muted">ابدأ المحادثة 👋</p>}
           <div ref={bottomRef} />
         </div>
+
+        {isPayThread && profile?.role === "admin" && (
+          <SendCodeBar me={{ uid: user.uid, name: profile.name || "الإدارة" }} other={{ uid: otherUid, name: otherName }}
+            texts={messages.filter((m) => m.senderId === otherUid).map((m) => m.text ?? "")} />
+        )}
 
         {/* شريط الإدخال */}
         <div className="bz-v9-chatbar flex items-center gap-1.5 border-t border-border py-3 sm:gap-2">
