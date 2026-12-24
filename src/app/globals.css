@@ -6817,7 +6817,8 @@ html[data-app="1"] .bz-tfocus-stage { padding-top: 44px !important; }
 .bz-brief-shots > span button { position: absolute; top: 6px; left: 6px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(12, 16, 48, .8); color: #fff; }
 .bz-brief-add { display: grid; place-content: center; justify-items: center; gap: 4px; border: 1.5px dashed var(--bz-border); border-radius: 12px; aspect-ratio: 3 / 4; font-size: 12.5px; font-weight: 700; color: var(--bz-blue); }
 
-.bz-gate { min-height: 100dvh; padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(104px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: var(--bz-bg); color: var(--bz-text); overflow-x: clip; }
+/* الغرفة تقفل تمرير الجسم (html.bz-room-open)، فهذه الصفحة تُمرَّر بنفسها. */
+.bz-gate { height: 100dvh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(104px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: var(--bz-bg); color: var(--bz-text); overflow-x: clip; }
 .bz-gate-back { display: flex; align-items: center; gap: 4px; width: 100%; max-width: 1020px; min-height: 44px; margin: 0 auto; font-size: 13.5px; font-weight: 700; color: var(--bz-text-muted); }
 .bz-gate-grid { display: grid; gap: 22px; max-width: 1020px; margin: 4px auto 0; }
 .bz-gate-main { min-width: 0; }
