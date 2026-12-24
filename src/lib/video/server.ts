@@ -218,7 +218,7 @@ export async function canWatch(uid: string | null, courseId: string, lessonId: s
 /* ── الحصص ── */
 
 /** إضافة ذرّية لعدّاد عبر ETag في REST: لا يضيع تحديثان متزامنان */
-async function dbAdd(path: string, delta: number): Promise<number> {
+export async function dbAdd(path: string, delta: number): Promise<number> {
   const DB = (process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL || "").replace(/\/+$/, "");
   const url = `${DB}/${path}.json?auth=${encodeURIComponent(process.env.FIREBASE_DB_SECRET || "")}`;
   for (let i = 0; i < 6; i++) {

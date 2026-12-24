@@ -54,7 +54,7 @@ function wordScore(q: string, raw: string): number {
       if (a.length >= 3 && a === b) best = Math.max(best, 2.8);
       else if (a.length >= 3 && b.startsWith(a)) best = Math.max(best, 2.2);
       else if (bones(a).length >= 3 && bones(a) === bones(b)) best = Math.max(best, 1.8);
-    } else if (q.length >= 4 && (oneOff(q, w) || (w.length > q.length && oneOff(q, w.slice(0, q.length))))) best = Math.max(best, 1);
+    } else if (q.length >= 5 && (oneOff(q, w) || (w.length > q.length && oneOff(q, w.slice(0, q.length))))) best = Math.max(best, 1);
   }
   return best;
 }

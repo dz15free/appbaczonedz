@@ -23,6 +23,7 @@ import {
 } from "@/features/community/teacher-rating";
 import { TeacherEarnings } from "@/features/teachers/teacher-earnings";
 import { useTeacherWorks, type TeacherFile, type TeacherRoom } from "@/features/teachers/teacher-works";
+import { studentsLabel } from "@/features/rooms/attendance";
 import type { ScheduledSession } from "@/features/rooms/rooms";
 
 /* ملفّ الأستاذ كما يراه التلميذ والإدارة.
@@ -329,7 +330,7 @@ function RoomRow({ room }: { room: TeacherRoom }) {
       title={room.name}
       meta={
         <>
-          {room.live > 0 && <span className="font-bold text-danger">● مباشر الآن، {room.live} حاضر{room.subject ? " · " : ""}</span>}
+          {room.live > 0 && <span className="font-bold text-danger">● مباشر الآن{room.students > 0 ? `، ${studentsLabel(room.students)}` : ""}{room.subject ? " · " : ""}</span>}
           {room.subject ? subjectName(room.subject) : room.live > 0 ? null : "غرفة مراجعة"}
         </>
       }

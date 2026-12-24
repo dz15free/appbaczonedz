@@ -2,6 +2,7 @@
 
 import { ref, set, remove, onValue } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
+import { onLive } from "@/lib/firebase/live";
 
 /* ════════════════════════════════════════════════════════════
    Smart Highlights — وسم عناصر السبورة
@@ -67,7 +68,7 @@ export async function clearMark(roomId: string, page: number, shapeId: string) {
 export function listenMarks(
   roomId: string, page: number, cb: (marks: Record<string, ShapeMark>) => void
 ) {
-  return onValue(ref(rtdb, path(roomId, page)), (snap) => {
+  return onLive(path(roomId, page), (snap) => {
     const val = (snap.val() as Record<string, Omit<ShapeMark, "shapeId">>) ?? {};
     const out: Record<string, ShapeMark> = {};
     for (const [shapeId, m] of Object.entries(val)) out[shapeId] = { shapeId, ...m };

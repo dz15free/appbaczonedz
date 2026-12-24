@@ -1,4 +1,5 @@
 // عمليات الغرف والدردشة — Realtime Database (مجاني بلا فوترة)
+import { countSeats, type Seat } from "@/features/rooms/attendance";
 import { removeUploaded } from "@/features/rooms/room-file-client";
 import {
   ref,
@@ -230,18 +231,10 @@ export async function listPublicRooms(): Promise<Room[]> {
 }
 
 export interface LiveRoom extends Room {
+  /** كلّ الحاضرين: بهم تُعرف الغرفة الحيّة */
   activeCount: number;
-}
-
-const ACTIVE_WINDOW_MS = 60 * 1000; // دقيقة واحدة
-
-// عدّ الحاضرين النشطين (آخر نبض خلال 5 دقائق) في خريطة حضور غرفة
-function countActive(roomPresence: Record<string, { lastActive?: number }> | null): number {
-  if (!roomPresence) return 0;
-  const now = Date.now();
-  return Object.values(roomPresence).filter(
-    (m) => typeof m.lastActive === "number" && now - m.lastActive < ACTIVE_WINDOW_MS
-  ).length;
+  /** التلاميذ منهم، بلا الأستاذ والإدارة */
+  students: number;
 }
 
 // الغرف العامة النشطة فقط: بها شخص واحد على الأقل نشط خلال آخر 5 دقائق
@@ -250,9 +243,9 @@ export async function listLiveRooms(): Promise<LiveRoom[]> {
     listPublicRooms(),
     get(ref(rtdb, "presence")),
   ]);
-  const presence = (presenceSnap.val() as Record<string, Record<string, { lastActive?: number }>>) ?? {};
+  const presence = (presenceSnap.val() as Record<string, Record<string, Seat>>) ?? {};
   return rooms
-    .map((r) => ({ ...r, activeCount: countActive(presence[r.id]) }))
+    .map((r) => { const n = countSeats(presence[r.id], r); return { ...r, activeCount: n.active, students: n.students }; })
     .filter((r) => r.activeCount >= 1)
     .sort((a, b) => b.activeCount - a.activeCount);
 }

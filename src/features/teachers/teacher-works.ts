@@ -3,6 +3,7 @@ import { equalTo, get, limitToLast, onValue, orderByChild, query, ref } from "fi
 import { rtdb } from "@/lib/firebase/config";
 import { listenPublicCourses } from "@/features/courses/courses";
 import type { Course } from "@/features/courses/types";
+import { countSeats, type Seat } from "@/features/rooms/attendance";
 import { listPublicRooms, listUpcomingSessions, type Room, type ScheduledSession } from "@/features/rooms/rooms";
 
 /* ما نشره الأستاذ، مجموعاً في مكان واحد. لا بيانات جديدة: الدورات
@@ -25,6 +26,8 @@ export interface TeacherFile {
 export interface TeacherRoom extends Room {
   /** عدد الحاضرين الآن */
   live: number;
+  /** التلاميذ منهم */
+  students: number;
 }
 
 export interface TeacherWorks {
@@ -37,13 +40,10 @@ export interface TeacherWorks {
 }
 
 const EMPTY: TeacherWorks = { courses: null, files: null, rooms: null, sessions: [], attended: null };
-const LIVE_WINDOW_MS = 60_000;
 
-async function liveCount(roomId: string): Promise<number> {
-  const snap = await get(ref(rtdb, `presence/${roomId}`));
-  const now = Date.now();
-  return Object.values((snap.val() as Record<string, { lastActive?: number }> | null) ?? {})
-    .filter((m) => typeof m?.lastActive === "number" && now - m.lastActive < LIVE_WINDOW_MS).length;
+async function liveCount(room: Room) {
+  const snap = await get(ref(rtdb, `presence/${room.id}`));
+  return countSeats(snap.val() as Record<string, Seat> | null, room);
 }
 
 /** `everything`: الإدارة ترى أيضاً ما لم يُنشر من دوراته (القاعدة تسمح لها وحدها). */
@@ -73,10 +73,10 @@ export function useTeacherWorks(uid: string, everything: boolean): TeacherWorks 
     listPublicRooms()
       .then(async (all) => {
         const mine = all.filter((r) => r.ownerId === uid);
-        const counts = await Promise.all(mine.slice(0, 20).map((r) => liveCount(r.id).catch(() => 0)));
+        const counts = await Promise.all(mine.slice(0, 20).map((r) => liveCount(r).catch(() => ({ active: 0, students: 0 }))));
         patch({
           rooms: mine
-            .map((r, i) => ({ ...r, live: counts[i] ?? 0 }))
+            .map((r, i) => ({ ...r, live: counts[i]?.active ?? 0, students: counts[i]?.students ?? 0 }))
             .sort((a, b) => b.live - a.live || (b.createdAt ?? 0) - (a.createdAt ?? 0)),
         });
       })

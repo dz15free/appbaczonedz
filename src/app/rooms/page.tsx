@@ -16,6 +16,7 @@ import {
   faCalendarPlus,
 } from "@fortawesome/free-solid-svg-icons";
 import { useAuth } from "@/features/auth/auth-provider";
+import { studyingLabel } from "@/features/rooms/attendance";
 import { listLiveRooms, findRoomByName, type LiveRoom } from "@/features/rooms/rooms";
 import { ROOM_SUBJECTS } from "@/features/rooms/create-room-dialog";
 import { NewRoomDialog } from "@/features/rooms/qism/new-room-dialog";
@@ -28,6 +29,7 @@ export default function RoomsPage() {
   const router = useRouter();
   const { user, loading } = useAuth();
   const [rooms, setRooms] = useState<LiveRoom[]>([]);
+  const studying = rooms.reduce((n, r) => n + r.students, 0);
   const [fetching, setFetching] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [showSchedule, setShowSchedule] = useState(false);
@@ -96,8 +98,7 @@ export default function RoomsPage() {
                 <>
                   <span className="bz-rooms-pulse" aria-hidden="true" />
                   {rooms.length === 1 ? "غرفة واحدة" : `${rooms.length} غرف`}
-                  {" · "}
-                  {rooms.reduce((n, r) => n + (r.activeCount ?? 0), 0)} يراجعون الآن
+                  {studying > 0 && ` · ${studyingLabel(studying)}`}
                 </>
               )}
             </p>
@@ -218,9 +219,9 @@ export default function RoomsPage() {
                           {r.isPaid && <ContentRatingBadge itemId={r.id} showEmpty />}
                         </span>
                       </span>
-                      <span className="bz-roomcard-live" title={`${r.activeCount} متصل الآن`}>
+                      <span className="bz-roomcard-live" title={studyingLabel(r.students)}>
                         <FontAwesomeIcon icon={faCircle} className="h-1.5 w-1.5" />
-                        {r.activeCount}
+                        {r.students > 0 ? r.students : "مباشر"}
                       </span>
                       <FontAwesomeIcon icon={faArrowRight} className="bz-roomcard-go h-3.5 w-3.5 -scale-x-100" />
                     </Link>

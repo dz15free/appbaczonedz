@@ -160,9 +160,9 @@ export function ClassicRoom() {
     return () => { if (typeof unsub === "function") unsub(); };
   }, [roomId, user?.uid, hasSideDock]);
 
-  const members = usePresence(roomId, user?.uid, user?.displayName ?? undefined);
   /* الأدمن وحده يرى أسماء متغيّرات البيئة في رسائل أعطال الصوت */
   const profileRole = useProfile(user?.uid)?.role;
+  const members = usePresence(roomId, user?.uid, user?.displayName ?? undefined, profileRole);
   const isOwner = !!room && !!user && room.ownerId === user.uid;
   const [mods, setMods] = useState<Set<string>>(new Set());
   const [roomAccess, setRoomAccess] = useState(false);

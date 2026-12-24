@@ -45,7 +45,7 @@ export function useRoomLogic({
   /* المحتوى لا يُقرأ قبل أن تُحسم الأهليّة، ولا قبل الدخول من الباب */
   const live = entered && (!room.isPaid || isOwner || isMod || access);
 
-  const members = usePresence(entered ? roomId : "", user.uid, user.displayName ?? undefined);
+  const members = usePresence(entered ? roomId : "", user.uid, user.displayName ?? undefined, role);
   const { tool, setTool } = useActiveTool(roomId, isOwner, live);
   const { state: roomState, setRoomState } = useRoomState(roomId, isOwner, live);
   const { split, openSecond, closeSecond, setRatio } = useStageSplit(roomId, isOwner, live);
