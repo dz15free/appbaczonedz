@@ -1,11 +1,12 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Icon } from "@/components/ui/icon";
-import { ChargilyPayButton } from "@/features/paid/chargily-button";
+import { PayMethods } from "@/features/paid/pay-methods";
 import { SupportChatSheet } from "@/features/support/support-chat";
 import { redeemCode, type PaidItemType } from "@/features/paid/paid-access";
 import { itemPath } from "@/features/paid/item-link";
+import { usePayConfig } from "@/features/paid/pay-config";
 
 /* ════════════════════════════════════════════════════════════
    خيارات الشراء — واحدة للغرفة والدورة والملخّص
@@ -20,6 +21,11 @@ export function AccessCodeBox({ uid, onDone, action = "تفعيل" }: { uid: str
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  /* رابط رسالة الكود يحمله معه، فلا يُنقل يدوياً */
+  useEffect(() => {
+    const c = new URLSearchParams(window.location.search).get("code") ?? "";
+    if (/^BZ-[A-Z0-9-]{4,30}$/.test(c)) setCode(c);
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -56,15 +62,16 @@ export function PriceHead({ title, by, price, anchor }: { title: string; by?: st
       <p className="font-display text-[19px] font-extrabold leading-snug text-text-primary"><bdi>{title}</bdi></p>
       {by && <p className="mt-0.5 text-[12.5px] text-text-muted">{by}</p>}
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <div data-app-hide className="min-w-0">{price}</div>
+        <div data-buy-hide className="min-w-0">{price}</div>
         <button type="button" className="bz-buy-jump" onClick={() => document.getElementById(anchor)?.scrollIntoView({ behavior: "smooth", block: "center" })}>
-          <span data-app-hide>إلى الدفع</span><span data-app-only>أدخل الكود</span>
+          <span data-buy-hide>إلى الدفع</span><span data-buy-only>أدخل الكود</span>
         </button>
       </div>
     </div>
   );
 }
 
+const NAME: Record<PaidItemType, string> = { library: "ملخّص", room: "غرفة", course: "دورة" };
 const KIND: Record<PaidItemType, string> = { library: "ملخّص", room: "الدخول إلى غرفة", course: "دورة" };
 const THIS: Record<PaidItemType, string> = { library: "هذا الملخّص", room: "هذه الغرفة", course: "هذه الدورة" };
 
@@ -72,7 +79,7 @@ const THIS: Record<PaidItemType, string> = { library: "هذا الملخّص", r
    Google Play تسمح للتطبيق الذي لا يبيع بأن يذكر الموقع نصّاً بلا رابط. */
 function HowToGetIn({ itemType }: { itemType: PaidItemType }) {
   return (
-    <div data-app-only className="bz-howin">
+    <div data-buy-only className="bz-howin">
       <h4>كيف تحصل على الدخول؟</h4>
       <ol>
         <li>افتح موقع BacZone من متصفّح هاتفك، وادخل بحسابك نفسه.</li>
@@ -90,19 +97,20 @@ export function PurchaseOptions({ itemType, itemId, title, price, uid, onDone, a
   note?: string;
 }) {
   const [support, setSupport] = useState(false);
+  const cfg = usePayConfig();
   return (
     <div className="space-y-3">
-      {/* داخل تطبيق الهاتف: الكود وحده (سياسة Google Play للمحتوى الرقمي) */}
-      <div data-app-hide className="space-y-2.5">
-        <ChargilyPayButton itemType={itemType} itemId={itemId} price={price} />
+      {/* داخل تطبيق الهاتف يُوقف هذا الجزء من لوحة التحكّم عند الحاجة */}
+      <div data-buy-hide className="space-y-2.5">
+        <PayMethods cfg={cfg} itemType={itemType} itemId={itemId} title={title} price={price} kind={NAME[itemType]} />
         <button type="button" onClick={() => setSupport(true)} className="bz-buy-alt">
           <Icon name="chat" size={16} />
-          <span>ما عندكش بطاقة؟ ادفع بالتواصل مع الإدارة</span>
+          <span>عندك سؤال عن الدفع؟ راسل الإدارة</span>
         </button>
       </div>
       <HowToGetIn itemType={itemType} />
       <AccessCodeBox uid={uid} onDone={onDone} action={action} />
-      {note && <p data-app-hide className="text-[11.5px] leading-relaxed text-text-muted">{note}</p>}
+      {note && <p data-buy-hide className="text-[11.5px] leading-relaxed text-text-muted">{note}</p>}
       <SupportChatSheet open={support} onClose={() => setSupport(false)} initialKind="payment"
         draft={`السلام عليكم، أريد شراء ${KIND[itemType]} «${title}» بـ ${price.toLocaleString("en-US")} دج. كيف أدفع؟\nhttps://baczone.app${itemPath(itemType, itemId)}`} />
     </div>

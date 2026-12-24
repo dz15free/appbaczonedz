@@ -11,6 +11,7 @@ import {
   useSupportInfo, listenSupportMessages, sendSupportMessage,
 } from "@/features/support/admin-chat";
 import { RichText } from "@/components/ui/linkify";
+import { getDMAttachment } from "@/features/community/social";
 
 /* ════════════════════════════════════════════════════════════
    زر التواصل مع الإدارة + لوحة الدردشة
@@ -115,7 +116,7 @@ export function SupportChatSheet({
                       }`}
                       dir="auto"
                     >
-                      <RichText text={m.text} compact />
+                      {m.type === "image" || m.type === "file" ? <Attachment uid={user.uid} adminUid={info.adminUid!} msg={m} pay={kind === "payment"} /> : <RichText text={m.text} compact />}
                       <span className={`mt-1 block text-[9px] ${mine ? "text-white/60" : "text-text-muted"}`}>
                         {new Date(m.createdAt).toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })}
                       </span>
@@ -151,6 +152,20 @@ export function SupportChatSheet({
       )}
     </BottomSheet>
   );
+}
+
+function Attachment({ uid, adminUid, msg, pay }: { uid: string; adminUid: string; msg: SupportMessage; pay: boolean }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const id = msg.type === "image" ? msg.attachmentId : undefined;
+  useEffect(() => {
+    let alive = true;
+    if (id) getDMAttachment(uid, adminUid, id, pay).then((d) => { if (alive) setSrc(d); }).catch(() => {});
+    return () => { alive = false; };
+  }, [uid, adminUid, id, pay]);
+  if (!id) return <span>{msg.fileName || "ملفّ"}</span>;
+  if (!src) return <span className="block h-32 w-40 animate-pulse rounded-xl bg-border" />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt={msg.fileName || "صورة"} className="max-h-64 max-w-full rounded-xl" />;
 }
 
 function KindTab({ active, icon, label, onClick }: {

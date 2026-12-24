@@ -230,7 +230,7 @@ export function LiveRoomCard({ room, uid, track }: { room: DiscoveryRoom; uid?: 
           )}
           {paid ? (
             <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-extrabold text-amber-600">
-              <FontAwesomeIcon icon={faLock} className="h-2.5 w-2.5" /> مدفوعة <span data-app-hide>{room.price ? `· ${room.price} دج` : ""}</span>
+              <FontAwesomeIcon icon={faLock} className="h-2.5 w-2.5" /> مدفوعة <span data-buy-hide>{room.price ? `· ${room.price} دج` : ""}</span>
             </span>
           ) : (
             <span className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-extrabold text-emerald-600">مجّانية</span>

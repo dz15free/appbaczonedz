@@ -23,7 +23,11 @@ export function AppModeKeeper() {
   useEffect(() => {
     if (!inApp()) return;
     const html = document.documentElement;
-    const ensure = () => { if (html.getAttribute("data-app") !== "1") html.setAttribute("data-app", "1"); };
+    const ensure = () => {
+      if (html.getAttribute("data-app") === "1") return;
+      html.setAttribute("data-app", "1");
+      try { if (localStorage.getItem("bz-app-pay") === "1") html.setAttribute("data-app-pay", "1"); } catch { /* التخزين مغلق */ }
+    };
     ensure();
     const obs = new MutationObserver(ensure);
     obs.observe(html, { attributes: true, attributeFilter: ["data-app"] });
