@@ -3785,23 +3785,16 @@ body.bz-fullscreen-active .bz-voicebar {
   .bz-article h3 { font-size: 1.05rem; }
 }
 
-/* شارة الإشارة الجماعية @all — تُقرأ «الكل» لا نصّاً خامّاً */
+/* شارة الإشارة الجماعية (@التلاميذ…) — كلمة ملوّنة في سطرها، لا زرّ يرفع السطر */
 .bz-all-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 1px 8px;
-  margin-inline: 1px;
+  padding: .12em .55em .18em;
   border-radius: 999px;
-  font-size: .92em;
   font-weight: 800;
-  line-height: 1.6;
-  color: #7C3AED;
-  background: rgba(124, 58, 237, .1);
-  border: 1px solid rgba(124, 58, 237, .22);
+  color: var(--v9-link, rgb(var(--bz-primary)));
+  background: rgb(var(--bz-primary) / .1);
   white-space: nowrap;
 }
-.bz-all-chip > span { opacity: .6; font-weight: 700; }
+.dark .bz-all-chip { background: rgb(var(--bz-primary) / .26); }
 
 /* ── بطاقات الأدوات ──
    ليست شبكة بطاقات عادية: كل بطاقة تقول ما الأداة **وما تنفعك به**،

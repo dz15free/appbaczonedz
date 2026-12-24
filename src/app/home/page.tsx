@@ -27,6 +27,8 @@ import { DailyPanel } from "@/features/daily/daily-panel";
 import { RoomDiscovery, useSessionReminders } from "@/features/rooms/room-discovery";
 import { listenPosts, votePost, type Post } from "@/features/community/social";
 import { PostAttachments } from "@/features/community/post-attachment";
+import { PostComposer } from "@/features/community/post-composer";
+import { Linkify } from "@/components/ui/linkify";
 import { usePinnedPost, withPinnedFirst } from "@/features/community/pinned";
 import { LiveAvatar } from "@/components/ui/live-avatar";
 import { RoleBadge } from "@/components/ui/role-badge";
@@ -62,8 +64,19 @@ function timeAgo(ts: number) {
   const d = Math.floor(h / 24); return `منذ ${d} يوم`;
 }
 
+/* مقتطف المنشور: أربعة أسطر و220 حرفاً على الأكثر، عند فراغ لا في وسط كلمة.
+   قصّ CSS (`line-clamp`) يأكل أوّل الرابط حين يقع في السطر الأخير من نصّ عربي. */
+function excerptOf(raw: string) {
+  const full = raw.trim().replace(/\n\s*\n+/g, "\n");
+  let text = full.split("\n").slice(0, 4).join("\n");
+  if (text.length > 220) text = text.slice(0, 220).replace(/\s+\S*$/, "");
+  return { text, cut: text.length < full.length };
+}
+
 /* بطاقة منشور */
 const PostCard = memo(function PostCard({ p, uid, pinned }: { p: Post; uid: string; pinned?: boolean }) {
+  const router = useRouter();
+  const excerpt = excerptOf(p.text ?? "");
   return (
     <div className={`rounded-2xl border bg-surface p-4 transition hover:shadow-glass ${pinned ? "bz-pinned-post border-primary/40" : "border-border hover:border-primary/30"}`}>
       {pinned && (
@@ -83,7 +96,13 @@ const PostCard = memo(function PostCard({ p, uid, pinned }: { p: Post; uid: stri
         </div>
       </Link>
       {p.text && (
-        <Link href={`/community/${p.id}`} dir={textDir(p.text)} className="mt-3 block line-clamp-3 text-sm leading-relaxed">{p.text}</Link>
+        /* ليس `<Link>`: داخله روابط (الإشارة إلى شخص، ورابط الحصّة)، ورابط
+           داخل رابط لا يصحّ. وفتحه بلوحة المفاتيح من الترويسة و«تعليق». */
+        <div dir={textDir(p.text)} onClick={() => { if (!window.getSelection()?.toString()) router.push(`/community/${p.id}`); }}
+          className="mt-3 cursor-pointer whitespace-pre-line text-sm leading-relaxed [overflow-wrap:anywhere]">
+          <Linkify text={excerpt.text} mentions={p.mentions} />
+          {excerpt.cut && <span className="whitespace-nowrap font-bold text-text-muted">… عرض المزيد</span>}
+        </div>
       )}
       <PostAttachments post={p} />
       <div className="mt-3 flex items-center gap-4 border-t border-border pt-3 text-sm">
@@ -215,6 +234,11 @@ export default function HomePage() {
 
   if (loading || !user) return <div className="p-10 text-center text-text-muted">جارٍ التحميل...</div>;
   const name = profile?.name || user.displayName || "تلميذ";
+  const composer = (
+    <div className="mb-3">
+      <PostComposer compact me={{ uid: user.uid, name }} isAdmin={profile?.role === "admin"} myRole={profile?.role} />
+    </div>
+  );
   const feedPosts = withPinnedFirst(posts, pinnedPost).slice(0, 6);
 
   return (
@@ -256,6 +280,7 @@ export default function HomePage() {
               <h2 className="font-display text-lg font-extrabold">آخر المنشورات</h2>
               <Link href="/community" className="text-sm font-semibold text-primary hover:underline">عرض الكل</Link>
             </div>
+            {composer}
             {feedPosts.length === 0 ? (
               <div className="rounded-2xl border border-border bg-surface py-10 text-center text-text-muted">
                 <FontAwesomeIcon icon={faComments} className="h-8 w-8 opacity-40" />
@@ -378,6 +403,7 @@ export default function HomePage() {
             <h2 className="font-display text-lg font-extrabold">آخر المنشورات</h2>
             <Link href="/community" className="text-sm font-semibold text-primary hover:underline">عرض الكل</Link>
           </div>
+          {composer}
           {feedPosts.length === 0 ? (
             <div className="rounded-2xl border border-border bg-surface py-10 text-center text-text-muted">
               <FontAwesomeIcon icon={faComments} className="h-8 w-8 opacity-40" />

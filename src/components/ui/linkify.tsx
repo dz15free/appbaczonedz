@@ -175,7 +175,7 @@ export function Linkify({ text, className, mentions }: {
       if (part.group) {
         out.push(
           <span key={`a${si}-${pi}`} className="bz-all-chip">
-            <span aria-hidden>@</span>{part.group}
+            @{part.group}
           </span>,
         );
         return;
