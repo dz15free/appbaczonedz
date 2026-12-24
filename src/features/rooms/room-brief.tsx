@@ -62,21 +62,20 @@ export function PaidRoomGate({ room, uid, onUnlocked }: { room: Room; uid: strin
       <div className="bz-gate-grid">
         <div className="bz-gate-main">
           <header>
-            <span className="bz-gate-tag"><Icon name="lock" size={13} /><span data-app-hide>غرفة مدفوعة</span><span data-app-only>تُفتح بكود وصول</span></span>
+            <span className="bz-gate-tag"><Icon name="lock" size={13} /><span data-app-hide>غرفة مدفوعة</span><span data-app-only>تُفتح بكود دخول</span></span>
             <h1><bdi>{room.name}</bdi></h1>
           </header>
           <RoomBrief room={room} />
         </div>
         <aside id="bz-gate-buy" className="bz-gate-buy">
           <p data-app-hide className="bz-gate-price">{price} <small>دج</small></p>
-          <p data-app-only className="mb-3 text-[13px] leading-relaxed text-text-muted">أدخل الكود الذي عندك لتفتح الغرفة.</p>
-          <PurchaseOptions itemType="room" itemId={room.id} price={room.price ?? 0} uid={uid} onDone={onUnlocked} action="ادخل"
+          <PurchaseOptions itemType="room" itemId={room.id} title={room.name} price={room.price ?? 0} uid={uid} onDone={onUnlocked} action="ادخل"
             note="تُفتح الغرفة فور تأكّد الدفع، ويبقى دخولك إليها." />
         </aside>
       </div>
       <div className="bz-gate-bar">
         <span data-app-hide>{price} <small>دج</small></span>
-        <button type="button" className="bz-buy-main" onClick={toBuy}><span data-app-hide>احصل على الدخول</span><span data-app-only>أدخل كود الوصول</span></button>
+        <button type="button" className="bz-buy-main" onClick={toBuy}><span data-app-hide>احصل على الدخول</span><span data-app-only>كيف أدخل؟</span></button>
       </div>
     </main>
   );

@@ -68,8 +68,8 @@ export function CoursePrice({ course, size = "sm" }: { course: Pick<Course, "typ
   }
   return (
     <span className="inline-flex items-baseline gap-2">
-      {/* داخل التطبيق لا سعر (سياسة Google Play للمحتوى الرقمي): «بكود وصول». */}
-      <span data-app-only className={`font-extrabold text-text-primary ${size === "lg" ? "text-lg" : "text-sm"}`}>بكود وصول</span>
+      {/* داخل التطبيق لا سعر (سياسة Google Play للمحتوى الرقمي): «بكود دخول». */}
+      <span data-app-only className={`font-extrabold text-text-primary ${size === "lg" ? "text-lg" : "text-sm"}`}>بكود دخول</span>
       <span data-app-hide className={`font-extrabold text-text-primary ${size === "lg" ? "text-2xl" : "text-sm"}`}>
         {(course.price ?? 0).toLocaleString("en-US")} دج
       </span>
@@ -241,7 +241,7 @@ export function CoursePurchaseSheet({
               )}
             </div>
             <div className="bz-buy-card" id={`buy-${course.id}`}>
-              <PurchaseOptions itemType="course" itemId={course.id} price={course.price ?? 0} uid={uid} onDone={() => setDone(true)}
+              <PurchaseOptions itemType="course" itemId={course.id} title={course.title} price={course.price ?? 0} uid={uid} onDone={() => setDone(true)}
                 note="بعد تأكّد الدفع تُفتح لك الدورة كاملة ويصلك إشعار." />
             </div>
           </>

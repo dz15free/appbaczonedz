@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ref, onValue } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
 import { Icon } from "@/components/ui/icon";
+import { itemPath } from "@/features/paid/item-link";
 
 /* ════════════════════════════════════════════════════════════
    بعد الدفع الناجح
@@ -20,8 +21,18 @@ import { Icon } from "@/components/ui/icon";
 export default function PaySuccessPage() {
   const [status, setStatus] = useState<"waiting" | "paid" | "slow">("waiting");
 
+  /* من دفع لغرفة يعود إليها، لا إلى المكتبة */
+  const [target, setTarget] = useState<{ href: string; label: string }>({ href: "/library", label: "إلى المكتبة" });
+
   useEffect(() => {
-    const orderId = new URLSearchParams(window.location.search).get("order");
+    const params = new URLSearchParams(window.location.search);
+    const type = params.get("type");
+    const item = params.get("item") ?? "";
+    if (/^[\w-]{6,80}$/.test(item)) {
+      if (type === "room") setTarget({ href: itemPath("room", item), label: "ادخل الغرفة" });
+      if (type === "course") setTarget({ href: itemPath("course", item), label: "افتح الدورة" });
+    }
+    const orderId = params.get("order");
     if (!orderId) { setStatus("slow"); return; }
 
     const unsub = onValue(ref(rtdb, `chargilyOrders/${orderId}/status`), (snap) => {
@@ -50,15 +61,15 @@ export default function PaySuccessPage() {
 
         <p className="mt-2 text-sm leading-relaxed text-text-muted">
           {status === "paid"
-            ? "فُتح لك المحتوى. يمكنك الوصول إليه الآن من مكانه."
+            ? "فُتح لك المحتوى، ووصلك كود الدخول ووصل الدفع في «الرسائل»."
             : status === "slow"
               ? "قد يستغرق التأكيد دقيقة. إن لم يُفتح المحتوى بعدها، تواصل مع الإدارة ومعك رقم العملية."
               : "لحظة من فضلك — نتلقّى تأكيد البنك."}
         </p>
 
         <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-          <Link href="/library" className="flex-1 rounded-xl bg-[var(--bz-blue)] py-2.5 text-sm font-bold text-white">
-            إلى المكتبة
+          <Link href={target.href} className="flex-1 rounded-xl bg-[var(--bz-blue)] py-2.5 text-sm font-bold text-white">
+            {target.label}
           </Link>
           <Link href="/home" className="flex-1 rounded-xl border border-border py-2.5 text-sm font-bold text-text-muted">
             الرئيسية

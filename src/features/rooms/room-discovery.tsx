@@ -333,7 +333,7 @@ export function RoomAccessSheet({
           <>
             <RoomBrief room={room} />
             <div className="bz-buy-card" id={`buy-${room.id}`}>
-              <PurchaseOptions itemType="room" itemId={room.id} price={room.price ?? 0} uid={uid} onDone={() => setDone(true)}
+              <PurchaseOptions itemType="room" itemId={room.id} title={room.name} price={room.price ?? 0} uid={uid} onDone={() => setDone(true)}
                 note="تُفتح الغرفة فور تأكّد الدفع، ويبقى دخولك إليها." />
             </div>
           </>

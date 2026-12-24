@@ -327,7 +327,7 @@ export function RoomControlBar(p: RoomControlBarProps) {
     { id: "focus", icon: p.focusActive ? "collapse" : "expand", label: p.focusActive ? "إنهاء التركيز" : "وضع التركيز", active: p.focusActive, onClick: p.onFocus },
     ...(p.onShare ? [{ id: "share", icon: "share" as IconName, label: "مشاركة الرابط", onClick: p.onShare }] : []),
     ...(p.onInvite ? [{ id: "invite", icon: "users" as IconName, label: "دعوة أصدقاء", onClick: p.onInvite }] : []),
-    ...(p.onAccessCode ? [{ id: "code", icon: "lock" as IconName, label: "كود وصول", tone: "amber" as const, onClick: p.onAccessCode }] : []),
+    ...(p.onAccessCode ? [{ id: "code", icon: "lock" as IconName, label: "كود دخول", tone: "amber" as const, onClick: p.onAccessCode }] : []),
     ...(p.onBrief ? [{ id: "brief", icon: "page" as IconName, label: "نبذة للمشتري", onClick: p.onBrief }] : []),
     ...(p.isOwner && p.onSaveCard ? [{ id: "save", icon: "plus" as IconName, label: "احفظ بطاقة", onClick: p.onSaveCard }] : []),
   ];

@@ -18,9 +18,11 @@ import { RichText } from "@/components/ui/linkify";
 ════════════════════════════════════════════════════════════ */
 
 export function SupportChatSheet({
-  open, onClose, initialKind = "general",
+  open, onClose, initialKind = "general", draft = "",
 }: {
   open: boolean; onClose: () => void; initialKind?: SupportKind;
+  /** نصّ مقترح في خانة الكتابة، يعدّله المستخدم قبل الإرسال */
+  draft?: string;
 }) {
   const { user } = useAuth();
   const info = useSupportInfo();
@@ -30,7 +32,11 @@ export function SupportChatSheet({
   const [busy, setBusy] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { if (open) setKind(initialKind); }, [open, initialKind]);
+  useEffect(() => {
+    if (!open) return;
+    setKind(initialKind);
+    if (draft) setText((t) => t || draft);
+  }, [open, initialKind, draft]);
 
   useEffect(() => {
     if (!open || !user || !info.adminUid) { setList([]); return; }
@@ -127,7 +133,7 @@ export function SupportChatSheet({
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-              rows={1}
+              rows={draft && text === draft ? 3 : 1}
               dir="auto"
               placeholder="اكتب رسالتك..."
               className="max-h-24 min-h-[42px] flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"

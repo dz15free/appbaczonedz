@@ -252,8 +252,8 @@ export default function LibraryPage() {
                         <input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })}
                           placeholder="2000" min="1"
                           className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:border-primary" />
-                        <p data-app-hide className="mt-1.5 text-[11px] leading-relaxed text-text-muted">يدفع التلميذ بالبطاقة الذهبية أو CIB ويُفتح له الملفّ (السعر من 75 دج فما فوق)، أو يأخذ كود وصول من الإدارة.</p>
-                        <p data-app-only className="mt-1.5 text-[11px] leading-relaxed text-text-muted">يُفتح هذا المصدر بكود وصول.</p>
+                        <p data-app-hide className="mt-1.5 text-[11px] leading-relaxed text-text-muted">يدفع التلميذ بالبطاقة الذهبية أو CIB ويُفتح له الملفّ (السعر من 75 دج فما فوق)، أو يأخذ كود دخول من الإدارة.</p>
+                        <p data-app-only className="mt-1.5 text-[11px] leading-relaxed text-text-muted">يُفتح هذا المصدر بكود دخول.</p>
                       </div>
                     )}
                   </div>
@@ -377,7 +377,7 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
             {e.chapter && <span className="rounded-full bg-border px-2 py-0.5 text-[10px] text-text-muted">{e.chapter}</span>}
             {e.isPaid && (
               <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold text-amber-600">
-                <FontAwesomeIcon icon={faLock} className="h-2.5 w-2.5" /> <span data-app-hide>{e.price} دج</span><span data-app-only>بكود</span>
+                <FontAwesomeIcon icon={faLock} className="h-2.5 w-2.5" /> <span data-app-hide>{e.price} دج</span><span data-app-only>بكود دخول</span>
               </span>
             )}
           </div>
@@ -480,7 +480,7 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
           )}
           {e.isPaid && isOwnerOrAdmin && (
             <button onClick={() => setShowGen(true)}
-              title="توليد كود وصول"
+              title="توليد كود دخول"
               className="grid h-8 w-full place-items-center rounded-lg bg-amber-400/15 text-amber-600 hover:bg-amber-400/25">
               <FontAwesomeIcon icon={faKey} className="h-3.5 w-3.5" />
             </button>
@@ -517,7 +517,7 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
                 { icon: "timer", label: "أُضيف", value: new Date(e.createdAt).toLocaleDateString("ar-DZ-u-nu-latn", { day: "numeric", month: "long", year: "numeric" }) },
               ]} />
             <div className="bz-buy-card" id={`buy-${e.id}`}>
-              <PurchaseOptions itemType="library" itemId={e.id} price={e.price ?? 0} uid={uid} onDone={() => setShowBuy(false)} action="افتح"
+              <PurchaseOptions itemType="library" itemId={e.id} title={e.title} price={e.price ?? 0} uid={uid} onDone={() => setShowBuy(false)} action="افتح"
                 note="يُفتح الملفّ فور تأكّد الدفع ويبقى في حسابك." />
             </div>
           </div>
@@ -534,7 +534,7 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
       {showGen && (
         <div className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/5 p-3">
           <div className="mb-2 flex items-center justify-between">
-            <p className="text-xs font-bold">🔑 توليد كود وصول لتلميذ</p>
+            <p className="text-xs font-bold">🔑 توليد كود دخول لتلميذ</p>
             <button onClick={() => { setShowGen(false); setGenCode(""); }} className="text-text-muted hover:text-danger">
               <FontAwesomeIcon icon={faXmark} className="h-3.5 w-3.5" />
             </button>
