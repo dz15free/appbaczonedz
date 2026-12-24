@@ -14,11 +14,20 @@
 
 const KEY = "bz-chunk-reload-at";
 
+/** ملفّ من نسخة سابقة أخذ مكان الجديد: يطلب webpack وحدة لا وجود لها، فيقع
+    TypeError في ملفّه هو («e[a] is not a function»). علاجه التحميل الكامل أيضاً. */
+function isMissingModule(error: object): boolean {
+  if (!(error instanceof TypeError)) return false;
+  const frame = (error.stack ?? "").split("\n").find((l) => l.includes("://")) ?? "";
+  return /\/_next\/static\/chunks\/webpack-/.test(frame);
+}
+
 export function isChunkLoadError(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
   const e = error as { name?: string; message?: string };
   return (
     e.name === "ChunkLoadError" ||
+    isMissingModule(error) ||
     /Loading (CSS )?chunk [\w-]+ failed|Failed to fetch dynamically imported module|error loading dynamically imported module/i
       .test(e.message ?? "")
   );
