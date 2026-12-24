@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { splitMentions, type MentionMap } from "@/features/community/mentions";
+import { splitGroupMentions } from "@/features/community/group-mention";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faLink } from "@fortawesome/free-solid-svg-icons";
 
@@ -168,20 +169,18 @@ export function Linkify({ text, className, mentions }: {
       );
       return;
     }
-    /* `@all` تُعرض شارة «الكل» أنيقة لا نصّاً خامّاً.
-       ليست إشارة إلى شخص فلا `uid` لها، ولذلك تُعالَج هنا لا في خريطة
-       الإشارات. والتقسيم يحترم حدود الكلمة فلا يلتقط `@allan`. */
-    const parts = seg.text.split(/(@all)(?=\s|$|[.,!؟:])/gi);
-    parts.forEach((part, pi) => {
-      if (/^@all$/i.test(part) && (!parts[pi - 1] || /\s$/.test(parts[pi - 1]))) {
+    /* الإشارة الجماعية (@الأساتذة، @التلاميذ، @الجميع) شارة لا نصّ خامّ.
+       ليست إشارة إلى شخص فلا `uid` لها، ولذلك تُعالَج هنا. */
+    splitGroupMentions(seg.text).forEach((part, pi) => {
+      if (part.group) {
         out.push(
           <span key={`a${si}-${pi}`} className="bz-all-chip">
-            <span aria-hidden>@</span>الكل
+            <span aria-hidden>@</span>{part.group}
           </span>,
         );
         return;
       }
-      out.push(...linkifyPlain(part, `s${si}-${pi}`));
+      out.push(...linkifyPlain(part.text, `s${si}-${pi}`));
     });
   });
 

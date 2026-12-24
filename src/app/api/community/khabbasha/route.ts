@@ -29,6 +29,7 @@ export const runtime = "nodejs";
 
    الحراسة:
    - التلميذ صاحب المنشور فقط، ومنشور عمره أقلّ من ربع ساعة.
+   - منشورات الأساتذة والإدارة لا تُجاب: للتلاميذ فقط.
    - المنشورات الخاصّة لا تُقرأ.
    - ردّ واحد لكلّ منشور: الحقل `khabbashaAt` يُكتب قبل استدعاء النموذج.
    - DAILY_LIMIT ردوداً لكلّ تلميذ في 24 ساعة.
@@ -73,6 +74,12 @@ export async function POST(req: NextRequest) {
 
   const post = await dbGet<StoredPost>(`community/posts/${postId}`).catch(() => null);
   if (!post || post.authorId !== uid) return Response.json({ ok: false }, { status: 403 });
+
+  /* التلاميذ وحدهم: سؤال الأستاذ لتلاميذه تمرين مقصود، والجواب الآليّ تحته
+     يفسده. والإدارة كذلك. الدور من القاعدة لا من المنشور. وإن تعذّرت
+     قراءته لا نردّ. */
+  const role = await dbGet<string>(`users/${uid}/role`).catch(() => "unknown");
+  if (role && role !== "student") return Response.json({ ok: true, queued: false, reason: "staff" });
 
   const now = Date.now();
   const text = stripFileLink(post.text ?? "").trim();

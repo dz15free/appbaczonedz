@@ -1,8 +1,9 @@
 "use client";
 
 import { toast, errorText } from "@/components/ui/toast";
-import { Fragment, useEffect, useRef, useState } from "react";
-import { hasAllMention, canBroadcast, sendBroadcast } from "@/features/notifications/broadcast";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { GROUP_MENTIONS, audienceOf } from "@/features/community/group-mention";
+import { authHeader } from "@/lib/firebase/auth-header";
 import Link from "next/link";
 import { textDir } from "@/lib/text-dir";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -63,6 +64,7 @@ import {
   type Post,
   type Person,
   type Thread,
+  listTeachers,
 } from "@/features/community/social";
 import { RichText } from "@/components/ui/linkify";
 import { VisitorIntro } from "@/features/landing/visitor-intro";
@@ -207,6 +209,18 @@ function Feed({ me, isAdmin, myRole, track }: {
   const [subjectFilter, setSubjectFilter] = useState("");
   const [postSubject, setPostSubject] = useState("");
   const [friends, setFriends] = useState<Person[]>([]);
+  /* الإدارة تشير إلى أيّ أستاذ ولو لم يكن صديقاً: تُنسّق معهم في المنشورات */
+  const [teachers, setTeachers] = useState<Person[]>([]);
+  useEffect(() => {
+    if (!isAdmin) return;
+    let alive = true;
+    void listTeachers().then((l) => { if (alive) setTeachers(l); }).catch(() => {});
+    return () => { alive = false; };
+  }, [isAdmin]);
+  const mentionable = useMemo(() => {
+    const seen = new Set([me.uid]);
+    return [...friends, ...teachers].filter((p) => !seen.has(p.uid) && !!seen.add(p.uid));
+  }, [friends, teachers, me.uid]);
   const [sent, setSent] = useState<Record<string, boolean>>({});
   const [sentSet, setSentSet] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState<{ kind: "image" | "file"; dataUrl: string; name: string } | null>(null);
@@ -297,20 +311,21 @@ function Feed({ me, isAdmin, myRole, track }: {
     try {
       const newPostId = await createPost(me.uid, me.name, text, pending ?? undefined, visibility, postSubject || undefined, myRole, media, mentions);
 
-      /* @all — بثّ واحد لا إشعار لكل مستخدم.
-         الصلاحية تُفحص هنا للتجربة، وقواعد قاعدة البيانات هي الحارس
-         الحقيقي: الأدمن وحده يكتب بثّ الموقع. */
-      if (hasAllMention(text) && canBroadcast(myRole, "site")) {
-        await sendBroadcast({
-          type: "announcement",
-          text: `${me.name}: ${text.replace(/@all/gi, "").trim()}`.slice(0, 300),
-          link: typeof newPostId === "string" ? `/community/${newPostId}` : "/community",
-          scope: "site",
-          fromUid: me.uid,
-          fromName: me.name,
-          // يُربط بالمنشور فيُحذف معه
-          sourceId: typeof newPostId === "string" ? newPostId : undefined,
-        });
+      /* إشارة جماعية (@الأساتذة، @التلاميذ، @الجميع): للإدارة، والخادم
+         يتحقّق من الدور ومن النصّ. المنشور نُشر فعلاً، ففشل الإشعار
+         يُقال ولا يُلغيه. */
+      const group = isAdmin && visibility === "public" ? audienceOf(text) : null;
+      if (group && newPostId) {
+        void (async () => {
+          const res = await fetch("/api/community/group-mention", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...(await authHeader()) },
+            body: JSON.stringify({ postId: newPostId }),
+            keepalive: true,
+          }).then((r) => (r.ok ? (r.json() as Promise<{ count?: number }>) : null)).catch(() => null);
+          if (res?.count) toast.success(`وصل الإشعار إلى ${res.count} حساباً`);
+          else toast.error("نُشر المنشور، لكن تعذّر إرسال الإشعار الجماعي.");
+        })();
       }
       setText("");
       setMentions({});
@@ -378,7 +393,8 @@ function Feed({ me, isAdmin, myRole, track }: {
               value={text}
               onChange={setText}
               onMentionsChange={setMentions}
-              candidates={friends}
+              candidates={mentionable}
+              groups={isAdmin ? GROUP_MENTIONS : undefined}
               rows={2}
               ariaLabel="اكتب منشوراً"
               placeholder="شارك سؤالاً أو فكرة أو ملخّصاً… واستعمل @ للإشارة"
@@ -386,6 +402,27 @@ function Feed({ me, isAdmin, myRole, track }: {
             />
           </div>
         </div>
+
+        {/* إشارة جماعية — للإدارة، وفي المنشور العامّ وحده */}
+        {isAdmin && visibility === "public" && (
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className="text-[11.5px] font-bold text-text-muted">أشعِر:</span>
+            {GROUP_MENTIONS.map((g) => {
+              const on = text.includes(`@${g.name}`);
+              return (
+                <button key={g.audience} type="button" title={g.hint} aria-pressed={on}
+                  onClick={() => setText((t) => on
+                    ? t.replace(`@${g.name}`, "").replace(/ {2,}/g, " ").trimStart()
+                    : `@${g.name} ${t}`)}
+                  className={`min-h-9 rounded-full border px-3 text-[12px] font-bold transition ${
+                    on ? "border-primary bg-primary text-white" : "border-border text-text-muted hover:border-primary hover:text-primary"
+                  }`}>
+                  @{g.name}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* معاينة المرفق */}
         {(pending || preparing) && (

@@ -1,35 +1,20 @@
 "use client";
 
-import { push, ref, onValue, query, limitToLast, get, set } from "firebase/database";
+import { ref, onValue, query, limitToLast, get, set } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
 import type { AppNotification } from "@/features/community/social";
 
 /* ════════════════════════════════════════════════════════════
-   الإشارة الجماعية @all
+   البثّ العامّ — القراءة
 
-   ── لماذا بثّ واحد لا إشعار لكل عضو ──
+   سجلّ واحد في `broadcasts` يقرؤه كلّ مستخدم، و«مقروء» عنده هو
+   (`broadcastReads/{uid}/{id}`).
 
-   الطريقة المباشرة أن نكتب إشعاراً في `notifications/{uid}` لكل مستخدم.
-   بألف تلميذ = **ألف كتابة في نداء واحد**، ومع نموّ المنصّة تلتهم حصّة
-   Firebase وتتعثّر العملية في منتصفها — فيصل الإشعار لبعضهم دون بعض،
-   ولا سبيل للتراجع.
-
-   فنكتب **سجلّاً واحداً** في `broadcasts`، ويقرؤه كل مستخدم من طرفه
-   ويدمجه مع إشعاراته. تكلفة الكتابة ثابتة مهما بلغ عدد التلاميذ.
-
-   و«مقروء» يُحفظ عند القارئ (`broadcastReads/{uid}/{id}`) لا في البثّ
-   نفسه — وإلّا احتاج كل قارئ صلاحية الكتابة في سجلّ يراه الجميع.
-
-   ── الصلاحيات ──
-   الأدمن: في كل الموقع.
-   الأستاذ: داخل غرفته أو مجموعته فقط (نطاق محدَّد).
-   التلميذ: لا — وإلّا صارت أداة إزعاج جماعي بيد أي حساب.
-
-   والقرار **لا يُؤخذ من الواجهة**: القواعد تتحقّق من الدور في قاعدة
-   البيانات، والدالّة هنا للتجربة فقط.
+   ⚠️ لم يعد الموقع يكتب فيه: الإشارة الجماعية في المنشورات صارت إشعاراً
+   في صندوق كلّ شخص (community/group-mention.ts ومساره على الخادم)، لأنّ
+   البثّ لا يميّز الأساتذة من التلاميذ ولا يرنّ على الهاتف. تبقى القراءة
+   للسجلّات السابقة، ولأنّ تطبيق الهاتف يقرؤها.
 ════════════════════════════════════════════════════════════ */
-
-export const ALL_TOKEN = "@all";
 
 export interface Broadcast {
   id: string;
@@ -46,23 +31,6 @@ export interface Broadcast {
   sourceId?: string;
 }
 
-/** هل يملك هذا المستخدم حقّ الإشارة الجماعية في هذا النطاق؟ */
-export function canBroadcast(
-  role: string | undefined,
-  scope: Broadcast["scope"],
-  isScopeOwner?: boolean,
-): boolean {
-  if (role === "admin") return true;
-  // الأستاذ داخل ما يملكه فقط
-  if (role === "teacher" && scope !== "site") return Boolean(isScopeOwner);
-  return false;
-}
-
-/** هل يحوي النصّ إشارة جماعية؟ (كلمة مستقلّة لا جزءاً من كلمة) */
-export function hasAllMention(text: string): boolean {
-  return /(^|\s)@all(\s|$|[.,!؟:]);?/i.test(text ?? "");
-}
-
 /* حذف بثّ منشور معيّن.
    الإشعار المرتبط بمنشور محذوف يقود إلى صفحة مفقودة، وهو أسوأ من عدم
    وجوده. فنحذفه مع مصدره. */
@@ -75,15 +43,6 @@ export async function deleteBroadcastsFor(sourceId: string) {
       await set(ref(rtdb, `broadcasts/${id}`), null);
     }
   }
-}
-
-export async function sendBroadcast(b: Omit<Broadcast, "id" | "createdAt">) {
-  const r = await push(ref(rtdb, "broadcasts"), {
-    ...b,
-    text: b.text.slice(0, 300),
-    createdAt: Date.now(),
-  });
-  return r.key ?? "";
 }
 
 /**
