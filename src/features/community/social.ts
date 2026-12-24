@@ -815,6 +815,16 @@ export async function clearNotifications(uid: string) {
   if (Object.keys(updates).length > 0) await update(ref(rtdb, `notifications/${uid}`), updates);
 }
 
+/** أساتذة المنصّة — لقائمة الإشارة (@) عند الإدارة */
+export async function listTeachers(): Promise<Person[]> {
+  const snap = await get(query(ref(rtdb, "users"), orderByChild("role"), equalTo("teacher")));
+  const val = (snap.val() as Record<string, { name?: string }> | null) ?? {};
+  return Object.entries(val)
+    .filter(([, u]) => Boolean(u?.name))
+    .map(([uid, u]) => ({ uid, name: u.name! }))
+    .sort((a, b) => a.name.localeCompare(b.name, "ar"));
+}
+
 /* ═══════════════════════════════
    اقتراح الأصدقاء
 ═══════════════════════════════ */

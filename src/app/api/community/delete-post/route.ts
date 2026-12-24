@@ -1,5 +1,5 @@
 import { bearerUid, isDbKey } from "@/lib/firebase/server-auth";
-import { dbGet, dbUpdate, isServerDbReady } from "@/lib/firebase/server-db";
+import { dbGet, dbKeys, dbUpdate, isServerDbReady } from "@/lib/firebase/server-db";
 import { postWipe } from "@/lib/community-server";
 
 export const runtime = "nodejs";
@@ -24,7 +24,12 @@ export async function POST(req: Request) {
     if (authorId !== uid && (await dbGet<string>(`users/${uid}/role`)) !== "admin") {
       return Response.json({ error: "لا تملك حذف هذا المنشور." }, { status: 403 });
     }
-    await dbUpdate("", await postWipe([postId]));
+    const wipe = await postWipe([postId]);
+    /* إشارة جماعية: إشعارها في صندوق كلّ شخص بمفتاح المنشور، ويذهب معه */
+    if (await dbGet<number>(`community/posts/${postId}/groupMentionAt`)) {
+      for (const id of await dbKeys("notifications")) wipe[`notifications/${id}/${postId}`] = null;
+    }
+    await dbUpdate("", wipe);
     return Response.json({ ok: true });
   } catch {
     return Response.json({ error: "تعذّر الحذف. أعد المحاولة." }, { status: 500 });

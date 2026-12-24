@@ -7,6 +7,12 @@ import {
   type MentionMap,
 } from "@/features/community/mentions";
 import type { Person } from "@/features/community/social";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faUsers } from "@fortawesome/free-solid-svg-icons";
+
+/** إشارة إلى فئة لا إلى شخص: تُدرج في النصّ ولا تُسجَّل في خريطة الأشخاص */
+export interface GroupOption { name: string; hint: string }
+type Option = Person & { hint?: string; group?: boolean };
 
 /* ════════════════════════════════════════════════════════════
    حقل كتابة يدعم الإشارة (@)
@@ -33,6 +39,7 @@ export function MentionInput({
   value,
   onChange,
   candidates,
+  groups,
   onMentionsChange,
   onSubmit,
   placeholder,
@@ -46,6 +53,8 @@ export function MentionInput({
   onChange: (next: string) => void;
   /** من يمكن الإشارة إليهم: أصدقاء، أو أعضاء المجموعة */
   candidates: Person[];
+  /** فئات يشار إليها دفعة واحدة (الإدارة) — تظهر أوّل القائمة */
+  groups?: GroupOption[];
   /** يُنادى بالخريطة المنقّاة عند كل تغيير — يحفظها الأب مع النصّ */
   onMentionsChange?: (m: MentionMap) => void;
   /** Enter بلا Shift يُرسل — ولا يُرسل ما دام المنتقي مفتوحاً */
@@ -69,14 +78,16 @@ export function MentionInput({
 
   const probe = useMemo(() => activeMentionQuery(value, caret), [value, caret]);
 
-  const matches = useMemo(() => {
+  const matches = useMemo<Option[]>(() => {
     if (!probe) return [];
     const q = probe.query.trim().toLowerCase();
-    const list = q
-      ? candidates.filter((c) => c.name.toLowerCase().includes(q))
-      : candidates;
+    const options: Option[] = [
+      ...(groups ?? []).map((g) => ({ uid: `group:${g.name}`, name: g.name, hint: g.hint, group: true })),
+      ...candidates,
+    ];
+    const list = q ? options.filter((c) => c.name.toLowerCase().includes(q)) : options;
     return list.slice(0, MAX_SHOWN);
-  }, [probe, candidates]);
+  }, [probe, candidates, groups]);
 
   useEffect(() => {
     const should = Boolean(probe) && matches.length > 0;
@@ -94,10 +105,10 @@ export function MentionInput({
     onMentionsChange?.(pruneMentions(next, picked.current));
   }
 
-  function choose(p: Person) {
+  function choose(p: Option) {
     if (!probe) return;
     const res = applyMention(value, probe.at, caret, p.name);
-    picked.current = { ...picked.current, [p.uid]: p.name };
+    if (!p.group) picked.current = { ...picked.current, [p.uid]: p.name };
     emit(res.text);
     setOpen(false);
     /* إعادة المؤشّر بعد الاسم — بلاها يعود إلى آخر النصّ فيفقد المستخدم
@@ -161,8 +172,13 @@ export function MentionInput({
                   i === active ? "bg-primary/10" : "hover:bg-primary/5"
                 }`}
               >
-                <LiveAvatar uid={m.uid} name={m.name} size="sm" />
-                <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-text">{m.name}</span>
+                {m.group
+                  ? <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><FontAwesomeIcon icon={faUsers} className="h-3.5 w-3.5" /></span>
+                  : <LiveAvatar uid={m.uid} name={m.name} size="sm" />}
+                <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-text">
+                  {m.name}
+                  {m.hint && <span className="ms-1.5 text-[11px] font-semibold text-text-muted">{m.hint}</span>}
+                </span>
               </button>
             </li>
           ))}

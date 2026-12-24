@@ -76,12 +76,22 @@ export async function dbPush(path: string, value: unknown): Promise<string> {
   return data.name ?? "";
 }
 
-/** مفاتيح السجلّات التي يساوي حقلُها قيمةً (يحتاج `.indexOn` على الحقل) */
-export async function dbQueryKeys(path: string, child: string, value: string): Promise<string[]> {
+/** السجلّات التي يساوي حقلُها قيمةً (يحتاج `.indexOn` على الحقل) */
+export async function dbQuery<T>(path: string, child: string, value: string): Promise<Record<string, T>> {
   const clean = safePath(path);
   const q = `orderBy=${encodeURIComponent(JSON.stringify(child))}&equalTo=${encodeURIComponent(JSON.stringify(value))}`;
   const res = await fetch(`${DB}/${clean}.json?${q}&auth=${encodeURIComponent(SECRET)}`, { cache: "no-store" });
   if (!res.ok) throw new Error(`db query ${path}: ${res.status}`);
-  const data = (await res.json()) as Record<string, unknown> | null;
-  return data ? Object.keys(data) : [];
+  return ((await res.json()) as Record<string, T> | null) ?? {};
+}
+
+export async function dbQueryKeys(path: string, child: string, value: string): Promise<string[]> {
+  return Object.keys(await dbQuery(path, child, value));
+}
+
+/** المفاتيح وحدها، بلا تنزيل ما تحتها */
+export async function dbKeys(path: string): Promise<string[]> {
+  const res = await fetch(`${url(path)}&shallow=true`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`db keys ${path}: ${res.status}`);
+  return Object.keys(((await res.json()) as Record<string, unknown> | null) ?? {});
 }
