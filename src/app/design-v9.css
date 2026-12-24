@@ -482,6 +482,42 @@
 .bz-roomcard-subject { background: var(--v9-tint-blue); color: var(--v9-link); }
 .bz-roomcard:hover .bz-roomcard-go { color: var(--v9-link); }
 
+/* الجلسات القادمة: التاريخ ثمّ العنوان والوقت، وشريط سفليّ للمادّة والدخول.
+   minmax(0,1fr) ضروريّة: بدونها يمدّد الاسمُ الطويل العمودَ فتُقصّ البطاقة في الهاتف. */
+.bz-sess-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+@media (min-width: 640px) { .bz-sess-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.bz-sess {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto; column-gap: 14px;
+  min-width: 0; padding: 14px 14px 10px; border: 1px solid var(--v9-line); border-radius: 18px; background: var(--bz-surface);
+}
+.bz-sess-date {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; align-self: start;
+  width: 54px; min-height: 58px; padding: 6px 4px; border-radius: 14px; background: var(--v9-tint-blue); color: var(--v9-link);
+}
+.bz-sess-date b { font-family: var(--font-display); font-size: 21px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.bz-sess-date span { font-size: 11.5px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+.bz-sess-body { min-width: 0; }
+.bz-sess-title {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+  font-family: var(--font-display); font-size: 15px; font-weight: 700; line-height: 1.55; color: var(--bz-ink);
+}
+.bz-sess-line { display: flex; align-items: center; gap: 7px; min-width: 0; margin-top: 3px; font-size: 12.5px; line-height: 1.6; color: var(--bz-ink-2); }
+.bz-sess-line svg { flex-shrink: 0; color: var(--bz-ink-3); }
+.bz-sess-owner { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bz-sess-foot {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 48px; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--v9-line);
+}
+.bz-sess-tags { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; font-size: 12px; line-height: 1.7; }
+.bz-sess-act { display: flex; align-items: center; gap: 4px; margin-inline-start: auto; }
+.bz-sess-count { font-size: 13px; font-weight: 700; color: var(--v9-link); white-space: nowrap; }
+.bz-sess-join {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 18px; border-radius: 12px;
+  background: var(--v9-blue); color: #fff; font-size: 13.5px; font-weight: 700; white-space: nowrap;
+}
+.bz-sess-del { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--bz-ink-3); }
+.bz-sess-del:hover { color: var(--danger, #c0392b); background: color-mix(in srgb, currentColor 10%, transparent); }
+
 .bz-rooms-empty { border-radius: 28px; border: 1.5px dashed color-mix(in srgb, var(--v9-blue) 30%, var(--v9-line)); background: var(--v9-tint-blue); }
 .bz-rooms-empty .bz-room-mark { width: 52px; height: 52px; border-radius: 16px; }
 

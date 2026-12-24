@@ -6,7 +6,7 @@ import { Icon } from "@/components/ui/icon";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faCalendarDays, faTrash, faArrowRight, faClock,
+  faCalendarDays, faTrash, faArrowRight, faClock, faUser,
 } from "@fortawesome/free-solid-svg-icons";
 import { useAuth } from "@/features/auth/auth-provider";
 import {
@@ -25,15 +25,22 @@ function formatCountdown(ms: number): string {
   const min = totalMin % 60;
   if (hours < 24) return min ? `بعد ${hours} س ${min} د` : `بعد ${hours} س`;
   const days = Math.floor(hours / 24);
-  return `بعد ${days} ${days === 1 ? "يوم" : "أيام"}`;
+  if (days === 1) return "بعد يوم";
+  if (days === 2) return "بعد يومين";
+  return days <= 10 ? `بعد ${days} أيام` : `بعد ${days} يوماً`;
 }
 
-function formatDateTime(ts: number): string {
-  return new Date(ts).toLocaleString("ar-DZ", {
-    weekday: "short", day: "numeric", month: "short",
-    hour: "2-digit", minute: "2-digit",
-  });
+/** «اليوم» و«غداً» أوضح من التاريخ، والباقي باسم اليوم. */
+function dayLabel(ts: number, now: number): string {
+  const start = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const gap = Math.round((start(ts) - start(now)) / 86_400_000);
+  if (gap === 0) return "اليوم";
+  if (gap === 1) return "غداً";
+  return new Date(ts).toLocaleDateString("ar-DZ", { weekday: "long" });
 }
+
+const timeLabel = (ts: number) =>
+  new Date(ts).toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" });
 
 export function UpcomingSessions() {
   const router = useRouter();
@@ -60,60 +67,63 @@ export function UpcomingSessions() {
         <FontAwesomeIcon icon={faCalendarDays} className="h-4 w-4 text-primary" />
         الجلسات القادمة
       </h2>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <div className="bz-sess-grid">
         {sessions.map((s) => {
           const diff = s.scheduledAt - now;
           const canJoin = diff <= JOIN_EARLY_MS;
           const isMine = s.ownerId === user?.uid;
           const subjectLabel = s.subject ? ROOM_SUBJECTS.find((x) => x.id === s.subject)?.label : null;
+          const date = new Date(s.scheduledAt);
 
           return (
-            <div key={s.id} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface p-4">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="truncate font-bold">{s.name}</span>
-                  {subjectLabel && (
-                    <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
-                      {subjectLabel}
-                    </span>
-                  )}
+            <article key={s.id} className="bz-sess">
+              <div className="bz-sess-date" aria-hidden="true">
+                <b>{date.getDate()}</b>
+                <span>{date.toLocaleDateString("ar-DZ", { month: "short" })}</span>
+              </div>
+
+              <div className="bz-sess-body">
+                <h3 className="bz-sess-title" title={s.name}>{s.name}</h3>
+                <p className="bz-sess-line">
+                  <FontAwesomeIcon icon={faClock} className="h-3 w-3" />
+                  <time dateTime={date.toISOString()}>{dayLabel(s.scheduledAt, now)}، {timeLabel(s.scheduledAt)}</time>
+                </p>
+                <p className="bz-sess-line">
+                  <FontAwesomeIcon icon={faUser} className="h-3 w-3" />
+                  <span className="bz-sess-owner">{s.ownerName}</span>
+                </p>
+              </div>
+
+              <div className="bz-sess-foot">
+                <div className="bz-sess-tags">
+                  {subjectLabel && <span className="bz-roomcard-subject">{subjectLabel}</span>}
                   {s.isPaid && (
-                    <span className="shrink-0 rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold text-amber-600">
+                    <span className="bz-roomcard-paid">
                       <Icon name="lock" size={10} className="inline align-[-1px]" /> {s.price} دج
                     </span>
                   )}
                 </div>
-                <div className="mt-1 flex items-center gap-1.5 text-xs text-text-muted">
-                  <FontAwesomeIcon icon={faClock} className="h-3 w-3" />
-                  {formatDateTime(s.scheduledAt)} · {s.ownerName}
+                <div className="bz-sess-act">
+                  {isMine && (
+                    <button
+                      onClick={async () => { if (await bzConfirm({ title: "حذف هذه الجلسة المجدولة؟", confirmLabel: "حذف", danger: true })) deleteScheduledSession(s.id); }}
+                      aria-label={`حذف جلسة ${s.name}`}
+                      className="bz-sess-del"
+                    >
+                      <FontAwesomeIcon icon={faTrash} className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                  {canJoin ? (
+                    <button onClick={() => router.push(`/rooms/${s.roomId}`)} className="bz-sess-join">
+                      دخول
+                      <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3 -scale-x-100" />
+                    </button>
+                  ) : (
+                    <span className="bz-sess-count">{formatCountdown(diff)}</span>
+                  )}
                 </div>
               </div>
-
-              <div className="flex shrink-0 items-center gap-1.5">
-                {isMine && (
-                  <button
-                    onClick={async () => { if (await bzConfirm({ title: "حذف هذه الجلسة المجدولة؟", confirmLabel: "حذف", danger: true })) deleteScheduledSession(s.id); }}
-                    aria-label="حذف"
-                    className="grid h-9 w-9 place-items-center rounded-md text-text-muted hover:bg-danger/10 hover:text-danger"
-                  >
-                    <FontAwesomeIcon icon={faTrash} className="h-3.5 w-3.5" />
-                  </button>
-                )}
-                {canJoin ? (
-                  <button
-                    onClick={() => router.push(`/rooms/${s.roomId}`)}
-                    className="flex items-center gap-1.5 rounded-md bg-gradient-primary px-3 py-2 text-xs font-bold text-white"
-                  >
-                    دخول
-                    <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3 -scale-x-100" />
-                  </button>
-                ) : (
-                  <span className="rounded-md bg-primary/5 px-3 py-2 text-xs font-bold text-primary">
-                    {formatCountdown(diff)}
-                  </span>
-                )}
-              </div>
-            </div>
+            </article>
           );
         })}
       </div>
