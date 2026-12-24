@@ -16,6 +16,7 @@ import { PriceHead, PurchaseOptions } from "@/features/paid/purchase-options";
 import { RoomBrief } from "@/features/rooms/room-brief";
 import { listenHasAccess } from "@/features/paid/paid-access";
 import { addNotification } from "@/features/community/social";
+import { countSeats, studyingLabel, type Seat } from "@/features/rooms/attendance";
 import type { Room, ScheduledSession } from "@/features/rooms/rooms";
 import { branchLabel, matchesBranch, isExactBranchMatch, type BranchMap } from "@/features/feed/targeting";
 
@@ -35,11 +36,12 @@ import { branchLabel, matchesBranch, isExactBranchMatch, type BranchMap } from "
 ════════════════════════════════════════════════════════════ */
 
 const REFRESH_MS = 45_000;
-const ACTIVE_WINDOW_MS = 60_000;
 
 export interface DiscoveryRoom extends Room {
   branches?: BranchMap | null;
   activeCount: number;
+  /** التلاميذ من الحاضرين، بلا الأستاذ والإدارة */
+  students: number;
   /** غرفة مجدولة لم تبدأ بعد */
   upcoming?: ScheduledSession | null;
 }
@@ -54,8 +56,8 @@ async function readDiscovery(): Promise<DiscoveryRoom[]> {
     get(ref(rtdb, "scheduledSessions")),
   ]);
 
-  const rooms = (roomsSnap.val() as Record<string, Omit<DiscoveryRoom, "id" | "activeCount">> | null) ?? {};
-  const presence = (presSnap.val() as Record<string, Record<string, { lastActive?: number }>> | null) ?? {};
+  const rooms = (roomsSnap.val() as Record<string, Omit<DiscoveryRoom, "id" | "activeCount" | "students">> | null) ?? {};
+  const presence = (presSnap.val() as Record<string, Record<string, Seat>> | null) ?? {};
   const sessions = (sessSnap.val() as Record<string, Omit<ScheduledSession, "id">> | null) ?? {};
 
   const now = Date.now();
@@ -68,12 +70,9 @@ async function readDiscovery(): Promise<DiscoveryRoom[]> {
   return Object.entries(rooms)
     .filter(([, r]) => r.type !== "private")
     .map(([id, r]) => {
-      const members = presence[id] ?? {};
-      const activeCount = Object.values(members).filter(
-        (m) => typeof m.lastActive === "number" && now - m.lastActive < ACTIVE_WINDOW_MS,
-      ).length;
+      const { active: activeCount, students } = countSeats(presence[id], r, now);
       const sess = byRoom.get(id) ?? null;
-      return { id, ...r, activeCount, upcoming: activeCount === 0 && sess && sess.scheduledAt > now ? sess : null };
+      return { id, ...r, activeCount, students, upcoming: activeCount === 0 && sess && sess.scheduledAt > now ? sess : null };
     })
     .filter((r) => r.activeCount > 0 || r.upcoming);
 }
@@ -253,7 +252,7 @@ export function LiveRoomCard({ room, uid, track }: { room: DiscoveryRoom; uid?: 
           {isLive ? (
             <>
               <FontAwesomeIcon icon={faUsers} className="h-3 w-3 text-danger" />
-              {room.activeCount} {room.activeCount === 1 ? "تلميذ يراجع الآن" : "تلاميذ يراجعون الآن"}
+              {studyingLabel(room.students)}
             </>
           ) : room.upcoming ? (
             <>

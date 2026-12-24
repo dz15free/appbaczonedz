@@ -69,6 +69,37 @@ function metaRe(prop: string): RegExp[] {
   ];
 }
 
+/* يوتيوب يردّ على الخوادم بصفحة «هل أنت روبوت؟» بدل صفحة الفيديو، فتظهر
+   بطاقة google.com. واجهته الرسمية oEmbed تعطي العنوان، وصورة الفيديو
+   عنوانها ثابت من معرّفه — فالبطاقة صحيحة ولو لم يصل العنوان. */
+function youtubeId(u: URL): string | null {
+  const host = u.hostname.toLowerCase().replace(/^(www|m|music)\./, "");
+  const id =
+    host === "youtu.be" ? u.pathname.split("/")[1]
+    : host === "youtube.com"
+      ? u.searchParams.get("v") ?? u.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/)?.[1]
+      : null;
+  return id && /^[\w-]{11}$/.test(id) ? id : null;
+}
+
+async function youtubePreview(target: URL, id: string) {
+  const watch = `https://www.youtube.com/watch?v=${id}`;
+  const data = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(watch)}`, {
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  })
+    .then((r) => (r.ok ? (r.json() as Promise<{ title?: string; author_name?: string }>) : null))
+    .catch(() => null);
+  const body = {
+    url: target.toString(),
+    siteName: "YouTube",
+    title: data?.title?.slice(0, 300) ?? "فيديو على يوتيوب",
+    description: data?.author_name?.slice(0, 300),
+    image: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+  };
+  /* بلا عنوان: قد يكون عطلاً عابراً، فلا يُحفظ أسبوعاً */
+  return data ? jsonCached(body) : NextResponse.json(body, { headers: { "cache-control": "public, s-maxage=600" } });
+}
+
 export async function GET(req: Request) {
   const raw = new URL(req.url).searchParams.get("url");
   if (!raw) return NextResponse.json({ error: "missing url" }, { status: 400 });
@@ -86,6 +117,9 @@ export async function GET(req: Request) {
   if (isPrivateHost(target.hostname)) {
     return NextResponse.json({ error: "blocked host" }, { status: 400 });
   }
+
+  const yt = youtubeId(target);
+  if (yt) return youtubePreview(target, yt);
 
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);

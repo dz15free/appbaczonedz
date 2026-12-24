@@ -663,7 +663,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   );
 
   const matesRow = (card?: boolean) => (
-    <MatesRow card={card} members={x.members} hands={x.hands} mics={mics} speaking={speaking} ownerId={room.ownerId} myUid={user.uid} onAll={() => open("class")} />
+    <MatesRow card={card} members={x.members} hands={x.hands} mics={mics} speaking={speaking} room={room} myUid={user.uid} onAll={() => open("class")} />
   );
 
   return (

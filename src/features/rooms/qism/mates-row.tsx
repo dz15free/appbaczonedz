@@ -5,6 +5,7 @@ import { LiveAvatar } from "@/components/ui/live-avatar";
 import { Glyph } from "@/features/rooms/qism/glyph";
 import { shortName } from "@/features/rooms/qism/short-name";
 import type { PresenceMember } from "@/features/rooms/use-presence";
+import { isStaffSeat, isTeacherRoom, studentsWord, type SeatRoom } from "@/features/rooms/attendance";
 import type { RaisedHand } from "@/features/rooms/rooms";
 
 /* الصفّ كما يراه التلميذ: من معه الآن، ومن رفع يده، ومن يتكلّم، ومن دخل للتوّ.
@@ -36,18 +37,22 @@ function useFresh(uids: string[]) {
   return fresh;
 }
 
-export function MatesRow({ members, hands, mics, speaking, ownerId, myUid, card, onAll }: {
+export function MatesRow({ members, hands, mics, speaking, room, myUid, card, onAll }: {
   members: PresenceMember[];
   hands: RaisedHand[];
   mics: Record<string, { on: boolean; allowed: boolean }>;
   speaking: Record<string, boolean>;
-  ownerId: string;
+  room: SeatRoom;
   myUid: string;
   /** بطاقة الحاسوب: صور فقط، بلا تمرير */
   card?: boolean;
   onAll: () => void;
 }) {
-  const mates = members.filter((m) => m.uid !== ownerId);
+  const mates = members.filter((m) => m.uid !== room.ownerId);
+  /* قسم أستاذ: العدد للتلاميذ وحدهم، والأستاذ في بطاقته. غرفة زملاء: كلّ من فيها */
+  const students = members.filter((m) => !isStaffSeat(m.uid, m, room)).length;
+  const n = isTeacherRoom(room) ? students : members.length;
+  const word = isTeacherRoom(room) ? studentsWord(n) : "في القسم";
   const fresh = useFresh(mates.filter((m) => m.uid !== myUid).map((m) => m.uid));
   const turn = new Map(hands.map((h, i) => [h.uid, i + 1]));
   const rank = (m: PresenceMember) =>
@@ -60,9 +65,9 @@ export function MatesRow({ members, hands, mics, speaking, ownerId, myUid, card,
   const last = mates.find((m) => m.uid === fresh[0]);
 
   return (
-    <div className="q-mates" data-v={card ? "card" : "row"} data-tour="mates" role="group" aria-label={`في القسم الآن: ${members.length}`}>
-      <button type="button" className="q-mates-n" onClick={onAll} aria-label={`كلّ الحاضرين، العدد ${members.length}`}>
-        <Glyph name="group" size={18} /><b>{members.length}</b><span>في القسم</span>
+    <div className="q-mates" data-v={card ? "card" : "row"} data-tour="mates" role="group" aria-label={`في القسم الآن: ${n} ${word}`}>
+      <button type="button" className="q-mates-n" onClick={onAll} aria-label={`كلّ الحاضرين، ${n} ${word}`}>
+        <Glyph name="group" size={18} /><b>{n}</b><span>{word}</span>
       </button>
       {alone ? <p>لم يصل زملاؤك بعد. سيظهرون هنا.</p> : (
         <ul>

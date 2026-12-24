@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ref, onValue, onDisconnect, set, update, serverTimestamp, remove } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
 
@@ -9,6 +9,8 @@ export interface PresenceMember {
   name: string;
   joinedAt: number;
   lastActive?: number;
+  /** أستاذ أو إدارة؛ غيابه = تلميذ */
+  role?: string;
   /* إشارات Teacher Radar — تُكتب مع النبض نفسه، بلا أي طلب إضافي */
   visible?: boolean;   // هل تبويب التلميذ مفتوح أمامه؟
   /** متى قال «ما فهمتش هنا». غيابه = يتابع */
@@ -29,8 +31,11 @@ const GONE_MS = 100 * 1000;
 const IDLE_MS = 5 * 60 * 1000; // 5 دقائق بلا أي تفاعل
 
 // حضور لحظي عبر RTDB (نفس فكرة الكود القديم: onDisconnect + نبض)
-export function usePresence(roomId: string, uid?: string, name?: string) {
+export function usePresence(roomId: string, uid?: string, name?: string, role?: string) {
   const [members, setMembers] = useState<PresenceMember[]>([]);
+  /* الدور يصل بعد الدخول أحياناً: يُحدَّث وحده ولا يُعيد الدخول */
+  const staff = role === "teacher" || role === "admin" ? role : null;
+  const staffRef = useRef(staff);
 
   useEffect(() => {
     if (!roomId || !uid) return;
@@ -48,6 +53,7 @@ export function usePresence(roomId: string, uid?: string, name?: string) {
         lastActive: serverTimestamp(),
         visible: typeof document === "undefined" || document.visibilityState === "visible",
         idle: Date.now() - lastTouch > IDLE_MS,
+        ...(staffRef.current ? { role: staffRef.current } : {}),
         ...(stuckAt.has(roomId) ? { stuck: stuckAt.get(roomId) } : {}),
       });
     };
@@ -92,6 +98,12 @@ export function usePresence(roomId: string, uid?: string, name?: string) {
       remove(myRef);
     };
   }, [roomId, uid, name]);
+
+  useEffect(() => {
+    if (staffRef.current === staff) return;
+    staffRef.current = staff;
+    if (roomId && uid) void update(ref(rtdb, `presence/${roomId}/${uid}`), { role: staff }).catch(() => {});
+  }, [roomId, uid, staff]);
 
   return members;
 }
