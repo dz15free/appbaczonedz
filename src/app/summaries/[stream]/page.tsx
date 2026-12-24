@@ -10,6 +10,8 @@ import { PublicBackButton } from "@/components/ui/public-back-button";
 import { PublicSidebarLayout } from "@/features/sidebar/sidebar-server";
 import { absUrl } from "@/features/guide/site-url";
 import { OG_DEFAULT } from "@/lib/seo";
+import { PartnerCards, PartnerCredit } from "@/features/summaries/partner-block";
+import { partnersOfTrack } from "@/features/summaries/partner-summaries";
 import { SUMMARY_STREAMS, lessonsWord, streamBySlug, streamStats, subjectsOfStream, summaryLang, summaryPath, unitName } from "@/features/summaries/summaries";
 
 export const dynamicParams = false;
@@ -84,6 +86,10 @@ export default async function StreamSummaries({ params }: Props) {
                 <UnitProgress lessons={s.lessons} />
               </Link>)}
             </div>
+            {partnersOfTrack(g.track).length ? <div className="bz-sum-partner">
+              <header><h3>ملخّصات إضافية</h3><PartnerCredit /></header>
+              <PartnerCards items={partnersOfTrack(g.track)} />
+            </div> : null}
           </section>)}
           <aside className="bz-guide-actions"><div><span>بعد المراجعة</span><h2>قِس أين وصلت</h2></div><div className="bz-guide-action-links">
             <Link href="/tools/tracker"><FontAwesomeIcon icon={faListCheck} className="h-3 w-3" /> متتبّع دروس {stream.name} <FontAwesomeIcon icon={faArrowLeft} className="ms-auto h-3 w-3" /></Link>

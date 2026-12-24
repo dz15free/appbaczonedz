@@ -7,6 +7,7 @@ import { PublicHeader } from "@/components/public-shell";
 import { PublicSidebarLayout } from "@/features/sidebar/sidebar-server";
 import { absUrl } from "@/features/guide/site-url";
 import { OG_DEFAULT } from "@/lib/seo";
+import { PARTNER, PARTNER_SUMMARIES } from "@/features/summaries/partner-summaries";
 import { SUMMARIES, SUMMARY_STREAMS, streamStats, subjectsOfStream } from "@/features/summaries/summaries";
 
 /* ════════════════════════════════════════════════════════════
@@ -32,7 +33,7 @@ const FAQ = [
   { q: "هل الملخصات مطابقة لبرنامج البكالوريا الحالي؟", a: "كلّ ملخّص مربوط بدروس البرنامج كما في التدرّجات السنوية الرسمية للسنة الثالثة ثانوي، ويُذكر في صفحته الدروس التي يغطّيها بالضبط." },
   { q: "لماذا تختلف ملخصات المادة نفسها من شعبة لأخرى؟", a: "لأنّ برنامج المادة يختلف: رياضيات شعبة الرياضيات ليست رياضيات الآداب. لذلك تجد لكل شعبة ملخّصات برنامجها، وتظهر المادة المشتركة (كالعلوم الإسلامية) في كل الشعب المعنية." },
   { q: "كيف أراجع بالملخصات بفعالية؟", a: "اقرأ الدرس أوّلاً من كتابك أو أستاذك، ثمّ استعمل ملخّص الوحدة للتثبيت قبل حلّ التمارين، وعلّم الدروس التي أتقنتها في متتبّع الدروس لترى ما بقي." },
-  { q: "وجدت خطأ في ملخص، ماذا أفعل؟", a: "الملخّصات من إعداد BacZone وقد يفوتها خطأ. راسلنا من صفحة «اتصل بنا» مع اسم الملخّص والصفحة، ونصحّحه وتُحدَّث النسخة في الرابط نفسه." },
+  { q: "وجدت خطأ في ملخص، ماذا أفعل؟", a: "ملخّصات BacZone من إعدادنا وقد يفوتها خطأ، وملخّصات Study with Zack مكتوب عليها اسمه. راسلنا من صفحة «اتصل بنا» مع اسم الملخّص والصفحة، ونصحّحه وتُحدَّث النسخة في الرابط نفسه." },
 ];
 
 export default function SummariesHub() {
@@ -78,6 +79,11 @@ export default function SummariesHub() {
                 <span className="bz-sum-stream-go">ابدأ المراجعة <FontAwesomeIcon icon={faArrowLeft} className="h-3 w-3" /></span>
               </Link>;
             })}
+          </div>
+
+          <div className="bz-sum-partner-link">
+            <div><h2>ملخّصات <span dir="ltr">{PARTNER.name}</span></h2><p>{PARTNER_SUMMARIES.length} ملخّصاً إضافياً من إعداده، نشرها للجميع في قناته على تيليغرام. تجدها أيضاً تحت كلّ مادّة في شعبتك.</p></div>
+            <Link href={PARTNER.path}>تصفّح ملخّصاته <FontAwesomeIcon icon={faArrowLeft} className="h-3 w-3" /></Link>
           </div>
 
           <div className="bz-sum-how">

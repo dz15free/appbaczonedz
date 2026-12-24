@@ -104,6 +104,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
        (نسخها تحت الشعب الأخرى تشير إليها بـcanonical فلا تُدرَج) */
     { url: `${BASE}/summaries`, lastModified: new Date(SUMMARIES_UPDATED), changeFrequency: "weekly", priority: 0.9 },
     ...SUMMARY_STREAMS.map((s) => ({ url: `${BASE}/summaries/${s.slug}`, lastModified: new Date(SUMMARIES_UPDATED), changeFrequency: "weekly" as const, priority: 0.85 })),
+    { url: `${BASE}/summaries/study-with-zack`, lastModified: new Date("2026-12-25"), changeFrequency: "monthly" as const, priority: 0.7 },
     ...SUMMARIES.map((s) => ({ url: `${BASE}${summaryPath(s)}`, lastModified: new Date(s.updatedAt), changeFrequency: "monthly" as const, priority: 0.75 })),
     ...blogPages,
     ...resources,
