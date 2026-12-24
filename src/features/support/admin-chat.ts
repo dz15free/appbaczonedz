@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ref, push, update, onValue, query, limitToLast, get } from "firebase/database";
+import { ref, push, set, update, onValue, query, limitToLast, get } from "firebase/database";
 import { isFirebaseConfigured, rtdb } from "@/lib/firebase/config";
 import { threadId, addNotification } from "@/features/community/social";
 import { tryPushNotification } from "@/lib/push";
@@ -37,6 +37,10 @@ export interface SupportMessage {
   senderId: string;
   text: string;
   createdAt: number;
+  /** وصل الدفع: صورة أو ملفّ */
+  type?: "text" | "image" | "file";
+  attachmentId?: string;
+  fileName?: string;
 }
 
 export function supportThreadId(uid: string, adminUid: string, kind: SupportKind) {
@@ -91,18 +95,31 @@ export async function sendSupportMessage(
   otherUid: string,
   otherName: string,
   kind: SupportKind,
-  text: string
+  text: string,
+  attachment?: { kind: "image" | "file"; dataUrl: string; name: string }
 ) {
   const trimmed = text.trim();
   if (!trimmed || !otherUid) return;
   const tid = supportThreadId(me.uid, otherUid, kind);
   const suffix = kind === "payment" ? "_pay" : "";
 
+  /* المرفق أوّلاً: إن تعذّر لم تصل رسالة تقول «هذا الوصل» بلا وصل */
+  let attachmentId: string | null = null;
+  if (attachment) {
+    const a = push(ref(rtdb, `dms/${tid}/attachments`));
+    await set(a, attachment.dataUrl);
+    attachmentId = a.key;
+  }
   await push(ref(rtdb, `dms/${tid}/messages`), {
     senderId: me.uid,
     text: trimmed.slice(0, 2000),
     createdAt: Date.now(),
   });
+  if (attachment && attachmentId) {
+    await push(ref(rtdb, `dms/${tid}/messages`), {
+      senderId: me.uid, text: "", type: attachment.kind, attachmentId, fileName: attachment.name.slice(0, 120), createdAt: Date.now() + 1,
+    });
+  }
 
   // قائمة المحادثات لكلا الطرفين. المفتاح يحمل لاحقة _pay ليظهر خيط
   // الدفع منفصلاً، وصفحة الرسائل تعرف كيف تفكّها (parseThreadUid).
@@ -135,6 +152,12 @@ export async function sendSupportMessage(
     link,
   });
 }
+
+/** وصل تحويل من التلميذ إلى الإدارة، في محادثة الدفع */
+export const sendPaymentReceipt = (
+  me: { uid: string; name: string }, adminUid: string, adminName: string, text: string,
+  receipt: { kind: "image" | "file"; dataUrl: string; name: string }
+) => sendSupportMessage(me, adminUid, adminName, "payment", text, receipt);
 
 /** يفكّ لاحقة _pay من معرّف المحادثة القادم من قائمة الرسائل */
 export function parseThreadUid(raw: string): { uid: string; kind: SupportKind } {

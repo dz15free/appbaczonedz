@@ -6722,6 +6722,9 @@ html.bz-exam-mode .bz-exam-running { min-height: 100dvh; border: 0; border-radiu
 html[data-app="1"] [data-app-hide] { display: none !important; }
 /* نصّ لا يظهر إلّا داخل التطبيق (بديل ما يُخفى فيه، كدعوات الدفع). */
 html:not([data-app="1"]) [data-app-only] { display: none !important; }
+/* السعر والشراء: في الموقع دائماً، وفي التطبيق ما دام مفعّلاً من لوحة التحكّم */
+html[data-app="1"]:not([data-app-pay]) [data-buy-hide] { display: none !important; }
+html:not([data-app="1"]) [data-buy-only], html[data-app-pay] [data-buy-only] { display: none !important; }
 html[data-app="1"] .bz-shell-pad { padding-bottom: env(safe-area-inset-bottom, 0px) !important; }
 html[data-app="1"] body { overscroll-behavior-y: none; }
 /* داخل تطبيق Android تقع الصفحة تحت شريط التطبيق لا تحت الساعة، لكنّ WebView
@@ -6750,6 +6753,61 @@ html[data-app="1"] .bz-tfocus-stage { padding-top: 44px !important; }
 .bz-buy-alt svg { flex: none; }
 .bz-buy-jump { flex: 1 0 auto; max-width: 220px; min-height: 44px; margin-inline-start: auto; padding: 0 20px; border-radius: 13px; background: var(--bz-blue); color: #fff; font-size: 14px; font-weight: 800; }
 .bz-buy-card { padding: 16px; border: 1px solid var(--bz-border); border-radius: 18px; background: var(--bz-surface); }
+
+/* اختيار طريقة الدفع: عمودان حين يتّسع المكان، وواحد في الهاتف */
+.bz-pm { display: grid; gap: 12px; container-type: inline-size; }
+.bz-pm h4 { font-size: 15px; font-weight: 800; color: var(--bz-text); }
+.bz-pm-list { display: grid; gap: 10px; }
+@container (min-width: 540px) { .bz-pm-list:has(> :nth-child(2)) { grid-template-columns: 1fr 1fr; } }
+.bz-pm-tile { position: relative; display: flex; align-items: center; gap: 12px; min-height: 74px; padding: 12px 14px; border: 1.5px solid var(--bz-border); border-radius: 16px; background: var(--bz-surface); cursor: pointer; transition: border-color .14s, background .14s; }
+.bz-pm-tile input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.bz-pm-tile:hover:not([data-off]) { border-color: var(--bz-blue); }
+.bz-pm-tile[data-on] { border-color: var(--bz-blue); background: var(--bz-blue-050); }
+.bz-pm-tile:has(input:focus-visible) { outline: 2px solid var(--bz-blue); outline-offset: 2px; }
+.bz-pm-tile[data-off] { border-style: dashed; cursor: not-allowed; }
+.bz-pm-ico { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 13px; background: var(--bz-blue-050); color: var(--bz-blue); }
+.bz-pm-tile[data-on] .bz-pm-ico { background: var(--bz-blue); color: #fff; }
+.bz-pm-tile[data-off] .bz-pm-ico { background: var(--bz-border); color: var(--bz-text-muted); }
+.bz-pm-txt { flex: 1; min-width: 0; }
+.bz-pm-txt b { display: block; font-size: 14px; font-weight: 800; line-height: 1.5; color: var(--bz-text); }
+.bz-pm-txt small { display: block; font-size: 12px; line-height: 1.6; color: var(--bz-text-muted); }
+.bz-pm-txt em { display: inline-block; margin-top: 5px; padding: 1px 9px; border-radius: 99px; background: rgba(245, 158, 11, .15); color: #92400e; font-size: 11.5px; font-style: normal; font-weight: 800; line-height: 1.7; }
+.dark .bz-pm-txt em { color: #fcd34d; }
+.bz-pm-dot { display: grid; flex: none; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--bz-border); border-radius: 50%; color: transparent; }
+.bz-pm-tile[data-on] .bz-pm-dot { border-color: var(--bz-blue); background: var(--bz-blue); color: #fff; }
+.bz-pm-tile[data-off] .bz-pm-dot { display: none; }
+.bz-pm-note { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; line-height: 1.7; color: var(--bz-text-muted); }
+.bz-pm-note svg { flex: none; }
+.bz-pm-msg { font-size: 13px; font-weight: 700; line-height: 1.8; color: var(--bz-blue); }
+.bz-pm-err { padding: 12px 14px; border: 1px solid rgba(220, 38, 38, .3); border-radius: 14px; background: rgba(220, 38, 38, .06); }
+.bz-pm-err p { font-size: 13px; font-weight: 700; line-height: 1.8; color: var(--bz-text); }
+.bz-pm-err button { min-height: 44px; margin-top: 4px; font-size: 13.5px; font-weight: 800; color: var(--bz-blue); }
+
+/* التحويل عبر بريد الجزائر */
+.bz-tr { display: grid; gap: 22px; padding-bottom: 14px; }
+.bz-tr h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 11px; font-size: 15.5px; font-weight: 800; color: var(--bz-text); }
+.bz-tr h3 i { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 9px; background: var(--bz-blue-050); color: var(--bz-blue); font-size: 13.5px; font-style: normal; }
+.bz-tr section > p { margin-top: 10px; font-size: 13px; line-height: 1.8; color: var(--bz-text-muted); }
+.bz-tr-box { border: 1px solid var(--bz-border); border-radius: 16px; background: var(--bz-surface); }
+.bz-tr-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; }
+.bz-tr-row + .bz-tr-row { border-top: 1px solid var(--bz-border); }
+.bz-tr-row span { display: block; font-size: 12px; color: var(--bz-text-muted); }
+.bz-tr-row b { display: block; margin-top: 2px; font-size: 14.5px; font-weight: 800; line-height: 1.5; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; color: var(--bz-text); }
+.bz-tr-row b[data-big] { font-size: 21px; }
+.bz-tr-row button { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 44px; padding: 0 13px; border-radius: 12px; background: var(--bz-blue-050); color: var(--bz-blue); font-size: 13px; font-weight: 800; }
+.bz-tr-file { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 78px; padding: 12px 16px; border: 1.5px dashed var(--bz-border); border-radius: 16px; text-align: start; color: var(--bz-blue); transition: border-color .14s; }
+.bz-tr-file:hover { border-color: var(--bz-blue); }
+.bz-tr-file img { flex: none; width: 54px; height: 54px; border-radius: 10px; object-fit: cover; }
+.bz-tr-file span { min-width: 0; }
+.bz-tr-file b { display: block; font-size: 14px; color: var(--bz-text); }
+.bz-tr-file small { display: block; overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; color: var(--bz-text-muted); }
+.bz-tr-note { margin-top: -10px; font-size: 12px; line-height: 1.8; text-align: center; color: var(--bz-text-muted); }
+.bz-tr .bz-buy-main:disabled { opacity: .5; }
+.bz-tr-done { display: grid; justify-items: center; gap: 10px; padding: 26px 8px 18px; text-align: center; }
+.bz-tr-done > span { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 20px; background: var(--bz-blue-050); color: var(--bz-blue); }
+.bz-tr-done h3 { font-size: 19px; font-weight: 800; color: var(--bz-text); }
+.bz-tr-done p { max-width: 34ch; margin-bottom: 8px; font-size: 13.5px; line-height: 1.8; color: var(--bz-text-muted); }
+.bz-card-off { padding: 11px 14px; border: 1px dashed var(--bz-border); border-radius: 13px; font-size: 12.5px; line-height: 1.7; color: var(--bz-text-muted); }
 
 /* داخل التطبيق: من أين يأتي الدخول */
 .bz-howin h4 { font-size: 15px; font-weight: 800; color: var(--bz-text); }

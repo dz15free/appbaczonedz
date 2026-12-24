@@ -1,6 +1,7 @@
 "use client";
 
 import { ChargilyKeyCheck } from "@/features/paid/chargily-check";
+import { PaySettings } from "@/features/paid/pay-settings";
 import { moveEmails } from "@/features/auth/private-email";
 import { authHeader } from "@/lib/firebase/auth-header";
 import { useEffect, useState, useMemo, useRef } from "react";
@@ -693,6 +694,7 @@ export default function AdminPage() {
 
         {tab === "seo" && <SeoPanel />}
 
+        {tab === "control" && <PaySettings />}
         {tab === "control" && (
           <div className="mb-4 rounded-2xl border border-border bg-surface p-4">
             <h3 className="mb-1 font-display text-base font-extrabold">بوابة الدفع Chargily</h3>

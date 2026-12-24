@@ -24,7 +24,7 @@ export type IconName =
   | "target" | "star" | "book" | "ai" | "timer" | "lock" | "search" | "share"
   | "copy" | "trash" | "check" | "close" | "download" | "expand" | "collapse"
   | "eye" | "exit" | "send" | "clip" | "grid" | "home" | "compass" | "warn"
-  | "graduation" | "split" | "pause" | "play" | "sun" | "moon" | "screen" | "pip";
+  | "graduation" | "split" | "pause" | "play" | "sun" | "moon" | "screen" | "pip" | "card" | "bank";
 
 /** مسارات الأيقونات — كلّها على شبكة 24×24 */
 const PATHS: Record<IconName, string[]> = {
@@ -123,6 +123,8 @@ const PATHS: Record<IconName, string[]> = {
               "M12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z"],
   exit:      ["M14 4.5H6.5v15H14", "M11 12h9.5m0 0-3.2-3.2M20.5 12l-3.2 3.2"],
   send:      ["M20 4 4 11l6.5 2.5L13 20z", "m10.5 13.5 3-3"],
+  card:      ["M5.2 5.5h13.6A2.2 2.2 0 0 1 21 7.7v8.6a2.2 2.2 0 0 1-2.2 2.2H5.2A2.2 2.2 0 0 1 3 16.3V7.7a2.2 2.2 0 0 1 2.2-2.2z", "M3 9.8h18M6.6 14.8h3.6"],
+  bank:      ["M12 4 20 8.6H4z", "M6.2 8.6v7.6M10.1 8.6v7.6M13.9 8.6v7.6M17.8 8.6v7.6M4 19.5h16M5 16.2h14"],
   clip:      ["M18 10.5 11 17.5a4 4 0 0 1-5.6-5.6l7.5-7.5a2.7 2.7 0 0 1 3.8 3.8l-7.4 7.4a1.4 1.4 0 0 1-2-2l6.8-6.8"],
   grid:      ["M5.6 4h3.8a1.6 1.6 0 0 1 1.6 1.6v3.8a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 9.4V5.6A1.6 1.6 0 0 1 5.6 4z",
               "M14.6 4h3.8A1.6 1.6 0 0 1 20 5.6v3.8a1.6 1.6 0 0 1-1.6 1.6h-3.8A1.6 1.6 0 0 1 13 9.4V5.6A1.6 1.6 0 0 1 14.6 4z",

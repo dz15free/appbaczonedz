@@ -377,7 +377,7 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
             {e.chapter && <span className="rounded-full bg-border px-2 py-0.5 text-[10px] text-text-muted">{e.chapter}</span>}
             {e.isPaid && (
               <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold text-amber-600">
-                <FontAwesomeIcon icon={faLock} className="h-2.5 w-2.5" /> <span data-app-hide>{e.price} دج</span><span data-app-only>بكود دخول</span>
+                <FontAwesomeIcon icon={faLock} className="h-2.5 w-2.5" /> <span data-buy-hide>{e.price} دج</span><span data-buy-only>بكود دخول</span>
               </span>
             )}
           </div>

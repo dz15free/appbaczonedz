@@ -69,12 +69,12 @@ export function CoursePrice({ course, size = "sm" }: { course: Pick<Course, "typ
   return (
     <span className="inline-flex items-baseline gap-2">
       {/* داخل التطبيق لا سعر (سياسة Google Play للمحتوى الرقمي): «بكود دخول». */}
-      <span data-app-only className={`font-extrabold text-text-primary ${size === "lg" ? "text-lg" : "text-sm"}`}>بكود دخول</span>
-      <span data-app-hide className={`font-extrabold text-text-primary ${size === "lg" ? "text-2xl" : "text-sm"}`}>
+      <span data-buy-only className={`font-extrabold text-text-primary ${size === "lg" ? "text-lg" : "text-sm"}`}>بكود دخول</span>
+      <span data-buy-hide className={`font-extrabold text-text-primary ${size === "lg" ? "text-2xl" : "text-sm"}`}>
         {(course.price ?? 0).toLocaleString("en-US")} دج
       </span>
       {Boolean(course.oldPrice) && (course.oldPrice ?? 0) > (course.price ?? 0) && (
-        <span data-app-hide className={`text-text-muted line-through ${size === "lg" ? "text-sm" : "text-[11px]"}`}>
+        <span data-buy-hide className={`text-text-muted line-through ${size === "lg" ? "text-sm" : "text-[11px]"}`}>
           {(course.oldPrice ?? 0).toLocaleString("en-US")} دج
         </span>
       )}

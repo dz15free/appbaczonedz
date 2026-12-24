@@ -38,11 +38,21 @@ export default function PaySuccessPage() {
     const unsub = onValue(ref(rtdb, `chargilyOrders/${orderId}/status`), (snap) => {
       if (snap.val() === "paid") setStatus("paid");
     });
+    /* من دفع من التطبيق يصل هنا في متصفّح بلا دخول، فنسأل الخادم عن الحالة */
+    const poll = setInterval(async () => {
+      try {
+        const r = await fetch(`/api/chargily/order?id=${encodeURIComponent(orderId)}`, { cache: "no-store" });
+        if (((await r.json()) as { status?: string }).status === "paid") { setStatus("paid"); clearInterval(poll); }
+      } catch { /* المحاولة القادمة */ }
+    }, 3000);
+    const stop = setTimeout(() => clearInterval(poll), 90000);
     // بعد 20 ثانية نطمئنه بدل أن نتركه أمام دوّارة لا تنتهي
     const t = setTimeout(() => setStatus((s) => (s === "paid" ? s : "slow")), 20000);
     return () => {
       if (typeof unsub === "function") unsub();
       clearTimeout(t);
+      clearInterval(poll);
+      clearTimeout(stop);
     };
   }, []);
 
@@ -61,7 +71,7 @@ export default function PaySuccessPage() {
 
         <p className="mt-2 text-sm leading-relaxed text-text-muted">
           {status === "paid"
-            ? "فُتح لك المحتوى، ووصلك كود الدخول ووصل الدفع في «الرسائل»."
+            ? "فُتح لك المحتوى، ووصلك كود الدخول ووصل الدفع في «الرسائل». إن دفعت من التطبيق فارجع إليه."
             : status === "slow"
               ? "قد يستغرق التأكيد دقيقة. إن لم يُفتح المحتوى بعدها، تواصل مع الإدارة ومعك رقم العملية."
               : "لحظة من فضلك — نتلقّى تأكيد البنك."}

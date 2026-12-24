@@ -723,8 +723,8 @@ export async function sendDMAttachment(
 }
 
 /** جلب محتوى مرفق محادثة خاصة */
-export async function getDMAttachment(a: string, b: string, attachmentId: string): Promise<string | null> {
-  const tid = threadId(a, b);
+export async function getDMAttachment(a: string, b: string, attachmentId: string, pay = false): Promise<string | null> {
+  const tid = threadId(a, b) + (pay ? "_pay" : "");
   const snap = await get(ref(rtdb, `dms/${tid}/attachments/${attachmentId}`));
   return (snap.val() as string) ?? null;
 }

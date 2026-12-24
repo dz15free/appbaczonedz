@@ -27,8 +27,9 @@ import { parseThreadUid, listenSupportMessages, sendSupportMessage } from "@/fea
 
 /* مرفق محادثة — يُحمَّل عند العرض */
 function DMAttachment({
-  meUid, otherUid, msg, onZoom,
+  meUid, otherUid, msg, pay, onZoom,
 }: {
+  pay?: boolean;
   meUid: string; otherUid: string; msg: DMMessage; onZoom: (url: string, name: string) => void;
 }) {
   const [dataUrl, setDataUrl] = useState<string | null>(null);
@@ -38,12 +39,12 @@ function DMAttachment({
   useEffect(() => {
     let alive = true;
     // الملفّ يُجلب عند الضغط عليه (FileCard)، والصورة وحدها تُعرض مباشرة
-    if (id && isImage) getDMAttachment(meUid, otherUid, id).then((d) => alive && setDataUrl(d));
+    if (id && isImage) getDMAttachment(meUid, otherUid, id, pay).then((d) => alive && setDataUrl(d));
     return () => { alive = false; };
-  }, [meUid, otherUid, id, isImage]);
+  }, [meUid, otherUid, id, isImage, pay]);
 
   if (!isImage)
-    return <FileCard name={msg.fileName || "ملفّ"} load={() => (id ? getDMAttachment(meUid, otherUid, id) : Promise.resolve(null))} className="min-w-[15rem] text-text-primary" />;
+    return <FileCard name={msg.fileName || "ملفّ"} load={() => (id ? getDMAttachment(meUid, otherUid, id, pay) : Promise.resolve(null))} className="min-w-[15rem] text-text-primary" />;
 
   if (!dataUrl) return <div className="h-44 w-56 max-w-full animate-pulse rounded-2xl bg-border" />;
 
@@ -89,7 +90,7 @@ export default function DMPage() {
     if (!user) return;
     if (isPayThread) {
       const unsub = listenSupportMessages(otherUid, user.uid, "payment", (msgs) =>
-        setMessages(msgs.map((m) => ({ id: m.id, senderId: m.senderId, text: m.text, createdAt: m.createdAt })))
+        setMessages(msgs.map((m) => ({ ...m }) as DMMessage))
       );
       return () => { if (typeof unsub === "function") unsub(); };
     }
@@ -146,6 +147,10 @@ export default function DMPage() {
       const prepared = await prepareFile(file);
       const me: Person = { uid: user.uid, name: profile?.name || user.displayName || "تلميذ" };
       const other: Person = { uid: otherUid, name: otherName };
+      if (isPayThread) {
+        await sendSupportMessage(me, otherUid, otherName, "payment", "مرفق:", { kind: prepared.kind, dataUrl: prepared.dataUrl, name: prepared.name });
+        return;
+      }
       await sendDMAttachment(me, other, { kind: prepared.kind, dataUrl: prepared.dataUrl, name: prepared.name });
     } catch (err) {
       toast.error(errorText(err, "فشل الرفع."));
@@ -178,6 +183,7 @@ export default function DMPage() {
                     meUid={user.uid}
                     otherUid={otherUid}
                     msg={m}
+                    pay={isPayThread}
                     onZoom={(url, name) => setLightbox({ url, name })}
                   />
                 ) : (
