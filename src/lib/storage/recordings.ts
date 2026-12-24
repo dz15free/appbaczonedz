@@ -24,10 +24,10 @@ export async function dropRecording(roomId: string, recId: string, r: Recording)
 }
 
 type All = Record<string, Record<string, Recording>>;
-async function dropWhere(test: (roomId: string, r: Recording) => boolean | Promise<boolean>) {
+async function dropWhere(test: (roomId: string, r: Recording) => boolean | Promise<boolean>, max = 40) {
   let removed = 0, freedBytes = 0;
   for (const [roomId, recs] of Object.entries((await dbGet<All>("roomRecordings")) ?? {})) for (const [id, r] of Object.entries(recs)) {
-    if (removed >= 40) return { removed, freedBytes };
+    if (removed >= max) return { removed, freedBytes };
     if (!(await test(roomId, r))) continue;
     await dropRecording(roomId, id, r);
     removed++; freedBytes += r.size || 0;
@@ -48,4 +48,4 @@ export async function sweepRecordings() {
 }
 
 /** حذف الحساب: تسجيلاته تُحذف معه */
-export const wipeRecordings = (uid: string) => dropWhere((_, r) => r.uid === uid);
+export const wipeRecordings = (uid: string) => dropWhere((_, r) => r.uid === uid, Infinity);

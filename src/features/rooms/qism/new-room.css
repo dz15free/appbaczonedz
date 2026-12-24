@@ -54,7 +54,7 @@
   .q-nr-do button { min-height: 92px; }
 }
 @media (prefers-reduced-motion: reduce) { .q-nr * { transition: none !important; } }
-.q-nr-rec { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 14px; border-radius: 14px; background: #F4F6FD; cursor: pointer; }
+.q-nr-rec { flex: none; display: flex; align-items: center; gap: 12px; min-height: 52px; height: auto; padding: 10px 14px; border-radius: 14px; background: #F4F6FD; line-height: 1.6; cursor: pointer; }
 .q-nr-rec input { flex: none; width: 22px; height: 22px; accent-color: #3044E0; }
 .q-nr-rec b { display: block; }
 .q-nr-rec span { font-size: 14px; color: #535B82; }
