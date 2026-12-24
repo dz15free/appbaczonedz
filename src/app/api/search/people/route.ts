@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
       loading ??= load().finally(() => { loading = null; });
       mem = { at: Date.now(), rows: await loading };
     }
-    const found = rank(q, mem.rows, (r) => [r[1]], 20, (r) => (r[2] === "teacher" ? 0.4 : 0));
+    const found = rank(q, mem.rows, (r) => [r[1]], 20, (r) => (r[2] === "teacher" ? 3 : 0));
     return Response.json(
       { people: found.map(([id, name, role, track, teachSubject]) => ({ uid: id, name, role, track, teachSubject })) },
       { headers: { "Cache-Control": "private, no-store" } },
