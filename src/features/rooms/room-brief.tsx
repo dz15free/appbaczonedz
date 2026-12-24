@@ -8,6 +8,8 @@ import { branchLabel } from "@/features/feed/targeting";
 import { listUpcomingSessions, type Room, type ScheduledSession } from "@/features/rooms/rooms";
 import { BriefBody, type BriefFact } from "@/features/paid/item-brief";
 import { PurchaseOptions } from "@/features/paid/purchase-options";
+import { previewRecordings } from "@/features/rooms/recording/client";
+import { lengthText } from "@/features/rooms/recording/format";
 
 /* ما في كلّ غرفة فعلاً — لا وعد باسم الأستاذ */
 const ROOM_TOOLS: { icon: IconName; label: string }[] = [
@@ -22,12 +24,24 @@ const ROOM_TOOLS: { icon: IconName; label: string }[] = [
 const when = (ts: number) =>
   new Date(ts).toLocaleString("ar-DZ-u-nu-latn", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
+const day = (ts: number) => new Date(ts).toLocaleDateString("ar-DZ-u-nu-latn", { day: "numeric", month: "long" });
+const MAX_RECS = 4;
+const more = (n: number) => (n === 1 ? "وحصّة أخرى" : n === 2 ? "وحصّتان أخريان" : n <= 10 ? `و${n} حصص أخرى` : `و${n} حصّة أخرى`);
+
 export function RoomBrief({ room }: { room: Room }) {
   const subjects = useSiteSubjects();
   const [sessions, setSessions] = useState<ScheduledSession[]>([]);
   useEffect(() => {
     let alive = true;
     listUpcomingSessions().then((l) => { if (alive) setSessions(l.filter((s) => s.roomId === room.id).slice(0, 3)); }).catch(() => {});
+    return () => { alive = false; };
+  }, [room.id]);
+
+  /* ما سجّله الأستاذ ونشره جزء ممّا يشتريه التلميذ. يعرف الاسم والمدّة، والمشاهدة بعد الدخول */
+  const [recs, setRecs] = useState<Awaited<ReturnType<typeof previewRecordings>>["list"]>([]);
+  useEffect(() => {
+    let alive = true;
+    previewRecordings(room.id).then((r) => { if (alive) setRecs(r.list); }).catch(() => {});
     return () => { alive = false; };
   }, [room.id]);
 
@@ -44,6 +58,15 @@ export function RoomBrief({ room }: { room: Room }) {
           <ul className="bz-brief-sessions">
             {sessions.map((s) => <li key={s.id}><Icon name="timer" size={17} /><span><b><bdi>{s.name}</bdi></b>{when(s.scheduledAt)}</span></li>)}
           </ul>
+        </section>
+      )}
+      {recs.length > 0 && (
+        <section>
+          <h3>الحصص المسجّلة</h3>
+          <ul className="bz-brief-sessions">
+            {recs.slice(0, MAX_RECS).map((r, i) => <li key={i}><Icon name="play" size={17} /><span><b><bdi>{r.title}</bdi></b>{lengthText(r.ms)}، {day(r.at)}</span></li>)}
+          </ul>
+          <p className="bz-brief-recs">{recs.length > MAX_RECS ? `${more(recs.length - MAX_RECS)}. ` : ""}تشاهدها متى شئت بعد فتح الغرفة.</p>
         </section>
       )}
     </BriefBody>

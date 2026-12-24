@@ -65,7 +65,7 @@ export function RecBadge({ rec, onOpen }: { rec?: RecorderUI; onOpen?: () => voi
 }
 
 /** قائمة التسجيلات، وعند الأستاذ زرّ البدء والنشر */
-export function Recordings({ roomId, subject, isOwner = false, rec, title, bare }: { roomId: string; subject?: string | null; isOwner?: boolean; rec?: RecorderUI; title?: string; /** لا يظهر شيء إن لم يوجد تسجيل */ bare?: boolean }) {
+export function Recordings({ roomId, subject, isOwner = false, rec, title, bare, paid }: { roomId: string; subject?: string | null; isOwner?: boolean; rec?: RecorderUI; title?: string; /** لا يظهر شيء إن لم يوجد تسجيل */ bare?: boolean; /** غرفة مدفوعة: الاسم والمدّة يظهران في صفحة الشراء */ paid?: boolean }) {
   const [list, setList] = useState<RecInfo[] | null>(null);
   const [can, setCan] = useState(false);
   const [bad, setBad] = useState("");
@@ -91,7 +91,7 @@ export function Recordings({ roomId, subject, isOwner = false, rec, title, bare 
   };
   const publish = async (r: RecInfo) => {
     if (r.status === "published") { await act(r, "publish", { on: false }, "لم يعد التلاميذ يرونه."); return; }
-    if (await bzConfirm({ title: "نشر التسجيل؟", body: "يشاهده كلّ من يحقّ له دخول هذه الغرفة، ويمكنك إخفاؤه أو حذفه متى شئت.", confirmLabel: "نشر" })) await act(r, "publish", { on: true }, "نُشر التسجيل للتلاميذ.");
+    if (await bzConfirm({ title: "نشر التسجيل؟", body: paid ? "يشاهده من دفع فقط. ويظهر اسمه ومدّته في صفحة الشراء، فاختر له اسماً واضحاً." : "يشاهده كلّ من يحقّ له دخول هذه الغرفة، ويمكنك إخفاؤه أو حذفه متى شئت.", confirmLabel: "نشر" })) await act(r, "publish", { on: true }, "نُشر التسجيل للتلاميذ.");
   };
   const rename = async (r: RecInfo) => { const t = await bzPrompt({ title: "اسم التسجيل", defaultValue: r.title, confirmLabel: "حفظ" }); if (t?.trim()) await act(r, "rename", { title: t.trim() }, "حُفظ الاسم."); };
   const del = async (r: RecInfo) => { if (await bzConfirm({ title: "حذف التسجيل؟", body: `«${r.title}» يُحذف نهائياً ولا يمكن استرجاعه.`, confirmLabel: "حذف", danger: true })) await act(r, "delete", {}, "حُذف التسجيل."); };

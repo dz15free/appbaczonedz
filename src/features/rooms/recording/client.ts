@@ -21,4 +21,6 @@ export async function recApi<T>(action: string, body: Record<string, unknown>): 
 }
 
 export const listRecordings = (roomId: string) => recApi<{ list: RecInfo[]; canRecord: boolean }>("list", { roomId });
+/** أسماء المنشور ومدّته لمن لم يدفع بعد */
+export const previewRecordings = (roomId: string) => recApi<{ list: Pick<RecInfo, "title" | "at" | "ms">[] }>("preview", { roomId });
 export const openRecording = (roomId: string, recId: string) => recApi<{ rec: RecInfo; segs: RecSeg[] }>("open", { roomId, recId });
