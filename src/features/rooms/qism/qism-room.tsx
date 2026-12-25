@@ -48,6 +48,7 @@ import type { SheetInfo } from "@/features/rooms/qism/sheet";
 import { BoardPage, savePage } from "@/features/rooms/qism/board-page";
 import { boardText, handImage } from "@/features/rooms/qism/board-text";
 import { Tips, useTips } from "@/features/rooms/qism/tips";
+import { BossWord, OwnerRoleTag, useOwnerIsTeacher } from "@/features/rooms/use-room-roles";
 import { Guide, guideTitle } from "@/features/rooms/qism/guide";
 import { Door, markInside, wasInside } from "@/features/rooms/qism/door";
 import { Desks } from "@/features/rooms/qism/desks";
@@ -110,10 +111,10 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const mates = !!(q.state.mates ?? q.state.peers);
   const rec = useRecorder(user.uid, roomId, isOwner, live, (on) => q.patch({ rec: on ? Date.now() : null }), !!q.state.rec);
   /** التسجيل للأساتذة: المساحة محدودة، والقائمة تظهر لمن في القسم */
-  const teacherRoom = isOwner ? role === "teacher" || role === "admin" : room.ownerRole === "teacher";
+  const teacherRoom = useOwnerIsTeacher(room);
   /** السبورة مفتوحة للجميع بقرار صاحب الغرفة */
   const openBoard = !!q.state.peers && q.state.mates !== undefined;
-  const boss = mates ? "صاحب الغرفة" : "الأستاذ";
+  const boss = teacherRoom ? "الأستاذ" : "صاحب الغرفة";
   const steps = chosenSteps(q.state.steps);
   const step = Math.max(0, Math.min(q.state.step ?? 0, steps.length - 1));
   const running = !!q.state.stepAt && steps.length > 0;
@@ -462,7 +463,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const sheet = tool === "files" || second === "files" ? "انسخ الورقة" : tool === "notes" || second === "notes" ? "انسخ المطويّة" : null;
 
   const panelTitle: Record<PanelId, string> = {
-    class: others > 0 ? `الحاضرون (${others})` : "الحاضرون", chat: "الدردشة", ask: mates ? "سؤال دون اسمك" : "اسأل الأستاذ", questions: "أسئلة بلا أسماء", tools: isOwner ? "أدوات الحصّة" : "أدواتي", files: "ملفّات القسم",
+    class: others > 0 ? `الحاضرون (${others})` : "الحاضرون", chat: "الدردشة", ask: mates ? "سؤال دون اسمك" : `اسأل ${boss}`, questions: "أسئلة بلا أسماء", tools: isOwner ? "أدوات الحصّة" : "أدواتي", files: "ملفّات القسم",
     notes: "مطويّة الدرس", book: "كرّاسي", equation: edit ? "تعديل المعادلة" : "معادلة", curve: "منحنى دالّة", guide: guideTitle(kind), halqa: "الجلسة", pin: "يبقى مكتوباً", steps: "مسار الحصّة", poll: "الاستطلاع",
     exit: isOwner && !mates ? "إنهاء الحصّة" : "الخروج من القسم", kit: "حقيبة المادّة", status: "حالتي", privacy: "من يدخل إلى القسم؟", second: "شاشة ثانية", recs: "تسجيلات الحصّة",
   };
@@ -482,7 +483,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
             </>
           )}
           <PeopleList
-            members={x.members} hands={x.hands} mods={x.mods} mics={mics} ownerId={room.ownerId} myUid={user.uid} isOwner={isOwner} boss={boss}
+            members={x.members} hands={x.hands} mods={x.mods} mics={mics} ownerId={room.ownerId} myUid={user.uid} isOwner={isOwner}
             voiceOpen={x.voiceOpen} boardOpen={openBoard} onGrant={x.grant} onRevoke={x.revoke}
             pens={x.pens} onPen={setPenFor} onMod={setMod}
             onKick={isPrivileged ? kick : undefined}
@@ -540,7 +541,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           {rec.on && <><p>الحصّة تُسجَّل الآن. ينتهي التسجيل ويُحفظ قبل خروجك.</p><button type="button" className="q-btn q-primary" disabled={rec.phase !== "on"} onClick={() => void rec.stop().then(() => open("recs"))}><Glyph name="pause" />{rec.phase === "saving" ? "نحفظ التسجيل…" : "إنهاء التسجيل وحفظه"}</button></>}
           {!isOwner && onBoard && <button type="button" className="q-btn q-soft" onClick={copyBoard}><Glyph name="book" />انسخ السبورة قبل الخروج</button>}
           {!isOwner && (book.pages.length > 0 || !!book.text.trim()) && <button type="button" className="q-btn" onClick={() => open("book")}><Glyph name="save" />احفظ ورقة كرّاسي</button>}
-          {!isOwner && room.ownerRole === "teacher" && <button type="button" className="q-btn" onClick={act(() => setRate(true))}><Glyph name="star" />قيّم الأستاذ</button>}
+          {!isOwner && teacherRoom && <button type="button" className="q-btn" onClick={act(() => setRate(true))}><Glyph name="star" />قيّم الأستاذ</button>}
           {!isOwner && room.isPaid && <button type="button" className="q-btn" onClick={act(() => setRateRoom(true))}><Glyph name="star" />قيّم الغرفة</button>}
           <button type="button" className="q-btn q-danger" onClick={() => void leave()} disabled={rec.phase === "saving"}><Glyph name="out" />{isOwner ? "خروج" : "الخروج من القسم"}</button>
           <button type="button" className="q-btn" onClick={() => open(null)}>البقاء في القسم</button>
@@ -586,7 +587,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           ] },
         ] : [
           { t: "الحصّة", items: [
-            { g: "q", t: mates ? "سؤال دون اسمك" : "اسأل الأستاذ", d: mates ? "يصل إلى صاحب الغرفة" : "سؤال مكتوب دون اسمك", run: () => open("ask") },
+            { g: "q", t: mates ? "سؤال دون اسمك" : `اسأل ${boss}`, d: mates ? `يصل إلى ${boss}` : "سؤال مكتوب دون اسمك", run: () => open("ask") },
             { g: "file", t: "ملفّات القسم", d: "الدروس والتمارين", run: () => open("files") },
             teacherRoom && { g: "play" as GlyphName, t: "الحصص المسجّلة", d: "أعد مشاهدة ما فاتك", run: () => open("recs") },
             { g: "note", t: "مطويّة الدرس", d: `ما كتبه ${boss}`, run: () => open("notes") },
@@ -675,10 +676,11 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   );
 
   const matesRow = (card?: boolean) => (
-    <MatesRow card={card} members={x.members} hands={x.hands} mics={mics} speaking={speaking} room={room} myUid={user.uid} onAll={() => open("class")} />
+    <MatesRow card={card} members={x.members} hands={x.hands} mics={mics} speaking={speaking} room={{ ownerId: room.ownerId, ownerRole: teacherRoom ? "teacher" : undefined }} myUid={user.uid} onAll={() => open("class")} />
   );
 
   return (
+    <BossWord.Provider value={boss}>
     <CopyPage.Provider value={copyDoc}>
     <main
       ref={main} className="q-room" data-kind={isOwner ? "host" : "guest"} data-panel={docked || undefined} data-small={small || undefined} data-flat={flat || undefined}
@@ -787,7 +789,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           <aside className="q-side">
             <div className="q-teacher" data-loud={ownerLoud || undefined}>
               <LiveAvatar uid={room.ownerId} name={room.ownerName || "؟"} size="lg" />
-              <div><strong>{ownerName}</strong><span><b className="q-pres" data-s={pres}>{presText}</b></span></div>
+              <div><strong>{ownerName} <OwnerRoleTag role={room.ownerRole} uid={room.ownerId} /></strong><span><b className="q-pres" data-s={pres}>{presText}</b></span></div>
             </div>
             {matesRow(true)}
             <div className="q-book" data-tour="copy"><h2><Glyph name="book" />كرّاسي</h2><Notebook book={book} info={sheetInfo} onCopy={copyBoard} canCopy={onBoard} /></div>
@@ -893,6 +895,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
       <div id="bz-room-overlay-root" className="q-overlay" />
     </main>
     </CopyPage.Provider>
+    </BossWord.Provider>
   );
 }
 

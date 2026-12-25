@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { ref, onValue } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
 import { useRole } from "@/features/auth/use-profile";
@@ -62,6 +62,16 @@ export function useRoomRoles(): RoomRoleConfig {
   return cfg;
 }
 
+/** هل صاحب الغرفة أستاذ الآن؟ دور حسابه، ثمّ ختم الغرفة لما قبل وصوله. */
+export function useOwnerIsTeacher(room: { ownerId: string; ownerRole?: "teacher" | null }): boolean {
+  const { role, isStaff } = useRole(room.ownerId);
+  return role ? isStaff : room.ownerRole === "teacher";
+}
+
+/** كيف نسمّي صاحب الغرفة في نصوصها: لا يُسمّى التلميذ أستاذاً في غرفته. */
+export const BossWord = createContext("الأستاذ");
+export const useBoss = () => useContext(BossWord);
+
 /**
  * شارة صغيرة بجانب اسم صاحب الغرفة. لا شيء إن أوقفها المدير.
  *
@@ -94,6 +104,6 @@ export function MemberRoleText({ uid, isOwner }: { uid: string; isOwner?: boolea
   const { role } = useRole(uid);
   if (role === "admin") return <>الإدارة</>;
   if (role === "teacher") return <>{cfg.teacherLabel}</>;
-  if (isOwner) return <>المضيف</>;
+  if (isOwner) return <>{cfg.studentLabel}، صاحب الغرفة</>;
   return role ? <>{cfg.studentLabel}</> : <>&nbsp;</>;
 }

@@ -124,9 +124,11 @@ export async function headObject(key: string): Promise<{ size: number; type: str
   return { size: Number(res.headers.get("content-length") ?? 0), type: res.headers.get("content-type") ?? "" };
 }
 
+/** false: لم يُحذف (الملفّ غير الموجود يُعدّ محذوفاً) */
 export async function deleteObject(key: string) {
   const { client, base } = r2();
-  await client.fetch(`${base}/${encKey(key)}`, { method: "DELETE" });
+  const res = await client.fetch(`${base}/${encKey(key)}`, { method: "DELETE" });
+  return res.ok || res.status === 404;
 }
 
 export async function listKeys(prefix: string): Promise<string[]> {

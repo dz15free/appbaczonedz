@@ -7,6 +7,7 @@ import { authHeader } from "@/lib/firebase/auth-header";
 import { useEffect, useState, useMemo, useRef } from "react";
 import { SiteEditor } from "@/features/admin/site-editor";
 import { listenExcluded, setLeaderboardExcluded, deleteUserData } from "@/features/admin/moderation";
+import { AdminRecordings } from "@/features/admin/admin-recordings";
 import { GuideEditor } from "@/features/admin/guide-editor";
 import { SeoPanel } from "@/features/admin/seo-panel";
 import { SubjectsEditor } from "@/features/admin/subjects-editor";
@@ -1266,6 +1267,7 @@ export default function AdminPage() {
         {tab === "rooms" && (
           <div className="space-y-3">
             <RealtimeBudgetCard />
+            <AdminRecordings />
             <div className="flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-2.5">
               <span className="text-sm font-bold">{activeRooms.length} غرفة</span>
               {activeRooms.length > 0 && (

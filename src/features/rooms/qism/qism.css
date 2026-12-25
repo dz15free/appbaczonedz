@@ -442,7 +442,7 @@ html[data-app] .q-door-back { top: 8px; }
 .q-teacher > :first-child { flex: none; border-radius: 50%; }
 .q-teacher[data-loud] > :first-child { box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--blue); }
 .q-teacher strong { display: block; font: 700 17px/1.5 var(--head); overflow: hidden; text-overflow: ellipsis; }
-.q-teacher span:not(.bg-gradient-primary) { color: var(--mut); font-size: 14px; }
+.q-teacher div > span { color: var(--mut); font-size: 14px; }
 .q-book { flex: 1; min-height: 0; background: #fff; border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; }
 .q-book h2 { display: flex; align-items: center; gap: 8px; padding: 12px 16px 8px; font: 700 17px var(--head); }
 .q-nb { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }

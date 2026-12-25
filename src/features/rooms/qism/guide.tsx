@@ -1,5 +1,7 @@
 "use client";
 
+import { useBoss } from "@/features/rooms/use-room-roles";
+
 /* دليل قصير داخل القسم: كيف تُدار الحصّة، وكيف يستفيد منها التلميذ */
 
 const G: Record<"host" | "guest" | "peers", { t: string; s: [string, string][] }> = {
@@ -32,10 +34,10 @@ const G: Record<"host" | "guest" | "peers", { t: string; s: [string, string][] }
 };
 
 export function Guide({ kind, onTips }: { kind: keyof typeof G; onTips: () => void }) {
-  const g = G[kind];
+  const g = G[kind], boss = useBoss();
   return (
     <div className="q-guide">
-      <ol>{g.s.map(([t, x]) => <li key={t}><strong>{t}</strong><p>{x}</p></li>)}</ol>
+      <ol>{g.s.map(([t, x]) => <li key={t}><strong>{t}</strong><p>{x.replaceAll("الأستاذ", boss)}</p></li>)}</ol>
       <button type="button" className="q-btn q-soft" onClick={onTips}>أعد التلميحات على الشاشة</button>
     </div>
   );
