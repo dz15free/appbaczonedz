@@ -1,6 +1,6 @@
 import "server-only";
 import { dbGet, dbSet } from "@/lib/firebase/server-db";
-import { addUsage, dbAdd, deleteObject } from "@/lib/video/server";
+import { HttpError, addUsage, dbAdd, deleteObject } from "@/lib/video/server";
 
 /* تسجيلات الحصص: `roomRecordings/$roomId/$recId`، يكتبها الخادم وحده ولا يقرؤها
    العميل مباشرة. المقاطع في التخزين: `room-rec/$roomId/$recId/$i.bzr`. */
@@ -18,7 +18,10 @@ export const recPath = (roomId: string, recId: string) => `roomRecordings/${room
 export const partKey = (roomId: string, recId: string, i: number) => `room-rec/${roomId}/${recId}/${i}.bzr`;
 
 export async function dropRecording(roomId: string, recId: string, r: Recording) {
-  for (const i of Object.keys(r.parts ?? {})) await deleteObject(partKey(roomId, recId, Number(i)));
+  /* السجلّ يبقى إن بقي مقطع واحد: بلا سجلّ لا أحد يعرف أنّ الملفّ يأخذ مساحة */
+  for (const i of Object.keys(r.parts ?? {})) {
+    if (!(await deleteObject(partKey(roomId, recId, Number(i))))) throw new HttpError(502, "لم يُحذف التسجيل كاملاً. أعد المحاولة بعد قليل.");
+  }
   await dbSet(recPath(roomId, recId), null);
   if (r.size) { await addUsage(r.uid, -r.size); await dbAdd(REC_BYTES, -r.size); }
 }

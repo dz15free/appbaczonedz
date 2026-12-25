@@ -1,5 +1,6 @@
 "use client";
 
+import { useBoss } from "@/features/rooms/use-room-roles";
 import { bzConfirm } from "@/components/ui/confirm";
 import { toast, errorText } from "@/components/ui/toast";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -84,6 +85,7 @@ export function StudentChallengeLayer({
 }: {
   roomId: string; uid: string; name: string; subject?: string | null; roomName?: string;
 }) {
+  const boss = useBoss();
   const challenge = useChallenge(roomId);
   const [myAnswer, setMyAnswer] = useState<ChallengeAnswer | null>(null);
   const [myScore, setMyScore] = useState<number | null>(null);
@@ -194,14 +196,14 @@ export function StudentChallengeLayer({
           {myScore !== null && (
             <div className="mt-3 flex items-center gap-2 rounded-xl bg-amber-400/15 px-3 py-2">
               <FontAwesomeIcon icon={faStar} className="h-4 w-4 text-amber-500" />
-              <span className="text-sm font-bold text-amber-600">تقييم الأستاذ: {myScore}/5</span>
+              <span className="text-sm font-bold text-amber-600">تقييم {boss}: {myScore}/5</span>
             </div>
           )}
 
           {/* مساحة الحل الخاصة */}
           {canEdit ? (
             <>
-              <label className="mt-4 block text-xs font-bold text-text-muted">مساحة حلّك (لا يراها إلا أنت والأستاذ)</label>
+              <label className="mt-4 block text-xs font-bold text-text-muted">مساحة حلّك (لا يراها إلا أنت و{boss})</label>
               <MathEditor
                 taRef={answerRef}
                 value={draft}

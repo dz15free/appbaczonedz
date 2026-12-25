@@ -11,6 +11,7 @@ import { getFullscreenHost } from "@/lib/fullscreen";
 import { openDoc, type DocKind, type DocSource } from "@/features/rooms/doc-source";
 import { COPY_EVENT, answersCopy } from "@/features/rooms/copy-page";
 import { Glyph, type GlyphName } from "@/features/rooms/qism/glyph";
+import { useBoss } from "@/features/rooms/use-room-roles";
 
 /* ════════════════════════════════════════════════════════════
    عارض الورقة في القسم — صورة أو PDF أو Word
@@ -65,6 +66,7 @@ export function DocView({ roomId, fileId, name, view, src, isOwner, download, on
   onBack?: () => void; onCopy?: (pages: { img: string }[]) => void;
 }) {
   const base = `roomLive/${roomId}/pdfSync/${fileId}`;
+  const boss = useBoss();
   const slot = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), sheet = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLDivElement>(null), inkRef = useRef<HTMLCanvasElement>(null), dot = useRef<HTMLElement>(null);
   /* العقدة نفسها تنتقل إلى ملء الشاشة وتعود، فلا يُعاد تحميل الملفّ */
@@ -449,7 +451,7 @@ export function DocView({ roomId, fileId, name, view, src, isOwner, download, on
       {!compact && (
         <header>
           {onBack && <button type="button" className="bz-dv-ib" onClick={() => { setBig(false); onBack(); }} aria-label="كلّ الملفّات"><Glyph name="list" /></button>}
-          <div><strong dir="auto">{name}</strong><small>{isOwner ? "يراه التلاميذ الآن" : !teacher ? "يعرضها الأستاذ" : follow ? "تتابع الأستاذ" : "تتصفّح وحدك"}</small></div>
+          <div><strong dir="auto">{name}</strong><small>{isOwner ? "يراه التلاميذ الآن" : !teacher ? `يعرضها ${boss}` : follow ? `تتابع ${boss}` : "تتصفّح وحدك"}</small></div>
           {onCopy && <button type="button" className="bz-dv-tb" onClick={() => void copy()} disabled={!ready}><Glyph name="book" size={18} /><span>إلى كرّاسي</span></button>}
           {download}
           <button type="button" className="bz-dv-ib" onClick={() => setBig(!big)} aria-label={big ? "إنهاء ملء الشاشة" : "ملء الشاشة"}><Glyph name={big ? "shrink" : "full"} /></button>
@@ -480,7 +482,7 @@ export function DocView({ roomId, fileId, name, view, src, isOwner, download, on
       )}
       {away && ready && (
         <button type="button" className="bz-dv-back" onClick={() => { placed.current = ""; setFollow(true); }}>
-          <Glyph name="eye" size={18} />{teacher.p !== page && pages > 1 ? `الأستاذ في الصفحة ${teacher.p}، تابعه` : "تابع الأستاذ"}
+          <Glyph name="eye" size={18} />{teacher.p !== page && pages > 1 ? `${boss} في الصفحة ${teacher.p}، اذهب إليها` : `تابع ${boss}`}
         </button>
       )}
       {isOwner && ready && (

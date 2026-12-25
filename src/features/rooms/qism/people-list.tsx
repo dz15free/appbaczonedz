@@ -2,13 +2,14 @@
 
 import { LiveAvatar } from "@/components/ui/live-avatar";
 import { Glyph } from "@/features/rooms/qism/glyph";
+import { MemberRoleText } from "@/features/rooms/use-room-roles";
 import type { PresenceMember } from "@/features/rooms/use-presence";
 import type { RaisedHand } from "@/features/rooms/rooms";
 
 /* الحاضرون. صاحب القسم يعطي الإذن من هنا بأزرار مكتوبة: «الكلمة» و«القلم».
    ومن صار مشرفاً يكتب أيضاً، ويحذف من الدردشة، ويُخرج من يشوّش. */
 export function PeopleList({
-  members, hands, mods, pens, mics, ownerId, myUid, isOwner, boss, voiceOpen, boardOpen, onGrant, onRevoke, onPen, onMod, onKick,
+  members, hands, mods, pens, mics, ownerId, myUid, isOwner, voiceOpen, boardOpen, onGrant, onRevoke, onPen, onMod, onKick,
 }: {
   members: PresenceMember[];
   hands: RaisedHand[];
@@ -18,7 +19,6 @@ export function PeopleList({
   ownerId: string;
   myUid: string;
   isOwner: boolean;
-  boss: string;
   voiceOpen: boolean;
   boardOpen: boolean;
   onGrant: (uid: string) => void;
@@ -39,7 +39,7 @@ export function PeopleList({
       <ul className="q-ppl">
         {list.map((m) => {
           const own = m.uid === ownerId, mod = mods.has(m.uid), hand = turn.get(m.uid), talk = !!mics[m.uid]?.allowed;
-          const note = own ? boss : hand ? (hands.length > 1 ? `اليد مرفوعة (${hand})` : "اليد مرفوعة") : mod ? "مشرف" : pens.has(m.uid) ? "يكتب على السبورة" : isOwner && m.visible === false ? "خارج الصفحة الآن" : "";
+          const note = own ? <MemberRoleText uid={m.uid} isOwner /> : hand ? (hands.length > 1 ? `اليد مرفوعة (${hand})` : "اليد مرفوعة") : mod ? "مشرف" : pens.has(m.uid) ? "يكتب على السبورة" : isOwner && m.visible === false ? "خارج الصفحة الآن" : "";
           return (
             <li key={m.uid} data-uid={m.uid}>
               <LiveAvatar uid={m.uid} name={m.name} size="sm" />

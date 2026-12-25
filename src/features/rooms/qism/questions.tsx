@@ -9,6 +9,7 @@ import type { KitShape } from "@/features/whiteboard/night";
 import { boundsOf } from "@/features/whiteboard/shape-geometry";
 import { typedToTex } from "@/features/rooms/qism/plain-math";
 import { Glyph } from "@/features/rooms/qism/glyph";
+import { useBoss } from "@/features/rooms/use-room-roles";
 
 /* ════════════════════════════════════════════════════════════
    أسئلة التلاميذ بلا أسماء
@@ -119,7 +120,7 @@ export function useMyQuestions(roomId: string, enabled: boolean): MyQuestions {
       const v = s.val() as Omit<AnonQuestion, "id"> | null;
       setRows((r) => { const n = { ...r }; if (v) n[id] = { id, ...v }; else delete n[id]; return n; });
       if (v && !v.answered) told.current.add(id);
-      else if (v?.answered && told.current.delete(id)) toast.success("أجاب الأستاذ عن سؤالك");
+      else if (v?.answered && told.current.delete(id)) toast.success("وصل الجواب عن سؤالك");
     }, () => {}));
     return () => { offs.forEach((u) => { if (typeof u === "function") u(); }); };
   }, [roomId, enabled, ids]);
@@ -137,21 +138,22 @@ export function useMyQuestions(roomId: string, enabled: boolean): MyQuestions {
 export function AskPanel({ mine, onSent }: { mine: MyQuestions; onSent: () => void }) {
   const [t, setT] = useState("");
   const [busy, setBusy] = useState(false);
+  const boss = useBoss();
   return (
     <form className="q-form" onSubmit={(e) => {
       e.preventDefault();
       if (!t.trim() || busy) return;
       setBusy(true);
-      mine.send(t).then(() => { setT(""); toast.success("ظهر سؤالك عند الأستاذ، دون اسمك"); onSent(); })
+      mine.send(t).then(() => { setT(""); toast.success(`ظهر سؤالك عند ${boss}، دون اسمك`); onSent(); })
         .catch(() => toast.error("لم يُرسل السؤال. أعد المحاولة.")).finally(() => setBusy(false));
     }}>
-      <p>يظهر سؤالك عند الأستاذ في الحال. اسمك لا يظهر، لا له ولا لزملائك.</p>
+      <p>يظهر سؤالك عند {boss} في الحال. اسمك لا يظهر، لا له ولا لزملائك.</p>
       <label><span>ما الذي لم تفهمه؟</span><textarea rows={4} maxLength={500} dir="auto" value={t} placeholder="مثال: لماذا تغيّرت الإشارة في السطر الثالث؟" onChange={(e) => setT(e.target.value)} /></label>
       <button type="submit" className="q-btn q-primary" disabled={!t.trim() || busy}>{busy ? "لحظة…" : "أرسله دون اسمي"}</button>
       {mine.list.length > 0 && (
         <div className="q-qlist q-qmine">
           <strong>أسئلتك</strong>
-          {mine.list.map((q) => <article key={q.id} data-done={q.answered || undefined}><p dir="auto">{q.text}</p><span>{q.answered ? "أجاب عنه الأستاذ" : "وصل، ينتظر الجواب"}</span></article>)}
+          {mine.list.map((q) => <article key={q.id} data-done={q.answered || undefined}><p dir="auto">{q.text}</p><span>{q.answered ? `أجاب عنه ${boss}` : "وصل، ينتظر الجواب"}</span></article>)}
         </div>
       )}
     </form>

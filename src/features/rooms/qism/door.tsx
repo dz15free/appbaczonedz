@@ -1,5 +1,6 @@
 "use client";
 
+import { OwnerRoleTag, useOwnerIsTeacher } from "@/features/rooms/use-room-roles";
 import { useEffect, useRef, useState } from "react";
 import { onValue, ref } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
@@ -96,6 +97,7 @@ export function Door({ room, name, onEnter, onBack }: { room: Room; name: string
   const p2 = (n: number) => String(n).padStart(2, "0");
   const clock = left >= 3600 ? `${p2(Math.floor(left / 3600))}:${p2(Math.floor((left % 3600) / 60))}` : `${p2(Math.floor(left / 60))}:${p2(left % 60)}`;
   const subject = room.subject ? subjectName(room.subject) : "";
+  const teacherRoom = useOwnerIsTeacher(room);
 
   return (
     <main className="q-room q-door">
@@ -108,7 +110,7 @@ export function Door({ room, name, onEnter, onBack }: { room: Room; name: string
       <section className="q-door-side">
         <div className="q-door-who">
           <LiveAvatar uid={room.ownerId} name={room.ownerName || "؟"} size="lg" />
-          <div><strong>{room.ownerName || "صاحب القسم"}</strong><span>{here === null ? subject : <b className="q-pres" data-s={!here ? "out" : status === "busy" || status === "brb" ? status : "in"}>{!here ? "خارج القسم الآن" : status === "brb" ? "عودة بعد قليل" : status === "busy" ? "انشغال قصير" : "في القسم الآن"}</b>}</span></div>
+          <div><strong>{room.ownerName || "صاحب القسم"} <OwnerRoleTag role={room.ownerRole} uid={room.ownerId} /></strong><span>{here === null ? subject : <b className="q-pres" data-s={!here ? "out" : status === "busy" || status === "brb" ? status : "in"}>{!here ? "خارج القسم الآن" : status === "brb" ? "عودة بعد قليل" : status === "busy" ? "انشغال قصير" : "في القسم الآن"}</b>}</span></div>
         </div>
         <ul>
           <li>
@@ -134,7 +136,7 @@ export function Door({ room, name, onEnter, onBack }: { room: Room; name: string
           ادخل إلى القسم
         </button>
         <p>تدخل باسم {name}.</p>
-        {room.ownerRole === "teacher" && <Recordings roomId={room.id} subject={room.subject} title="حصص مسجّلة" bare />}
+        {teacherRoom && <Recordings roomId={room.id} subject={room.subject} title="حصص مسجّلة" bare />}
       </section>
     </main>
   );

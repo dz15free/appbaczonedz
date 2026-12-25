@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { getFullscreenHost } from "@/lib/fullscreen";
 import { createPortal } from "react-dom";
+import { useBoss } from "@/features/rooms/use-room-roles";
 
 /* تلميحات أوّل مرّة: تشير إلى العنصر نفسه في مكانه، أيّاً كان الجهاز.
    ما ليس ظاهراً على هذه الشاشة يُتخطّى. */
@@ -65,7 +66,7 @@ const visible = (at: string): DOMRect | null => {
 };
 
 export function Tips({ kind, i, onGo, onStop }: { kind: keyof typeof TIPS; i: number; onGo: (i: number) => void; onStop: () => void }) {
-  const list = TIPS[kind];
+  const list = TIPS[kind], boss = useBoss();
   const tip = list[i];
   const [box, setBox] = useState<DOMRect | null>(null);
 
@@ -99,7 +100,7 @@ export function Tips({ kind, i, onGo, onStop }: { kind: keyof typeof TIPS; i: nu
       >
         <i aria-hidden="true" style={{ left: Math.min(W - 34, Math.max(14, cx - left - 10)), ...(below ? { top: -8 } : { bottom: -8 }) }} />
         <strong>{tip.title}</strong>
-        <p>{tip.text}</p>
+        <p>{tip.text.replaceAll("الأستاذ", boss)}</p>
         <div>
           <button type="button" className="q-tip-skip" onClick={onStop}>تخطّي</button>
           <button type="button" className="q-tip-ok" onClick={() => (last ? onStop() : onGo(i + 1))}>{last ? "ابدأ" : "التالي"}</button>

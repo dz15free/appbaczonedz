@@ -15,6 +15,7 @@ import { REC_BYTES, REC_CAP, dropRecording, partKey, recPath, type Recording } f
      open       روابط المشاهدة، بالشرط نفسه
      preview    لمن لم يدفع بعد: أسماء المنشور ومدّته، بلا معرّف ولا رابط
      publish · rename · delete    لصاحب الغرفة وللإدارة
+     all · drop    للإدارة: كلّ تسجيلات المنصّة بأحجامها، وحذف أيّ واحد منها
 
    لا يراه تلميذ قبل أن ينشره الأستاذ، وفي الغرفة المدفوعة لا يراه إلّا من دفع.
    ════════════════════════════════════════════════════════════ */
@@ -147,7 +148,32 @@ async function remove(uid: string, b: Body) {
   return { ok: true };
 }
 
-const ACTIONS: Record<string, (uid: string, b: Body) => Promise<unknown>> = { begin, part, "part-done": partDone, end, list, preview, open, publish, rename, delete: remove };
+async function admin(uid: string) {
+  if ((await dbGet<string>(`users/${uid}/role`)) !== "admin") throw new HttpError(403, "هذه الصفحة للإدارة.");
+}
+
+async function all(uid: string) {
+  await admin(uid);
+  const [tree, used] = await Promise.all([dbGet<Record<string, Record<string, Recording>>>("roomRecordings"), dbGet<number>(REC_BYTES)]);
+  const list = await Promise.all(Object.entries(tree ?? {}).map(async ([roomId, recs]) => {
+    const room = await dbGet<string>(`rooms/${roomId}/name`);
+    return Object.entries(recs).map(([id, r]) => ({ ...info(id, r), roomId, room }));
+  }));
+  return { list: list.flat().sort((a, z) => z.at - a.at), usedBytes: Math.max(0, used ?? 0), capBytes: REC_CAP };
+}
+
+/* بلا roomAccess: تسجيل غرفة حُذفت يُحذف من هنا أيضاً */
+async function drop(uid: string, b: Body) {
+  await admin(uid);
+  if (!isId(b.roomId) || !isId(b.recId)) throw new HttpError(400, "طلب غير صالح.");
+  const rec = await dbGet<Recording>(recPath(b.roomId, b.recId));
+  if (!rec) return { ok: true, freedBytes: 0 };
+  if (info(b.recId, rec).status === "rec") throw new HttpError(409, "الحصّة تُسجَّل الآن. احذفه بعد أن تنتهي.");
+  await dropRecording(b.roomId, b.recId, rec);
+  return { ok: true, freedBytes: rec.size || 0 };
+}
+
+const ACTIONS: Record<string, (uid: string, b: Body) => Promise<unknown>> = { begin, part, "part-done": partDone, end, list, preview, open, publish, rename, delete: remove, all, drop };
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ action: string }> }) {
   try {

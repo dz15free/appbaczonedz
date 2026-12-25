@@ -9,7 +9,8 @@ export interface SeatRoom { ownerId?: string; ownerRole?: string; type?: string 
 
 const staffRole = (role?: string) => role === "teacher" || role === "admin";
 
-export const isTeacherRoom = (room: SeatRoom) => staffRole(room.ownerRole) || room.type === "teacher";
+/** دور صاحبها وحده: نوع الغرفة كان يختاره أيّ مستخدم، فلا يجعل التلميذ أستاذاً */
+export const isTeacherRoom = (room: SeatRoom) => staffRole(room.ownerRole);
 
 /** الدور في بطاقة الحضور، أو صاحب غرفة أستاذ (قد يكون دخل بنسخة قديمة لا تكتب دوره) */
 export const isStaffSeat = (uid: string, seat: Seat, room: SeatRoom) =>

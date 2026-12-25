@@ -4,11 +4,12 @@ import { useEffect, useState } from "react";
 import { ref, onValue, set } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
 import { parseRoomRoles, ROOM_ROLE_DEFAULTS, type RoomRoleConfig } from "@/features/rooms/use-room-roles";
+import { AppBannerFields, bannerProblem, bannerToSave, parseBanner, BANNER_DEFAULTS, type BannerConfig } from "@/features/admin/app-banner-box";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faMobileScreenButton, faScrewdriverWrench, faCodeBranch, faToggleOn,
   faToggleOff, faHouse, faArrowUp, faArrowDown, faEye, faEyeSlash,
-  faBullhorn, faFloppyDisk, faPeopleRoof,
+  faBullhorn, faFloppyDisk, faPeopleRoof, faRectangleAd,
 } from "@fortawesome/free-solid-svg-icons";
 
 /* ════════════════════════════════════════════════════════════
@@ -62,6 +63,7 @@ interface AppConfig {
   hiddenSections: Partial<Record<SectionId, boolean>>;
   ads: { enabled: boolean } & Record<AdId, boolean>;
   rooms: RoomRoleConfig;
+  banner: BannerConfig;
 }
 
 const DEFAULTS: AppConfig = {
@@ -74,6 +76,7 @@ const DEFAULTS: AppConfig = {
   hiddenSections: {},
   ads: { enabled: true, banner: true, interstitial: true, appOpen: true, rewarded: true },
   rooms: ROOM_ROLE_DEFAULTS,
+  banner: BANNER_DEFAULTS,
 };
 
 const VERSION = /^\d+(\.\d+)*$/;
@@ -111,6 +114,7 @@ function parse(raw: unknown): AppConfig {
       rewarded: ads.rewarded !== false,
     },
     rooms: parseRoomRoles(r.rooms),
+    banner: parseBanner(r.banner),
   };
 }
 
@@ -181,6 +185,8 @@ export function AppConfigEditor() {
 
   async function save() {
     if (minBad || latestBad) { setMsg({ kind: "err", text: "رقم الإصدار يُكتب هكذا: 1.1.0" }); return; }
+    const wrong = bannerProblem(draft.banner);
+    if (wrong) { setMsg({ kind: "err", text: wrong }); return; }
     if (draft.maintenance && !saved?.maintenance
       && !confirm("تفعيل الصيانة يُخفي التطبيق عن كل التلاميذ (أنت تدخل لأنّك مدير). متابعة؟")) return;
     if (draft.minVersion && draft.minVersion !== saved?.minVersion
@@ -202,6 +208,7 @@ export function AppConfigEditor() {
           teacherLabel: draft.rooms.teacherLabel.trim().slice(0, 20) || ROOM_ROLE_DEFAULTS.teacherLabel,
           studentLabel: draft.rooms.studentLabel.trim().slice(0, 20) || ROOM_ROLE_DEFAULTS.studentLabel,
         },
+        banner: bannerToSave(draft.banner, saved?.banner ?? BANNER_DEFAULTS),
         updatedAt: Date.now(),
       });
       setMsg({ kind: "ok", text: "حُفظ. يصل إلى التطبيقات المفتوحة خلال ثوانٍ." });
@@ -236,6 +243,14 @@ export function AppConfigEditor() {
           والتطبيق يحفظ آخر إعدادات وصلته، فتبقى نافذة حتى بلا إنترنت.
         </p>
       </div>
+
+      <Box icon={faRectangleAd} title="بانر الرئيسية" hint="رسالة أعلى رئيسية التطبيق: تحديث، خبر، موعد أو تنبيه. يظهر في الإصدار 1.1.9 وما بعده.">
+        <Row label="إظهار البانر" hint={draft.banner.on ? "يظهر في التطبيق بعد الحفظ" : "مطفأ"}>
+          <Toggle on={draft.banner.on} label="إظهار البانر"
+            onClick={() => setDraft({ ...draft, banner: { ...draft.banner, on: !draft.banner.on } })} />
+        </Row>
+        {draft.banner.on && <AppBannerFields value={draft.banner} onChange={(banner) => setDraft({ ...draft, banner })} />}
+      </Box>
 
       <Box icon={faScrewdriverWrench} title="الصيانة" hint="رسالة بدل التطبيق عند الجميع، إلّا المدير">
         <Row label="وضع الصيانة" hint={draft.maintenance ? "مفعّل: التلاميذ يرون الرسالة وحدها" : "متوقّف"}>
