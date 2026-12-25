@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { onValue, ref, remove, set } from "firebase/database";
+import { useRouter } from "next/navigation";
+import { get, onValue, ref, remove, set } from "firebase/database";
 import { isFirebaseConfigured, rtdb } from "@/lib/firebase/config";
+import { isAppMode } from "@/lib/app-mode";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { checkAccess, type PaidItemType } from "@/features/paid/paid-access";
@@ -16,10 +18,38 @@ import { sellPath } from "@/features/paid/item-link";
    يفتح الموقع بحسابه نفسه، بلا بحث جديد. تختفي وحدها حين تُفتح له.
 ════════════════════════════════════════════════════════════ */
 
-interface SavedItem { type: PaidItemType; id: string; title: string; at: number }
+interface SavedItem { type: PaidItemType; id: string; title: string; at: number; /** افتحه وحده في أوّل دخول إلى الموقع */ open?: boolean }
 
 /* داخل `studyProgress`: عقدة يكتبها صاحبها وحده، وتُحذف مع حسابه */
 const itemRef = (uid: string, type: PaidItemType, id: string) => ref(rtdb, `studyProgress/${uid}/wishlist/${type}_${id}`);
+
+const row = (type: PaidItemType, id: string, title: string): SavedItem => ({ type, id, title: title.slice(0, 120), at: Date.now() });
+
+/** قرأ «كيف أدخل؟» في التطبيق: نحفظ العنصر ليُفتح له وحده حين يدخل الموقع */
+export async function openOnSite(uid: string, type: PaidItemType, id: string, title: string): Promise<boolean> {
+  if (!isFirebaseConfigured || !uid) return false;
+  try { await set(itemRef(uid, type, id), { ...row(type, id, title), open: true }); return true; } catch { return false; }
+}
+
+const OPEN_FOR = 7 * 864e5;
+
+/** في رئيسية الموقع: ينتقل مرّة واحدة إلى ما طلبه التلميذ من التطبيق */
+export function OpenFromApp({ uid }: { uid: string }) {
+  const router = useRouter();
+  useEffect(() => {
+    if (!isFirebaseConfigured || isAppMode()) return;
+    let alive = true;
+    get(ref(rtdb, `studyProgress/${uid}/wishlist`)).then(async (s) => {
+      const asked = Object.values((s.val() as Record<string, SavedItem> | null) ?? {}).filter((x) => x.open).sort((a, b) => b.at - a.at);
+      if (!alive || !asked.length) return;
+      /* العلامة تُمحى قبل الانتقال، وإلّا أعاده زرّ الرجوع إلى الصفحة نفسها بلا نهاية */
+      await Promise.all(asked.map((x) => remove(ref(rtdb, `studyProgress/${uid}/wishlist/${x.type}_${x.id}/open`))));
+      if (alive && Date.now() - asked[0].at < OPEN_FOR) router.push(sellPath(asked[0].type, asked[0].id));
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [uid, router]);
+  return null;
+}
 
 export function SaveForLater({ uid, itemType, itemId, title }: { uid: string; itemType: PaidItemType; itemId: string; title: string }) {
   const [saved, setSaved] = useState(false);
@@ -34,12 +64,12 @@ export function SaveForLater({ uid, itemType, itemId, title }: { uid: string; it
     setBusy(true);
     try {
       if (saved) await remove(itemRef(uid, itemType, itemId));
-      else await set(itemRef(uid, itemType, itemId), { type: itemType, id: itemId, title: title.slice(0, 120), at: Date.now() });
+      else await set(itemRef(uid, itemType, itemId), row(itemType, itemId, title));
     } catch { toast.error("تعذّر الحفظ. تأكّد من الإنترنت وأعد المحاولة."); }
     setBusy(false);
   }
   return (
-    <button type="button" className="bz-buy-main" data-saved={saved || undefined} aria-pressed={saved} disabled={busy} onClick={() => void flip()}>
+    <button type="button" className="bz-buy-alt" data-saved={saved || undefined} aria-pressed={saved} disabled={busy} onClick={() => void flip()}>
       {saved && <Icon name="check" size={17} />}{saved ? "محفوظ في قائمتي" : "احفظ في قائمتي"}
     </button>
   );

@@ -7,6 +7,7 @@ import { SupportChatSheet } from "@/features/support/support-chat";
 import { redeemCode, type PaidItemType } from "@/features/paid/paid-access";
 import { itemPath } from "@/features/paid/item-link";
 import { SaveForLater } from "@/features/paid/saved-items";
+import { goToBuy, HowInSheet } from "@/features/paid/how-in";
 import { usePayConfig } from "@/features/paid/pay-config";
 
 /* ════════════════════════════════════════════════════════════
@@ -68,7 +69,7 @@ export function PriceHead({ title, by, price, anchor }: { title: string; by?: st
       {by && <p className="mt-0.5 text-[12.5px] text-text-muted">{by}</p>}
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
         <div data-buy-hide className="min-w-0">{price}</div>
-        <button type="button" className="bz-buy-jump" onClick={() => document.getElementById(anchor)?.scrollIntoView({ behavior: "smooth", block: "center" })}>
+        <button type="button" className="bz-buy-jump" onClick={() => goToBuy(anchor)}>
           <span data-buy-hide>إلى الدفع</span><span data-buy-only>كيف أدخل؟</span>
         </button>
       </div>
@@ -83,12 +84,14 @@ const THIS: Record<PaidItemType, string> = { library: "هذا الملخّص", r
 /* داخل التطبيق لا بيع ولا سعر ولا رابط. جملة تخبر، ولا تدعو إلى الشراء:
    سياسة Google Play تسمح بالأولى للتطبيق الذي لا يبيع، وتمنع الثانية. */
 function InAppNote({ uid, itemType, itemId, title }: { uid: string; itemType: PaidItemType; itemId: string; title: string }) {
+  const [how, setHow] = useState(false);
   return (
     <div data-buy-only className="bz-howin">
-      <h4>{THIS[itemType]} غير متاح{itemType === "library" ? "" : "ة"} للشراء في التطبيق</h4>
-      <p>ما تشتريه في موقع baczone.app بحسابك نفسه يُفتح هنا وحده.</p>
+      <h4>{THIS[itemType]} {itemType === "library" ? "يُشترى" : "تُشترى"} من موقع baczone.app</h4>
+      <p>تشتري مرّة واحدة في الموقع بحسابك نفسه، ثمّ تدرس هنا في التطبيق.</p>
+      <button type="button" data-howin className="bz-buy-main" onClick={() => setHow(true)}><Icon name="image" size={18} />كيف أدخل؟ شرح بالصور</button>
       <SaveForLater uid={uid} itemType={itemType} itemId={itemId} title={title} />
-      <small>تجد «قائمتي» في الصفحة الرئيسية للموقع.</small>
+      <HowInSheet open={how} onClose={() => setHow(false)} uid={uid} itemType={itemType} itemId={itemId} title={title} />
     </div>
   );
 }
