@@ -45,7 +45,7 @@ export function VisitorSessions() {
               <div className="bz-sess-foot">
                 <div className="bz-sess-tags">
                   {subject && <span className="bz-roomcard-subject">{subject}</span>}
-                  <span className="bz-roomcard-subject">{s.price > 0 ? `${s.price} دج` : "مجّانية"}</span>
+                  <span className="bz-roomcard-subject">{s.price > 0 ? <><span data-buy-hide>{s.price} دج</span><span data-buy-only>مدفوعة</span></> : "مجّانية"}</span>
                 </div>
               </div>
             </article>

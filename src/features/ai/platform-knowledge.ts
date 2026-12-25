@@ -41,6 +41,7 @@ const PAGES: { path: string; what: string }[] = [
   { path: "/community", what: "المجتمع: منشورات وأسئلة وتعليقات بين التلاميذ والأساتذة" },
   { path: "/aibot", what: "الخبّاشة: المساعدة الذكية لشرح الدروس وحلّ التمارين ووضع الخطط" },
   { path: "/help", what: "دليل المنصّة: كيف يعمل كلّ قسم خطوة بخطوة" },
+  { path: "/help/pay", what: "شرح بالصور للشراء: الدفع في الموقع لا في التطبيق، بالبطاقة أو BaridiMob أو من مكتب البريد، وما يُشترى يُفتح في التطبيق بالحساب نفسه" },
 ];
 
 /** المسارات التي يحقّ للخبّاشة أن تضع روابطها (بلا #) */
@@ -57,7 +58,7 @@ export function guideDetails(question: string, max = 4): string {
     fold(question).split(/[^\u0621-\u064aa-z0-9]+/).map((w) => w.replace(/^(وال|بال|لل|ال)/, "")).filter((w) => w.length > 2 && !STOP.has(w)),
   );
   if (!asked.size) return "";
-  const scored = GUIDE.flatMap((c) => c.sections.map((s) => {
+  const scored = GUIDE.flatMap((c) => c.sections.filter((s) => s.on !== "app").map((s) => {
     const title = fold(`${s.title} ${c.title}`);
     const body = fold([s.lead, s.where, ...(s.steps ?? []), ...(s.points ?? []), s.tip, s.note].filter(Boolean).join(" "));
     let score = 0;

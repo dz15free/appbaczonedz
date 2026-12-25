@@ -112,6 +112,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     /* v8: صفحات الميزات العامّة وصفحة الكاتب */
     { url: `${BASE}/features`, lastModified: new Date(GUIDE_UPDATED), changeFrequency: "monthly", priority: 0.75 },
     { url: `${BASE}/help`, lastModified: new Date(GUIDE_UPDATED), changeFrequency: "monthly", priority: 0.75 },
+    { url: `${BASE}/help/pay`, lastModified: new Date(GUIDE_UPDATED), changeFrequency: "monthly", priority: 0.6 },
     ...FEATURE_PAGES.map((f) => ({ url: `${BASE}/features/${f.slug}`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.7 })),
     ...AUTHORS.map((a) => ({ url: `${BASE}/author/${a.slug}`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.6 })),
     { url: `${BASE}/tools/study-planner`, lastModified: now, changeFrequency: "monthly", priority: 0.85 },

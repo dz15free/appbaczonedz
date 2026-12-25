@@ -6811,13 +6811,55 @@ html[data-app="1"] .bz-tfocus-stage { padding-top: 44px !important; }
 .bz-tr-done p { max-width: 34ch; margin-bottom: 8px; font-size: 13.5px; line-height: 1.8; color: var(--bz-text-muted); }
 .bz-card-off { padding: 11px 14px; border: 1px dashed var(--bz-border); border-radius: 13px; font-size: 12.5px; line-height: 1.7; color: var(--bz-text-muted); }
 
-/* داخل التطبيق: من أين يأتي الدخول */
-.bz-howin h4 { font-size: 15px; font-weight: 800; color: var(--bz-text); }
-.bz-howin ol { margin: 10px 0 4px; padding: 0; list-style: none; counter-reset: howin; display: grid; gap: 10px; }
-.bz-howin li { counter-increment: howin; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; font-size: 13.5px; line-height: 1.7; color: var(--bz-text); }
-.bz-howin li::before { content: counter(howin); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 9px; background: var(--bz-blue-050); color: var(--bz-blue); font-size: 13px; font-weight: 800; }
+/* من أين يدفع: BaridiMob أو الشبّاك */
+.bz-tr-way { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 5px; border-radius: 16px; background: var(--bz-bg); border: 1px solid var(--bz-border); }
+.bz-tr-way label { position: relative; min-height: 56px; padding: 8px 10px; border-radius: 12px; text-align: center; cursor: pointer; transition: background .14s; }
+.bz-tr-way input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.bz-tr-way b { display: block; font-size: 14.5px; font-weight: 800; line-height: 1.5; color: var(--bz-text-muted); }
+.bz-tr-way small { display: block; font-size: 12px; color: var(--bz-text-muted); }
+.bz-tr-way label[data-on] { background: var(--bz-surface); box-shadow: 0 1px 5px rgba(20, 27, 52, .12); }
+.bz-tr-way label[data-on] b { color: var(--bz-blue); }
+.bz-tr-way label:has(input:focus-visible) { outline: 2px solid var(--bz-blue); outline-offset: 1px; }
+.bz-tr-post { display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 0; }
+.bz-tr-post > div { padding: 12px 14px; }
+.bz-tr-post > div + div { border-top: 1px solid var(--bz-border); }
+.bz-tr-post > div:nth-child(2) { border-top: 0; border-inline-start: 1px solid var(--bz-border); min-width: 112px; }
+.bz-tr-post > [data-wide] { grid-column: 1 / -1; }
+.bz-tr-post dt { font-size: 12px; color: var(--bz-text-muted); }
+.bz-tr-post dd { margin: 2px 0 0; font-size: 17px; font-weight: 800; line-height: 1.5; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; user-select: all; color: var(--bz-text); }
+.bz-tr-post dd[data-big] { font-size: 21px; }
 
-.bz-code label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 700; color: var(--bz-text); }
+/* الأزرق الأساسي على الكحلي لا يُقرأ ليلاً: نسخة أفتح للنصوص والأيقونات وحدها */
+.dark :is(.bz-tr-row button, .bz-tr-file, .bz-tr h3 i, .bz-tr-done > span, .bz-tr-way label[data-on] b, .bz-buy-main[data-saved], .bz-saved a > svg, .bz-sell-by a) { color: #A9B6FF; }
+.dark .bz-buy-main[data-saved] { border-color: #6F80F5; }
+
+/* داخل التطبيق: خبر قصير، وحفظ في قائمتي */
+.bz-howin h4 { font-size: 16px; font-weight: 800; line-height: 1.6; color: var(--bz-text); }
+.bz-howin p { margin: 4px 0 14px; font-size: 14px; line-height: 1.8; color: var(--bz-text-muted); }
+.bz-howin small { display: block; margin-top: 8px; font-size: 12.5px; text-align: center; color: var(--bz-text-muted); }
+.bz-buy-main[data-saved] { gap: 8px; border: 1.5px solid var(--bz-blue); background: var(--bz-blue-050); color: var(--bz-blue); }
+
+/* «قائمتي» في رئيسية الموقع */
+.bz-saved { padding: 16px 16px 8px; border: 1px solid var(--bz-border); border-radius: 18px; background: var(--bz-surface); }
+.bz-saved h2 { margin-bottom: 4px; font-size: 16px; font-weight: 800; color: var(--bz-text); }
+.bz-saved li { display: flex; align-items: center; }
+.bz-saved li + li { border-top: 1px solid var(--bz-border); }
+.bz-saved a { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; min-height: 52px; color: var(--bz-text); }
+.bz-saved a > svg { flex: none; color: var(--bz-blue); }
+.bz-saved a b { flex: 1; min-width: 0; overflow: hidden; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.bz-saved a span { flex: none; padding: 7px 15px; border-radius: 11px; background: var(--bz-blue); color: #fff; font-size: 13px; font-weight: 800; }
+.bz-saved li > button { display: grid; flex: none; place-items: center; width: 44px; height: 44px; margin-inline-end: -10px; color: var(--bz-text-muted); }
+
+/* صفحة البيع العامّة */
+.bz-sell { padding: 18px 16px 48px; }
+.bz-sell-by { font-size: 14px; color: var(--bz-text-muted); }
+.bz-sell-by a { font-weight: 800; color: var(--bz-blue); }
+
+.bz-code { border-top: 1px solid var(--bz-border); }
+.bz-code summary { display: flex; align-items: center; justify-content: space-between; min-height: 46px; font-size: 13.5px; font-weight: 700; color: var(--bz-text); cursor: pointer; list-style: none; }
+.bz-code summary::-webkit-details-marker { display: none; }
+.bz-code summary svg { color: var(--bz-text-muted); transition: transform .16s; }
+.bz-code[open] summary svg { transform: rotate(180deg); }
 /* الحقل يأخذ 190px على الأقلّ؛ وحين لا يبقى للزرّ مكان ينزل تحته بعرض كامل */
 .bz-code-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .bz-code-row input {

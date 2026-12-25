@@ -310,7 +310,7 @@ export function CreateRoomDialog({ onClose }: { onClose: () => void }) {
                           className={`h-11 w-full rounded-xl border bg-background px-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10 ${priceErr ? "border-danger" : "border-border"}`}
                         />
                         {priceErr && <p role="alert" className="mt-1.5 text-xs font-semibold text-danger">{priceErr}</p>}
-                        <p data-app-hide className="mt-2 text-[11px] leading-relaxed text-text-muted">يدفع التلميذ بالبطاقة (من 75 دج فما فوق) أو يدخل بكود دخول تعطيه له.</p>
+                        <p data-app-hide className="mt-2 text-[11px] leading-relaxed text-text-muted">يدفع التلميذ بالبطاقة (من 75 دج فما فوق) أو بالتحويل عبر بريد الجزائر، أو يدخل بكود تعطيه له.</p>
                         <label className="mb-1.5 mt-3 block text-xs font-bold text-text-muted" htmlFor="room-about">نبذة يراها التلميذ قبل الدفع</label>
                         <textarea id="room-about" rows={3} dir="auto" maxLength={1200} value={about} onChange={(e) => setAbout(e.target.value)}
                           placeholder="ماذا تراجعون؟ كم حصّة؟ لأيّ مستوى؟"

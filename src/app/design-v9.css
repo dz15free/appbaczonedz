@@ -1431,3 +1431,28 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
     linear-gradient(90deg, rgb(255 255 255 / .07) 1px, transparent 1px) -1px 0 / 22px 22px,
     linear-gradient(255deg, #3044E0, #1B2478 60%, #0F1540);
 }
+
+/* ── الشراء بالصور: من التطبيق إلى الموقع ── */
+.bz-how-h { margin: 38px 0 14px; font-family: var(--font-display); font-size: 20px; font-weight: 800; line-height: 1.5; color: var(--bz-ink); }
+.bz-how { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.bz-how + .bz-how, .bz-help-callout + .bz-how { margin-top: 16px; }
+.bz-how-step { display: grid; align-content: start; overflow: hidden; border: 1px solid var(--bz-line); border-radius: 20px; background: var(--bz-surface); }
+.bz-how-step img { width: 100%; height: auto; border-bottom: 1px solid var(--bz-line); }
+.bz-how-step > div { padding: 16px 16px 18px; }
+.bz-how-step i { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-bottom: 8px; border-radius: 10px; background: var(--bz-blue); color: #fff; font-size: 15px; font-weight: 800; font-style: normal; }
+.bz-how-step h3 { margin: 0; font-size: 16.5px; font-weight: 800; line-height: 1.6; color: var(--bz-ink); }
+.bz-how-step p { margin: 5px 0 0; font-size: 14.5px; line-height: 1.95; color: var(--bz-ink-2); }
+.bz-how-step small { display: block; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--bz-line); font-size: 13px; line-height: 1.85; color: var(--bz-ink-2); }
+.bz-how-diff { width: 100%; margin-top: 22px; border-collapse: separate; border-spacing: 0; overflow: hidden; border: 1px solid var(--bz-line); border-radius: 18px; background: var(--bz-surface); font-size: 14px; }
+.bz-how-diff :is(th, td) { padding: 12px 14px; text-align: center; color: var(--bz-ink); }
+.bz-how-diff tbody th { text-align: start; font-weight: 600; line-height: 1.7; }
+.bz-how-diff tbody :is(th, td) { border-top: 1px solid var(--bz-line); }
+.bz-how-diff thead th { font-weight: 800; }
+.bz-how-diff td svg { display: inline; color: var(--v9-link, var(--bz-blue)); }
+.bz-how-diff td[data-no] { font-weight: 700; color: var(--bz-ink-3); }
+.bz-how-faq { margin: 0; }
+.bz-how-faq > div { padding: 14px 0; border-top: 1px solid var(--bz-line); }
+.bz-how-faq dt { font-size: 15px; font-weight: 800; line-height: 1.7; color: var(--bz-ink); }
+.bz-how-faq dd { margin: 4px 0 0; font-size: 14px; line-height: 1.95; color: var(--bz-ink-2); }
+@media (min-width: 640px) { .bz-how { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 900px) { ol.bz-how:not([start]) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

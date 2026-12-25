@@ -112,7 +112,7 @@ export function PayMethods({ cfg, itemType, itemId, title, price, kind }: {
         </div>
       )}
       {method === "card" && !err && !out && <p className="bz-pm-note"><Icon name="lock" size={13} />الدفع على صفحة Chargily الآمنة. لا نرى بيانات بطاقتك.</p>}
-      {method === "transfer" && <p className="bz-pm-note"><Icon name="timer" size={13} />يصلك كود الدخول بعد أن تتأكّد الإدارة من وصول المبلغ.</p>}
+      {method === "transfer" && <p className="bz-pm-note"><Icon name="timer" size={13} />يُفتح المحتوى في حسابك بعد أن تتأكّد الإدارة من وصول المبلغ.</p>}
 
       {canTransfer && (
         <TransferSheet open={sheet} onClose={() => setSheet(false)} cfg={cfg} itemType={itemType} itemId={itemId} title={title} price={price} kind={kind} />

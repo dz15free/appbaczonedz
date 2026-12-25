@@ -215,7 +215,7 @@ export default function RoomsPage() {
                           )}
                           <span className="truncate">{r.ownerName}</span>
                           <OwnerRoleTag role={r.ownerRole} uid={r.ownerId} />
-                          {r.isPaid && <span className="bz-roomcard-paid">{r.price} دج</span>}
+                          {r.isPaid && <span className="bz-roomcard-paid"><span data-buy-hide>{r.price} دج</span><span data-buy-only>مدفوعة</span></span>}
                           {r.isPaid && <ContentRatingBadge itemId={r.id} showEmpty />}
                         </span>
                       </span>

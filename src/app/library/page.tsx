@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { sellPath } from "@/features/paid/item-link";
 import { PriceHead, PurchaseOptions } from "@/features/paid/purchase-options";
 import { BriefBody, BriefEditorSheet, useBrief } from "@/features/paid/item-brief";
 import { removeBrief } from "@/features/paid/paid-brief";
@@ -252,7 +253,7 @@ export default function LibraryPage() {
                         <input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })}
                           placeholder="2000" min="1"
                           className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:border-primary" />
-                        <p data-app-hide className="mt-1.5 text-[11px] leading-relaxed text-text-muted">يدفع التلميذ بالبطاقة الذهبية أو CIB ويُفتح له الملفّ (السعر من 75 دج فما فوق)، أو يأخذ كود دخول من الإدارة.</p>
+                        <p data-app-hide className="mt-1.5 text-[11px] leading-relaxed text-text-muted">يدفع التلميذ بالبطاقة الذهبية أو CIB (من 75 دج فما فوق) أو بالتحويل عبر بريد الجزائر، ويُفتح له الملفّ بعد تأكّد الدفع.</p>
                         <p data-app-only className="mt-1.5 text-[11px] leading-relaxed text-text-muted">يُفتح هذا المصدر بكود دخول.</p>
                       </div>
                     )}
@@ -377,7 +378,7 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
             {e.chapter && <span className="rounded-full bg-border px-2 py-0.5 text-[10px] text-text-muted">{e.chapter}</span>}
             {e.isPaid && (
               <span className="flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold text-amber-600">
-                <FontAwesomeIcon icon={faLock} className="h-2.5 w-2.5" /> <span data-buy-hide>{e.price} دج</span><span data-buy-only>بكود دخول</span>
+                <FontAwesomeIcon icon={faLock} className="h-2.5 w-2.5" /> <span data-buy-hide>{e.price} دج</span><span data-buy-only>مدفوع</span>
               </span>
             )}
           </div>
@@ -460,7 +461,7 @@ function LibEntryCard({ e, uid, isAdmin, isTeacher, myUid, myName, highlighted, 
             </button>
           )}
           <ShareButton
-            target={{ path: `/library?item=${e.id}`, title: e.title }}
+            target={{ path: e.isPaid ? sellPath("library", e.id) : `/library?item=${e.id}`, title: e.title }}
             compact
             className="grid h-8 w-full place-items-center rounded-lg text-text-muted transition hover:bg-primary/10 hover:text-primary"
           />

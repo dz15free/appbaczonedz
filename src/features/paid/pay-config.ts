@@ -17,13 +17,15 @@ export interface PayConfig {
   transferOn?: boolean;
   rip?: string;
   holder?: string;
+  /** لمن يدفع في مكتب البريد: رقم الحساب الجاري ومفتاحه وعنوان صاحبه */
+  ccp?: string;
+  ccpKey?: string;
+  address?: string;
   cardOff?: boolean;
   appOn?: boolean;
 }
 
 export const digits = (s: string) => s.replace(/\D/g, "");
-/** 20 رقماً في مجموعات يسهل نقلها: 007 99999 0012345678 90 */
-export const ripText = (rip: string) => digits(rip).replace(/^(\d{3})(\d{5})(\d{10})(\d{2})$/, "$1 $2 $3 $4");
 
 /* آخر رقمين مفتاح يُحسب من رقم الوكالة والحساب. تنبيه لا منع: لم نجد
    وثيقة رسمية من بريد الجزائر تثبّت الصيغة. */
@@ -32,6 +34,17 @@ export function ripKeyOk(rip: string): boolean {
   if (d.length !== 20) return false;
   return 97 - Number((BigInt(d.slice(3, 18)) * BigInt(100)) % BigInt(97)) === Number(d.slice(18));
 }
+
+/* مفتاح CCP غير مفتاح RIP، ويُخلط بينهما: كلّ رقم من اليمين في 4، 5، 6…
+   ثمّ آخر رقمين من المجموع. تنبيه لا منع، للسبب نفسه. */
+export function ccpKeyOk(ccp: string, key: string): boolean {
+  const sum = [...digits(ccp)].reverse().reduce((n, c, i) => n + Number(c) * (i + 4), 0);
+  return sum % 100 === Number(digits(key));
+}
+
+/** بيانات الشبّاك كاملة؟ بدونها لا يظهر خيار «مكتب البريد» */
+export const postReady = (c: PayConfig) =>
+  Boolean(c.holder && c.address && digits(c.ccp ?? "").length >= 5 && digits(c.ccpKey ?? "").length === 2);
 
 export const transferReady = (c: PayConfig) => Boolean(c.transferOn && c.holder && digits(c.rip ?? "").length === 20);
 
@@ -49,4 +62,4 @@ export function usePayConfig(): PayConfig {
   return cfg;
 }
 
-export const savePayConfig = (c: Partial<PayConfig>) => update(ref(rtdb, "settings/pay"), c);
+export const savePayConfig = (c: { [K in keyof PayConfig]?: PayConfig[K] | null }) => update(ref(rtdb, "settings/pay"), c);

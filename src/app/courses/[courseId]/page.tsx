@@ -11,6 +11,7 @@ import {
 import { AppShell } from "@/components/app-shell";
 import { LiveAvatar } from "@/components/ui/live-avatar";
 import { ShareButton } from "@/components/ui/share-sheet";
+import { sellPath } from "@/features/paid/item-link";
 import { StarRow } from "@/features/community/content-rating";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useProfile } from "@/features/auth/use-profile";
@@ -325,7 +326,7 @@ export default function CourseDetailsPage() {
 
               <div className="mt-3 flex gap-2">
                 <ShareButton
-                  target={{ path: `/courses/${courseId}`, title: course.title }}
+                  target={{ path: course.type === "paid" ? sellPath("course", courseId) : `/courses/${courseId}`, title: course.title }}
                   className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-border py-2.5 text-[12px] font-bold text-text-muted transition hover:border-primary hover:text-primary"
                 />
                 {isOwner && (

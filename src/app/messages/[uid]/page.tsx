@@ -23,7 +23,7 @@ import { FileViewer } from "@/features/files/file-viewer";
 import { FileCard } from "@/features/files/file-card";
 import { loginHrefFor } from "@/features/auth/use-require-auth";
 import { CodeTicket, isCodeMessage } from "@/features/paid/code-ticket";
-import { SendCodeBar } from "@/features/paid/send-code";
+import { ApproveBar } from "@/features/paid/approve-bar";
 import { parseThreadUid, listenSupportMessages, sendSupportMessage } from "@/features/support/admin-chat";
 
 /* مرفق محادثة — يُحمَّل عند العرض */
@@ -206,7 +206,7 @@ export default function DMPage() {
         </div>
 
         {isPayThread && profile?.role === "admin" && (
-          <SendCodeBar me={{ uid: user.uid, name: profile.name || "الإدارة" }} other={{ uid: otherUid, name: otherName }}
+          <ApproveBar me={{ uid: user.uid, name: profile.name || "الإدارة" }} other={{ uid: otherUid, name: otherName }}
             texts={messages.filter((m) => m.senderId === otherUid).map((m) => m.text ?? "")} />
         )}
 

@@ -282,7 +282,7 @@ function Stars({ value, className = "" }: { value: number; className?: string })
 function Price({ price }: { price?: number }) {
   return (
     <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold tabular-nums text-text-primary">
-      <FontAwesomeIcon icon={faLock} className="h-2.5 w-2.5 text-text-muted" /> {price ? `${price} دج` : "مدفوع"}
+      <FontAwesomeIcon icon={faLock} className="h-2.5 w-2.5 text-text-muted" /> {price ? <><span data-buy-hide>{price} دج</span><span data-buy-only>مدفوع</span></> : "مدفوع"}
     </span>
   );
 }

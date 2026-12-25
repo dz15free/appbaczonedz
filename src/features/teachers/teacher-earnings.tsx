@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faChalkboardUser, faCreditCard, faDoorOpen, faFileLines, faKey, faLock } from "@fortawesome/free-solid-svg-icons";
+import { faBuildingColumns, faChalkboardUser, faCreditCard, faDoorOpen, faFileLines, faKey, faLock } from "@fortawesome/free-solid-svg-icons";
 import {
   ensureCodeLookups, listenOwnerCodes, splitAmount, type AccessCode, type PaidItemType,
 } from "@/features/paid/paid-access";
@@ -20,7 +20,7 @@ interface Operation {
   id: string;
   title: string;
   itemType: PaidItemType;
-  via: "card" | "code";
+  via: "card" | "code" | "transfer";
   buyer?: string;
   buyerUid?: string;
   price: number;
@@ -34,7 +34,7 @@ function toOperations(codes: AccessCode[], sales: TeacherSale[]): Operation[] {
   const fromCodes = codes.filter((c) => c.redeemedBy).map((c): Operation => {
     const { commission, owner } = splitAmount(c.price, c.commissionPct);
     return {
-      id: c.id, title: c.itemTitle, itemType: c.itemType, via: "code", buyer: c.redeemedName, buyerUid: c.redeemedBy,
+      id: c.id, title: c.itemTitle, itemType: c.itemType, via: c.via === "transfer" ? "transfer" : "code", buyer: c.redeemedName, buyerUid: c.redeemedBy,
       price: c.price, commission, net: owner, settled: Boolean(c.settled), at: c.redeemedAt ?? c.createdAt,
     };
   });
@@ -148,8 +148,8 @@ export function TeacherEarnings({ uid, forAdmin = false }: { uid: string; forAdm
                   <span className="min-w-0 flex-1">
                     <span dir="auto" className="block truncate text-sm font-bold text-text-primary">{o.title}</span>
                     <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-text-muted">
-                      <FontAwesomeIcon icon={o.via === "card" ? faCreditCard : faKey} className="h-2.5 w-2.5" />
-                      {o.via === "card" ? "بطاقة" : "كود"} · {new Date(o.at).toLocaleDateString("ar-DZ", { day: "numeric", month: "short", year: "numeric" })}
+                      <FontAwesomeIcon icon={o.via === "card" ? faCreditCard : o.via === "transfer" ? faBuildingColumns : faKey} className="h-2.5 w-2.5" />
+                      {o.via === "card" ? "بطاقة" : o.via === "transfer" ? "تحويل" : "كود"} · {new Date(o.at).toLocaleDateString("ar-DZ", { day: "numeric", month: "short", year: "numeric" })}
                       {o.buyer && <> · {o.buyer}</>}
                     </span>
                   </span>

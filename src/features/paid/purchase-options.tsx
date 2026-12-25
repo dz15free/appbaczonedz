@@ -6,6 +6,7 @@ import { PayMethods } from "@/features/paid/pay-methods";
 import { SupportChatSheet } from "@/features/support/support-chat";
 import { redeemCode, type PaidItemType } from "@/features/paid/paid-access";
 import { itemPath } from "@/features/paid/item-link";
+import { SaveForLater } from "@/features/paid/saved-items";
 import { usePayConfig } from "@/features/paid/pay-config";
 
 /* ════════════════════════════════════════════════════════════
@@ -18,13 +19,14 @@ import { usePayConfig } from "@/features/paid/pay-config";
 /** حقل كود الدخول: سطر واحد حين يتّسع المكان، وإلّا نزل الزرّ تحته كاملاً */
 export function AccessCodeBox({ uid, onDone, action = "تفعيل" }: { uid: string; onDone: () => void; action?: string }) {
   const id = useId();
+  const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   /* رابط رسالة الكود يحمله معه، فلا يُنقل يدوياً */
   useEffect(() => {
     const c = new URLSearchParams(window.location.search).get("code") ?? "";
-    if (/^BZ-[A-Z0-9-]{4,30}$/.test(c)) setCode(c);
+    if (/^BZ-[A-Z0-9-]{4,30}$/.test(c)) { setCode(c); setOpen(true); }
   }, []);
 
   async function submit(e: React.FormEvent) {
@@ -41,8 +43,10 @@ export function AccessCodeBox({ uid, onDone, action = "تفعيل" }: { uid: str
   }
 
   return (
-    <form onSubmit={submit} className="bz-code" noValidate>
-      <label htmlFor={id}>عندك كود دخول؟</label>
+    <details className="bz-code" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>عندك كود دخول؟<Icon name="chevDown" size={16} /></summary>
+      <form onSubmit={submit} noValidate>
+      <label htmlFor={id} className="sr-only">كود الدخول</label>
       <div className="bz-code-row">
         <input id={id} value={code} dir="ltr" placeholder="BZ-XXXX-XXXX" maxLength={40}
           onChange={(e) => { setCode(e.target.value.toUpperCase()); setErr(""); }}
@@ -51,7 +55,8 @@ export function AccessCodeBox({ uid, onDone, action = "تفعيل" }: { uid: str
         <button type="submit" disabled={busy || !code.trim()}>{busy ? "جارٍ التحقّق…" : action}</button>
       </div>
       {err && <p id={`${id}-e`} role="alert" className="bz-code-err">{err}</p>}
-    </form>
+      </form>
+    </details>
   );
 }
 
@@ -64,7 +69,7 @@ export function PriceHead({ title, by, price, anchor }: { title: string; by?: st
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
         <div data-buy-hide className="min-w-0">{price}</div>
         <button type="button" className="bz-buy-jump" onClick={() => document.getElementById(anchor)?.scrollIntoView({ behavior: "smooth", block: "center" })}>
-          <span data-buy-hide>إلى الدفع</span><span data-buy-only>أدخل الكود</span>
+          <span data-buy-hide>إلى الدفع</span><span data-buy-only>كيف أدخل؟</span>
         </button>
       </div>
     </div>
@@ -75,17 +80,15 @@ const NAME: Record<PaidItemType, string> = { library: "ملخّص", room: "غر�
 const KIND: Record<PaidItemType, string> = { library: "ملخّص", room: "الدخول إلى غرفة", course: "دورة" };
 const THIS: Record<PaidItemType, string> = { library: "هذا الملخّص", room: "هذه الغرفة", course: "هذه الدورة" };
 
-/* داخل التطبيق لا بيع، لكنّ خانة كود بلا شرح تترك التلميذ حائراً.
-   Google Play تسمح للتطبيق الذي لا يبيع بأن يذكر الموقع نصّاً بلا رابط. */
-function HowToGetIn({ itemType }: { itemType: PaidItemType }) {
+/* داخل التطبيق لا بيع ولا سعر ولا رابط. جملة تخبر، ولا تدعو إلى الشراء:
+   سياسة Google Play تسمح بالأولى للتطبيق الذي لا يبيع، وتمنع الثانية. */
+function InAppNote({ uid, itemType, itemId, title }: { uid: string; itemType: PaidItemType; itemId: string; title: string }) {
   return (
     <div data-buy-only className="bz-howin">
-      <h4>كيف تحصل على الدخول؟</h4>
-      <ol>
-        <li>افتح موقع BacZone من متصفّح هاتفك، وادخل بحسابك نفسه.</li>
-        <li>افتح {THIS[itemType]} هناك واشترِ الدخول.</li>
-        <li>ارجع إلى التطبيق: تجد المحتوى مفتوحاً. وإن وصلك كود، فاكتبه هنا.</li>
-      </ol>
+      <h4>{THIS[itemType]} غير متاح{itemType === "library" ? "" : "ة"} للشراء في التطبيق</h4>
+      <p>ما تشتريه في موقع baczone.app بحسابك نفسه يُفتح هنا وحده.</p>
+      <SaveForLater uid={uid} itemType={itemType} itemId={itemId} title={title} />
+      <small>تجد «قائمتي» في الصفحة الرئيسية للموقع.</small>
     </div>
   );
 }
@@ -108,7 +111,7 @@ export function PurchaseOptions({ itemType, itemId, title, price, uid, onDone, a
           <span>عندك سؤال عن الدفع؟ راسل الإدارة</span>
         </button>
       </div>
-      <HowToGetIn itemType={itemType} />
+      <InAppNote uid={uid} itemType={itemType} itemId={itemId} title={title} />
       <AccessCodeBox uid={uid} onDone={onDone} action={action} />
       {note && <p data-buy-hide className="text-[11.5px] leading-relaxed text-text-muted">{note}</p>}
       <SupportChatSheet open={support} onClose={() => setSupport(false)} initialKind="payment"

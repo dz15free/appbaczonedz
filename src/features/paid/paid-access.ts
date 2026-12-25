@@ -31,8 +31,9 @@ export interface AccessCode {
   redeemedAt?: number;
   settled?: boolean;       // هل سوّى الأدمن حساب الأستاذ؟
   settledAt?: number;
-  /** كود وصل مع دفع بالبطاقة: بيعه مسجّل في teacherSales، فلا يُحسب مرّتين */
-  via?: "chargily";
+  /** chargily: وصل بطاقة، بيعه مسجّل في teacherSales فلا يُحسب مرّتين.
+      transfer: تحويل أكّدته الإدارة ففُتح مباشرة */
+  via?: "chargily" | "transfer";
 }
 
 /** نسبة العمولة العامة (settings/commissionPct) */
