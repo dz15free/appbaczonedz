@@ -8,6 +8,7 @@ import { branchLabel } from "@/features/feed/targeting";
 import { listUpcomingSessions, type Room, type ScheduledSession } from "@/features/rooms/rooms";
 import { BriefBody, type BriefFact } from "@/features/paid/item-brief";
 import { PurchaseOptions } from "@/features/paid/purchase-options";
+import { goToBuy } from "@/features/paid/how-in";
 import { previewRecordings } from "@/features/rooms/recording/client";
 import { lengthText } from "@/features/rooms/recording/format";
 
@@ -78,7 +79,6 @@ export function RoomBrief({ room }: { room: Room }) {
 export function PaidRoomGate({ room, uid, onUnlocked }: { room: Room; uid: string; onUnlocked: () => void }) {
   const router = useRouter();
   const price = (room.price ?? 0).toLocaleString("en-US");
-  const toBuy = () => document.getElementById("bz-gate-buy")?.scrollIntoView({ behavior: "smooth", block: "center" });
   return (
     <main className="bz-gate" dir="rtl">
       <button type="button" className="bz-gate-back" onClick={() => router.replace("/rooms")}><Icon name="chevRight" size={17} />كلّ الغرف</button>
@@ -98,7 +98,7 @@ export function PaidRoomGate({ room, uid, onUnlocked }: { room: Room; uid: strin
       </div>
       <div className="bz-gate-bar">
         <span data-buy-hide>{price} <small>دج</small></span>
-        <button type="button" className="bz-buy-main" onClick={toBuy}><span data-buy-hide>احصل على الدخول</span><span data-buy-only>كيف أدخل؟</span></button>
+        <button type="button" className="bz-buy-main" onClick={() => goToBuy("bz-gate-buy")}><span data-buy-hide>احصل على الدخول</span><span data-buy-only>كيف أدخل؟</span></button>
       </div>
     </main>
   );

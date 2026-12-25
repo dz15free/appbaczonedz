@@ -23,7 +23,7 @@ import { AppPromoCard } from "@/components/ui/app-promo-card";
 import { HomeCourses } from "@/components/ui/home-courses";
 import { TeacherTools } from "@/components/ui/teacher-tools";
 import { StudyFeed } from "@/features/feed/study-feed";
-import { SavedList } from "@/features/paid/saved-items";
+import { OpenFromApp, SavedList } from "@/features/paid/saved-items";
 import { DailyPanel } from "@/features/daily/daily-panel";
 import { RoomDiscovery, useSessionReminders } from "@/features/rooms/room-discovery";
 import { listenPosts, votePost, type Post } from "@/features/community/social";
@@ -244,6 +244,7 @@ export default function HomePage() {
 
   return (
     <AppShell>
+      <OpenFromApp uid={user.uid} />
       {/* ══════════ نسخة الحاسوب ══════════ */}
       <div className="bz-v9-home mx-auto hidden max-w-6xl gap-6 px-5 py-6 lg:grid lg:grid-cols-3">
         {/* العمود الرئيسي */}
