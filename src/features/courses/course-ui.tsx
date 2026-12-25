@@ -68,8 +68,8 @@ export function CoursePrice({ course, size = "sm" }: { course: Pick<Course, "typ
   }
   return (
     <span className="inline-flex items-baseline gap-2">
-      {/* داخل التطبيق لا سعر (سياسة Google Play للمحتوى الرقمي): «بكود دخول». */}
-      <span data-buy-only className={`font-extrabold text-text-primary ${size === "lg" ? "text-lg" : "text-sm"}`}>بكود دخول</span>
+      {/* داخل التطبيق لا سعر (سياسة Google Play للمحتوى الرقمي): «مدفوعة». */}
+      <span data-buy-only className={`font-extrabold text-text-primary ${size === "lg" ? "text-lg" : "text-sm"}`}>مدفوعة</span>
       <span data-buy-hide className={`font-extrabold text-text-primary ${size === "lg" ? "text-2xl" : "text-sm"}`}>
         {(course.price ?? 0).toLocaleString("en-US")} دج
       </span>
@@ -212,7 +212,7 @@ export function CoursePurchaseSheet({
   const free = lessons.find((l) => l.preview);
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="احصل على الدورة" maxHeight="90vh">
+    <BottomSheet open={open} onClose={onClose} title="تفاصيل الدورة" maxHeight="90vh">
       <div className="space-y-4 pb-3">
         <PriceHead title={course.title} by={course.teacherName} anchor={`buy-${course.id}`} price={<CoursePrice course={course} size="lg" />} />
 
@@ -237,7 +237,7 @@ export function CoursePurchaseSheet({
                 <p className="mt-2 text-[12px] text-text-muted">{[lessonsCount(lessons.length), course.totalDuration ? formatDuration(course.totalDuration) : "", "وصول مدى الحياة"].filter(Boolean).join(" · ")}</p>
               </section>
               {free && (
-                <Link href={`/courses/${course.id}/learn?lesson=${free.id}`} className="bz-buy-alt"><Icon name="play" size={16} /><span>جرّب درساً مجّانياً قبل الشراء</span></Link>
+                <Link href={`/courses/${course.id}/learn?lesson=${free.id}`} className="bz-buy-alt"><Icon name="play" size={16} /><span>جرّب درساً مجّانياً</span></Link>
               )}
             </div>
             <div className="bz-buy-card" id={`buy-${course.id}`}>

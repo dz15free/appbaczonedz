@@ -71,7 +71,7 @@ function countLabel(n: number): string {
 function Section({ s }: { s: GuideSection }) {
   const who = WHO_LABEL[s.who];
   return (
-    <details id={s.id} className="bz-help-sec" data-guide-section>
+    <details id={s.id} className="bz-help-sec" data-guide-section data-buy-hide={s.on === "site" || undefined} data-buy-only={s.on === "app" || undefined}>
       <summary>
         <span className="bz-help-sec-head">
           <span className="bz-help-sec-title">

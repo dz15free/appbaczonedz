@@ -85,7 +85,7 @@ export function PaidRoomGate({ room, uid, onUnlocked }: { room: Room; uid: strin
       <div className="bz-gate-grid">
         <div className="bz-gate-main">
           <header>
-            <span className="bz-gate-tag"><Icon name="lock" size={13} /><span data-buy-hide>غرفة مدفوعة</span><span data-buy-only>تُفتح بكود دخول</span></span>
+            <span className="bz-gate-tag"><Icon name="lock" size={13} /><span data-buy-hide>غرفة مدفوعة</span><span data-buy-only>غرفة مدفوعة</span></span>
             <h1><bdi>{room.name}</bdi></h1>
           </header>
           <RoomBrief room={room} />

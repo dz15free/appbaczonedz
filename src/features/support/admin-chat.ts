@@ -97,8 +97,8 @@ export async function sendSupportMessage(
   kind: SupportKind,
   text: string,
   attachment?: { kind: "image" | "file"; dataUrl: string; name: string },
-  /** رسالة مستقلّة تسبق النصّ (كود الدخول)، بإشعار واحد للاثنتين */
-  before?: string
+  /** عنوان إشعار الهاتف حين يكون للرسالة خبر محدّد */
+  pushTitle?: string
 ) {
   const trimmed = text.trim();
   if (!trimmed || !otherUid) return;
@@ -113,7 +113,6 @@ export async function sendSupportMessage(
     attachmentId = a.key;
   }
   const now = Date.now();
-  if (before) await push(ref(rtdb, `dms/${tid}/messages`), { senderId: me.uid, text: before, createdAt: now });
   await push(ref(rtdb, `dms/${tid}/messages`), {
     senderId: me.uid,
     text: trimmed.slice(0, 2000),
@@ -151,7 +150,7 @@ export async function sendSupportMessage(
   // ويصل أيضاً كإشعار متصفّح والموقع مغلق
   // الرمز في العنوان وحده: كان يتكرّر في العنوان والنصّ معاً.
   tryPushNotification(otherUid, {
-    title: before ? "وصلك كود الدخول" : kind === "payment" ? "محادثة الدفع" : "💬 رسالة جديدة",
+    title: pushTitle ?? (kind === "payment" ? "محادثة الدفع" : "💬 رسالة جديدة"),
     body: `${me.name}: ${trimmed.slice(0, 60)}`,
     link,
   });

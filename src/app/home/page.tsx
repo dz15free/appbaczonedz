@@ -23,6 +23,7 @@ import { AppPromoCard } from "@/components/ui/app-promo-card";
 import { HomeCourses } from "@/components/ui/home-courses";
 import { TeacherTools } from "@/components/ui/teacher-tools";
 import { StudyFeed } from "@/features/feed/study-feed";
+import { SavedList } from "@/features/paid/saved-items";
 import { DailyPanel } from "@/features/daily/daily-panel";
 import { RoomDiscovery, useSessionReminders } from "@/features/rooms/room-discovery";
 import { listenPosts, votePost, type Post } from "@/features/community/social";
@@ -249,6 +250,7 @@ export default function HomePage() {
         <div className="space-y-6 lg:col-span-2">
           <HomeHeroSlider name={name} welcomeTitle={settings.homeWelcomeTitle} examNote={settings.bacExamNote} resultsNote={settings.bacResultsNote} />
 
+          <SavedList uid={user.uid} />
 
           {/* الإشعارات — بارزة ليراها الجميع */}
           <NotificationToggle />
@@ -370,6 +372,8 @@ export default function HomePage() {
       {/* ══════════ نسخة الهاتف ══════════ */}
       <section className="bz-v9-home mx-auto max-w-2xl space-y-6 px-4 py-4 lg:hidden">
         <HomeHeroSlider name={name} welcomeTitle={settings.homeWelcomeTitle} examNote={settings.bacExamNote} resultsNote={settings.bacResultsNote} />
+
+        <SavedList uid={user.uid} />
 
         {/* الإشعارات — فوق الوصول السريع ليراها الجميع */}
         <NotificationToggle />

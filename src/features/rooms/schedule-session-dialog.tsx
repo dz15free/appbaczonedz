@@ -116,7 +116,7 @@ export function ScheduleSessionDialog({ onClose }: Props) {
               <label className="flex cursor-pointer items-center justify-between">
                 <span className="flex items-center gap-2 text-sm font-bold">
                   <FontAwesomeIcon icon={faLock} className="h-3.5 w-3.5 text-amber-500" />
-                  جلسة مدفوعة (بكود دخول)
+                  جلسة مدفوعة
                 </span>
                 <button type="button" onClick={() => setIsPaid(!isPaid)}>
                   <FontAwesomeIcon icon={isPaid ? faToggleOn : faToggleOff} className={`h-7 w-7 ${isPaid ? "text-amber-500" : "text-text-muted"}`} />
@@ -130,7 +130,7 @@ export function ScheduleSessionDialog({ onClose }: Props) {
                   <span className="mb-1 mt-3 block text-xs font-semibold text-text-muted">نبذة يراها التلميذ قبل الدفع</span>
                   <textarea rows={3} dir="auto" maxLength={1200} value={about} onChange={(e) => setAbout(e.target.value)} placeholder="ماذا تراجعون في هذه الحصّة؟ لأيّ مستوى؟"
                     className="w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-sm leading-relaxed outline-none focus:border-primary" />
-                  <p data-app-hide className="mt-1.5 text-[11px] leading-relaxed text-text-muted">يدفع التلميذ بالبطاقة (من 75 دج فما فوق) أو يدخل بكود دخول من الإدارة.</p>
+                  <p data-app-hide className="mt-1.5 text-[11px] leading-relaxed text-text-muted">يدفع التلميذ بالبطاقة (من 75 دج فما فوق) أو بالتحويل عبر بريد الجزائر، أو يدخل بكود تعطيه له.</p>
                 </div>
               )}
             </div>

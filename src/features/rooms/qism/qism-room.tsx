@@ -11,6 +11,7 @@ import { bzConfirm, bzPrompt } from "@/components/ui/confirm";
 import { toast } from "@/components/ui/toast";
 import dynamic from "next/dynamic";
 import { subjectName } from "@/lib/constants";
+import { sellPath } from "@/features/paid/item-link";
 import { ChatPanel } from "@/features/chat/chat-panel";
 import { RoomVoiceBar } from "@/features/voice/room-voice-bar";
 import { useScreen } from "@/features/voice/screen-store";
@@ -395,8 +396,9 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
     toast.success(`نُسخت ${what} إلى كرّاسك`);
   };
   const share = () => {
-    const url = `${window.location.origin}/rooms/${roomId}`;
-    navigator.clipboard?.writeText(url).then(() => toast.success("نُسخ رابط القسم"))
+    /* الغرفة المدفوعة تُرسَل برابط البيع: يقرأ الزائر ما فيها وثمنها ويدفع في المكان نفسه */
+    const url = `${window.location.origin}${room.isPaid ? sellPath("room", roomId) : `/rooms/${roomId}`}`;
+    navigator.clipboard?.writeText(url).then(() => toast.success(room.isPaid ? "نُسخ رابط البيع" : "نُسخ رابط القسم"))
       .catch(() => void bzPrompt({ title: "رابط القسم", defaultValue: url, readOnly: true }));
   };
   const accessCode = async () => {
@@ -571,6 +573,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
             { g: "flag", t: "مسار الحصّة", d: steps.length ? steps.map((k) => k.t).join("، ") : "اختياري: مراحل تحدّدها أنت", run: () => open("steps") },
             { g: "group", t: "الحاضرون", d: "الكلمة، القلم، والمشرفون", badge: x.hands.length, run: () => open("class") },
             { g: "door", t: "من يدخل؟", d: room.type === "private" ? "الآن: بالدعوة فقط" : "الآن: الجميع", run: () => open("privacy") },
+            room.isPaid && { g: "link" as GlyphName, t: "رابط البيع", d: "انشره: يقرأ التلميذ النبذة ويدفع", run: act(share) },
             room.isPaid && { g: "key" as GlyphName, t: "كود الدخول", d: "لتلميذ دفع ثمن الحصّة", run: act(() => void accessCode()) },
             { g: "bell", t: "حالتي", d: "متاح، مشغول، سأعود", run: () => open("status") },
             { g: "chat", t: "الدردشة", d: "رسائل القسم", badge: x.unread, run: () => open("chat") },

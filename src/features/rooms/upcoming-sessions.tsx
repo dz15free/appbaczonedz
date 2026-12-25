@@ -99,7 +99,7 @@ export function UpcomingSessions() {
                   {subjectLabel && <span className="bz-roomcard-subject">{subjectLabel}</span>}
                   {s.isPaid && (
                     <span className="bz-roomcard-paid">
-                      <Icon name="lock" size={10} className="inline align-[-1px]" /> {s.price} دج
+                      <Icon name="lock" size={10} className="inline align-[-1px]" /> <span data-buy-hide>{s.price} دج</span><span data-buy-only>مدفوعة</span>
                     </span>
                   )}
                 </div>
