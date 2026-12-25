@@ -123,7 +123,7 @@ export function AppBannerFields({ value: b, onChange }: { value: BannerConfig; o
       </label>
       {update ? (
         <label className={label}>رقم الإصدار الجديد. يراه من عنده إصدار أقدم، ويختفي وحده بعد التحديث
-          <input value={b.belowVersion} dir="ltr" onChange={(e) => put({ belowVersion: e.target.value })} className={`${input} mt-1 text-text-primary`} placeholder="1.1.9" />
+          <input value={b.belowVersion} dir="ltr" onChange={(e) => put({ belowVersion: e.target.value })} className={`${input} mt-1 text-text-primary`} placeholder="مثال: 1.1.9" />
         </label>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
