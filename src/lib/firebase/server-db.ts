@@ -44,6 +44,26 @@ export async function dbGet<T = unknown>(path: string): Promise<T | null> {
   return (await res.json()) as T | null;
 }
 
+/** القيمة مع بصمتها، لاستبدال مشروط بـ`dbSwap` */
+export async function dbGetTagged<T = unknown>(path: string): Promise<{ value: T | null; etag: string }> {
+  const res = await fetch(url(path), { cache: "no-store", headers: { "X-Firebase-ETag": "true" } });
+  if (!res.ok) throw new Error(`db get ${path}: ${res.status}`);
+  return { value: (await res.json()) as T | null, etag: res.headers.get("etag") ?? "" };
+}
+
+/** يستبدل القيمة إن لم تتغيّر منذ قُرئت. false: تغيّرت فلم نلمسها */
+export async function dbSwap(path: string, etag: string, value: unknown): Promise<boolean> {
+  if (!etag) return false;
+  const res = await fetch(url(path), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", "if-match": etag },
+    body: JSON.stringify(value),
+  });
+  if (res.status === 412) return false;
+  if (!res.ok) throw new Error(`db swap ${path}: ${res.status}`);
+  return true;
+}
+
 /** يستبدل القيمة كاملة */
 export async function dbSet(path: string, value: unknown): Promise<void> {
   const res = await fetch(url(path), {

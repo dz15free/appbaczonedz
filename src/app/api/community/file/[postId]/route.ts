@@ -1,4 +1,5 @@
 import { dbGet, isServerDbReady } from "@/lib/firebase/server-db";
+import { postAttachment } from "@/lib/storage/media";
 
 /* ملفّ منشور المجتمع بصيغته الأصلية (PDF…) — لصفحة /f/<id>.
    المرفق محفوظ data URL في community/postAttachments، وقراءته تشترط
@@ -27,7 +28,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ postId: string
   if ((post.visibility ?? "public") !== "public") return notFound();
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(post.attachmentId)) return notFound();
 
-  const dataUrl = await dbGet<string>(`community/postAttachments/${post.attachmentId}`).catch(() => null);
+  const dataUrl = await postAttachment(post.attachmentId).catch(() => null);
   const m = typeof dataUrl === "string" ? /^data:([^;,]*)(;base64)?,(.*)$/s.exec(dataUrl) : null;
   if (!m) return notFound();
 

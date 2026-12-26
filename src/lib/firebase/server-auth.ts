@@ -44,6 +44,21 @@ export async function bearerUid(req: Request): Promise<string | null> {
   return token ? verifyFirebaseIdToken(token) : null;
 }
 
+/* الصفحة الواحدة تطلب عشرات الصور: الرمز نفسه لا يُسأل عنه Google في كلّ مرّة */
+const seen = new Map<string, { uid: string; at: number }>();
+/** كـ`bearerUid`، بذاكرة خمس دقائق — للقراءة وحدها */
+export async function whoAmI(req: Request): Promise<string | null> {
+  const token = req.headers.get("authorization") ?? "";
+  const hit = seen.get(token);
+  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.uid;
+  const uid = await bearerUid(req);
+  if (uid) {
+    if (seen.size > 2000) seen.clear();
+    seen.set(token, { uid, at: Date.now() });
+  }
+  return uid;
+}
+
 /** هل صاحب الطلب أدمن؟ الرمز يُثبت من هو، والقاعدة تُثبت صلاحيته.
  *
  *  🔒 كانت مسارات الإدارة تأخذ `uid` من جسم الطلب وتسأل القاعدة «هل هذا

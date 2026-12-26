@@ -34,6 +34,12 @@ service = "baczonedz"
 binding = "NEXT_INC_CACHE_R2_BUCKET"
 bucket_name = "baczone-next-cache"
 
+# صور الحسابات والمنشورات (src/lib/storage/media.ts وmedia.mjs): بادئتان
+# `avatars/` و`post-media/` في مخزن الموقع نفسه الذي فيه ملفّات الدورات والغرف
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "baczone-course-videos"
+
 # tag cache لـ revalidatePath — أُنشئ على الحساب بالأمر:
 #   npx wrangler d1 create baczone-next-tag-cache
 [[d1_databases]]

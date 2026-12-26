@@ -233,6 +233,11 @@ export async function editPost(postId: string, text: string) {
 }
 
 export async function getPostAttachment(attachmentId: string): Promise<string | null> {
+  /* من الخادم (R2)، وتبقى في المتصفّح: لا تُنزَّل من القاعدة مع كلّ فتح */
+  try {
+    const r = await fetch(`/api/community/attachment/${encodeURIComponent(attachmentId)}`, { headers: await authHeader() });
+    if (r.ok) return await r.text();
+  } catch { /* الخادم بعيد: من القاعدة */ }
   try {
     const snap = await get(ref(rtdb, `community/postAttachments/${attachmentId}`));
     return (snap.val() as string) ?? null;

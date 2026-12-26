@@ -2,6 +2,7 @@ import { NextRequest, after } from "next/server";
 import { verifyFirebaseIdToken } from "@/lib/firebase/server-auth";
 import { stripFileLink } from "@/features/community/post-file-link";
 import { dbGet, dbPush, dbUpdate, isServerDbReady } from "@/lib/firebase/server-db";
+import { postAttachment } from "@/lib/storage/media";
 import { sendWebPush, type PushSubscription } from "@/lib/webpush-native";
 import { isFcmReady, sendAppPush } from "@/lib/firebase/fcm";
 import {
@@ -157,7 +158,7 @@ async function firstImage(post: StoredPost): Promise<{ mime_type: string; data: 
   const id = post.media?.find((m) => m?.kind === "image" && m.fullId)?.fullId
     ?? (post.attachmentKind === "image" ? post.attachmentId : undefined);
   if (!id) return null;
-  const dataUrl = await dbGet<string>(`community/postAttachments/${id}`).catch(() => null);
+  const dataUrl = await postAttachment(id).catch(() => null);
   const m = typeof dataUrl === "string" ? dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/s) : null;
   if (!m || m[2].length > 6_000_000) return null;
   return { mime_type: m[1], data: m[2] };

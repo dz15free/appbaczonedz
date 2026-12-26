@@ -3,6 +3,7 @@ import { dbGet, dbUpdate, dbQueryKeys } from "@/lib/firebase/server-db";
 import { verifyFirebaseIdToken } from "@/lib/firebase/server-auth";
 import { wipeUploads } from "@/lib/storage/uploads";
 import { wipeRecordings } from "@/lib/storage/recordings";
+import { dropAvatars, dropPostMedia, mediaBucket } from "@/lib/storage/media";
 import { ACCOUNT_PATHS } from "@/features/auth/account-paths";
 
 /* ════════════════════════════════════════════════════════════
@@ -61,6 +62,9 @@ export async function POST(req: Request) {
     const posts = await dbQueryKeys("community/posts", "authorId", uid).catch(() => [] as string[]);
     Object.assign(wipe, await postWipe(posts));      // مع صورها وتعليقاتها
     await dbUpdate("", wipe);
+    await dropPostMedia(Object.keys(wipe));
+    const media = mediaBucket();
+    if (media) await dropAvatars(media, uid).catch((e) => console.error("[account delete] avatar", e));
     /* ما رفعه من جهازه. تعثّره لا يوقف الحذف: السجلّ يبقى للتنظيف اليدويّ */
     await wipeUploads(uid).catch((e) => console.error("[account delete] uploads", e));
     await wipeRecordings(uid).catch((e) => console.error("[account delete] recordings", e));

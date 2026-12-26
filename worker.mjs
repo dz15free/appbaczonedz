@@ -1,6 +1,7 @@
 /* نقطة دخول الـ Worker: موقع OpenNext كما هو، ومعه مؤقّت ينظّف التخزين.
    ‎.open-next‎ يُولَّد في البناء، فلا وجود له قبله. */
 import site from "./.open-next/worker.js";
+import { media } from "./media.mjs";
 export { DOQueueHandler, DOShardedTagCache, BucketCachePurge } from "./.open-next/worker.js";
 
 /* 🐛 OpenNext يرسل الصفحات الجاهزة وبيانات الانتقال بينها (RSC) بترويسة
@@ -9,6 +10,8 @@ export { DOQueueHandler, DOShardedTagCache, BucketCachePurge } from "./.open-nex
    فلا يُسجَّل — ثمّ «e[a] is not a function» عند أوّل انتقال. المتصفّح يسأل
    الخادم دائماً؛ ذاكرة OpenNext في الخادم لا تتأثّر بهذه الترويسة. */
 async function page(request, env, ctx) {
+  const image = await media(request, env);
+  if (image) return image;
   const res = await site.fetch(request, env, ctx);
   if (!/stale-while-revalidate/.test(res.headers.get("cache-control") ?? "")) return res;
   if (!/text\/(html|x-component)/.test(res.headers.get("content-type") ?? "")) return res;

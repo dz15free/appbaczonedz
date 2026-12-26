@@ -16,6 +16,7 @@ import {
 } from "firebase/auth";
 import { ref, get, set, update } from "firebase/database";
 import { auth, rtdb } from "@/lib/firebase/config";
+import { authHeader } from "@/lib/firebase/auth-header";
 
 function arabicError(code: string): string {
   const map: Record<string, string> = {
@@ -195,5 +196,12 @@ export async function updateAccount(
 }
 
 export async function updateAvatar(uid: string, dataUrl: string) {
-  await update(ref(rtdb, `users/${uid}`), { avatarUrl: dataUrl });
+  /* إلى R2 عبر الخادم، وفي السجلّ رابطها. وإن تعذّر فكما كانت: نصّاً في
+     السجلّ، ويُنقل لاحقاً وحده (lib/storage/media.ts). */
+  const saved = await fetch("/api/people/avatar", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(await authHeader()) },
+    body: JSON.stringify({ dataUrl }),
+  }).then((r) => r.ok).catch(() => false);
+  if (!saved) await update(ref(rtdb, `users/${uid}`), { avatarUrl: dataUrl });
 }

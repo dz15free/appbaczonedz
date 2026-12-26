@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
-import { dbGet, isServerDbReady } from "@/lib/firebase/server-db";
-import { bearerUid, isDbKey, tooMany } from "@/lib/firebase/server-auth";
+import { dbGet, dbSet, isServerDbReady } from "@/lib/firebase/server-db";
+import { bearerUid, isDbKey, tooMany, whoAmI } from "@/lib/firebase/server-auth";
 import { peopleIndex, type PersonRow } from "@/lib/people-index";
+import { avatarAsData, avatarKeyOf, mediaBucket, storeAvatar } from "@/lib/storage/media";
 
 export const runtime = "nodejs";
 
@@ -11,26 +12,25 @@ export const runtime = "nodejs";
      suggest?track=  زملاء من الشعبة
      teachers        أساتذة المنصّة
      avatar?uid=     صورة حساب واحد
+     POST avatar     صورتي الجديدة: إلى R2، ورابطها في سجلّي
    للمسجَّلين وحدهم، كما في قواعد القاعدة. */
-
-/* الصفحة الواحدة تطلب عشرات الصور: الرمز نفسه لا يُسأل عنه Google في كلّ مرّة */
-const seen = new Map<string, { uid: string; at: number }>();
-async function whoAmI(req: NextRequest): Promise<string | null> {
-  const token = req.headers.get("authorization") ?? "";
-  const hit = seen.get(token);
-  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.uid;
-  const uid = await bearerUid(req);
-  if (uid) {
-    if (seen.size > 2000) seen.clear();
-    seen.set(token, { uid, at: Date.now() });
-  }
-  return uid;
-}
 
 const reply = (body: unknown, seconds: number) =>
   Response.json(body, { headers: { "Cache-Control": `private, max-age=${seconds}`, Vary: "Authorization" } });
 
 const DAY = 86_400;
+/* ليست سرّاً يخصّ السائل، وترويسة الدخول تتبدّل كلّ ساعة: بلا Vary تبقى في
+   المتصفّح يوماً كاملاً كما قُصد. */
+const avatarReply = (url: string) =>
+  Response.json({ url }, { headers: { "Cache-Control": `private, max-age=${url ? DAY : DAY / 4}` } });
+
+/* التطبيق (Dart) يحفظ ما يصله على الهاتف: نعطيه الصورة نفسها لا رابطها، فتبقى
+   عنده بلا إنترنت كما كانت. */
+async function forApp(url: string): Promise<string> {
+  const b = avatarKeyOf(url) ? mediaBucket() : null;
+  return (b && (await avatarAsData(b, url).catch(() => null))) || url;
+}
+
 async function avatar(uid: string): Promise<string> {
   const shared = (globalThis as { caches?: { default?: Cache } }).caches?.default;
   const key = `https://avatar.baczone.internal/v1/${uid}`;
@@ -56,7 +56,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ acti
       const uid = q.get("uid");
       if (!isDbKey(uid)) return Response.json({ error: "معرّف غير صالح." }, { status: 400 });
       const url = await avatar(uid);
-      return reply({ url }, url ? DAY : DAY / 4);
+      return avatarReply(/^Dart\//.test(req.headers.get("user-agent") ?? "") ? await forApp(url) : url);
     }
     const rows = await peopleIndex();
     if (action === "top") {
@@ -84,5 +84,25 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ acti
     return Response.json({ error: "غير موجود." }, { status: 404 });
   } catch {
     return Response.json({ error: "تعذّر التحميل." }, { status: 503 });
+  }
+}
+
+export async function POST(req: NextRequest, { params }: { params: Promise<{ action: string }> }) {
+  if ((await params).action !== "avatar") return Response.json({ error: "غير موجود." }, { status: 404 });
+  const me = await bearerUid(req);
+  if (!me) return Response.json({ error: "سجّل الدخول أوّلاً." }, { status: 401 });
+  if (tooMany(`avatar-put:${me}`, 10, 60_000)) return Response.json({ error: "محاولات كثيرة. انتظر دقيقة." }, { status: 429 });
+  const b = mediaBucket();
+  if (!b || !isServerDbReady()) return Response.json({ error: "غير متاح." }, { status: 503 });
+  try {
+    const body = (await req.json()) as { dataUrl?: unknown };
+    const url = await storeAvatar(b, me, body.dataUrl);
+    if (!url) return Response.json({ error: "صورة غير صالحة." }, { status: 400 });
+    /* حساب حُذف للتوّ ورمزه حيّ: لا نُنشئ له سجلّاً من صورة وحدها */
+    if (!(await dbGet<string>(`users/${me}/name`))) return Response.json({ error: "الحساب غير موجود." }, { status: 404 });
+    await dbSet(`users/${me}/avatarUrl`, url);
+    return Response.json({ url }, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return Response.json({ error: "تعذّر الحفظ." }, { status: 503 });
   }
 }

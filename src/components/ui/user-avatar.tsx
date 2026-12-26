@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 interface Props {
   name: string;
   avatarUrl?: string | null;
@@ -16,7 +18,8 @@ const SIZES = {
 
 export function UserAvatar({ name, avatarUrl, size = "md", className = "" }: Props) {
   const dim = SIZES[size];
-  if (avatarUrl) {
+  const [broken, setBroken] = useState<string | null>(null);   // رابط لم يفتح: الحرف الأوّل بدل مربّع مكسور
+  if (avatarUrl && avatarUrl !== broken) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
@@ -24,6 +27,7 @@ export function UserAvatar({ name, avatarUrl, size = "md", className = "" }: Pro
         alt={name}
         loading="lazy"
         decoding="async"
+        onError={() => setBroken(avatarUrl)}
         className={`${dim} shrink-0 rounded-full object-cover ${className}`}
       />
     );

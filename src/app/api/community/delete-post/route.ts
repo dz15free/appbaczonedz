@@ -1,6 +1,7 @@
 import { bearerUid, isDbKey } from "@/lib/firebase/server-auth";
 import { dbGet, dbKeys, dbUpdate, isServerDbReady } from "@/lib/firebase/server-db";
 import { postWipe } from "@/lib/community-server";
+import { dropPostMedia } from "@/lib/storage/media";
 
 export const runtime = "nodejs";
 
@@ -30,6 +31,7 @@ export async function POST(req: Request) {
       for (const id of await dbKeys("notifications")) wipe[`notifications/${id}/${postId}`] = null;
     }
     await dbUpdate("", wipe);
+    await dropPostMedia(Object.keys(wipe));
     return Response.json({ ok: true });
   } catch {
     return Response.json({ error: "تعذّر الحذف. أعد المحاولة." }, { status: 500 });

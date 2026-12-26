@@ -3,12 +3,14 @@ import { isAdminRequest } from "@/lib/firebase/server-auth";
 import { cleanSiteCache, type CacheBucket } from "@/lib/storage/site-cache";
 import { sweepUploads } from "@/lib/storage/uploads";
 import { sweepRecordings } from "@/lib/storage/recordings";
+import { mediaBucket, moveAvatars, sweepPostMedia } from "@/lib/storage/media";
 
 /* ════════════════════════════════════════════════════════════
    /api/storage — التخزين يبقى تحت الشريحة المجّانية
 
      GET    كم تأخذ نسخ الموقع، وكم سيُحذف منها (admin)
-     POST   تنظيف: نسخ الموقع القديمة، و`?uploads=1` للملفّات المنتهية
+     POST   تنظيف: نسخ الموقع القديمة، و`?uploads=1` للملفّات المنتهية،
+            ونقل صور الحسابات الجديدة إلى R2
 
    يستدعيه المؤقّت في worker.mjs بسرّ لا يعرفه إلّا الخادم، والإدارة من
    لوحتها.
@@ -34,8 +36,13 @@ async function run(req: Request, dry: boolean) {
     const site = await cleanSiteCache(b, process.env.OPEN_NEXT_BUILD_ID, dry);
     const uploads = !dry && new URL(req.url).searchParams.get("uploads") === "1" ? await sweepUploads() : null;
     const recordings = uploads ? await sweepRecordings() : null;
-    if (!dry) console.warn("[storage]", JSON.stringify({ site, uploads, recordings }));
-    return json({ site, uploads, recordings });
+    /* الصور: تعثّرها لا يُفشل التنظيف، ويُعاد بعد 6 ساعات */
+    const m = dry ? null : mediaBucket();
+    const failed = (e: unknown) => { console.error("[storage] media", e); return { error: true }; };
+    const avatars = m ? await moveAvatars(m).catch(failed) : null;
+    const posts = m && uploads ? await sweepPostMedia(m).catch(failed) : null;
+    if (!dry) console.warn("[storage]", JSON.stringify({ site, uploads, recordings, avatars, posts }));
+    return json({ site, uploads, recordings, avatars, posts });
   } catch (e) {
     console.error("[storage]", e);
     return json({ error: "لم يكتمل التنظيف. أعد المحاولة." }, 500);

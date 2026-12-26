@@ -12,6 +12,7 @@
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
+    "test:media": "node media-test.mjs",
     "test:rules": "npx --yes firebase-tools@13 emulators:exec --only database --project baczone-rules-test \"node rules-test.mjs\"",
     "test:lifecycle": "npx --yes firebase-tools@13 emulators:exec --only database --project baczone-lifecycle-test \"node lifecycle-test.mjs\"",
     "test:exam": "npx --yes firebase-tools@13 emulators:exec --only database --project baczone-exam-test \"node exam-rules-test.mjs\"",
