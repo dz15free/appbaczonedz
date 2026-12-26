@@ -47,22 +47,22 @@ export default function RoomsPage() {
   }, [user]);
 
 
-  const loadRooms = useCallback(async () => {
-    const r = await listLiveRooms();
+  const loadRooms = useCallback(async (fresh = false) => {
+    const r = await listLiveRooms(fresh);
     setRooms(r);
     setFetching(false);
   }, []);
 
   async function manualRefresh() {
     setRefreshing(true);
-    await loadRooms();
+    await loadRooms(true);
     setRefreshing(false);
   }
 
   useEffect(() => {
     if (!user) return;
-    loadRooms();
-    const t = setInterval(loadRooms, 30000);
+    void loadRooms();
+    const t = setInterval(() => { if (!document.hidden) void loadRooms(); }, 30000);
     return () => clearInterval(t);
   }, [user, loadRooms]);
 

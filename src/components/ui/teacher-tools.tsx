@@ -95,11 +95,8 @@ function MyStudents({ uid }: { uid: string }) {
       // يُدرجه في «آخر من حضر»، وهو ليس من تلاميذ الأستاذ فيُستبعد هنا.
       const people = await Promise.all(
         ids.map((id) =>
-          get(ref(rtdb, `users/${id}`))
-            .then((s) => {
-              const u = (s.val() as { name?: string; role?: string } | null) ?? null;
-              return { name: u?.name ?? "تلميذ", role: u?.role ?? "student" };
-            })
+          Promise.all([get(ref(rtdb, `users/${id}/name`)), get(ref(rtdb, `users/${id}/role`))])
+            .then(([n, r]) => ({ name: String(n.val() ?? "تلميذ"), role: String(r.val() ?? "student") }))
             .catch(() => ({ name: "تلميذ", role: "student" })),
         ),
       );

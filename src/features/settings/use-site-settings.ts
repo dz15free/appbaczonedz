@@ -7,6 +7,7 @@ export { DEFAULT_LOGO, DEFAULT_FAVICON };
 import { useEffect, useState } from "react";
 import { ref, onValue, set, update } from "firebase/database";
 import { isFirebaseConfigured, rtdb } from "@/lib/firebase/config";
+import { keepWarm } from "@/lib/firebase/shared-read";
 
 /* ─── نوع الإعدادات الكاملة للموقع ─── */
 export interface LandingCard {
@@ -266,6 +267,7 @@ export function useSiteSettings() {
       return;
     }
 
+    keepWarm("settings", ref(rtdb, "settings"), 60);
     const unsub = onValue(ref(rtdb, "settings"), (snap) => {
       const val = snap.val() as SiteSettings | null;
 
