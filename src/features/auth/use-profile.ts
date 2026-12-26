@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { ref, onValue } from "firebase/database";
-import { isFirebaseConfigured, rtdb } from "@/lib/firebase/config";
+import { auth, isFirebaseConfigured, rtdb } from "@/lib/firebase/config";
+import { keepWarm } from "@/lib/firebase/shared-read";
 
 export interface Profile {
   name?: string;
@@ -97,6 +98,8 @@ export function useProfileState(uid?: string) {
     const cached = readCache(uid);
     if (cached) setProfile(cached);   // العرض فوري بلا وميض
 
+    // ملفّي تقرؤه كلّ صفحة: يبقى مستمعه بينها
+    if (uid === auth?.currentUser?.uid) keepWarm(`users/${uid}`, ref(rtdb, `users/${uid}`), 60);
     const unsub = onValue(
       ref(rtdb, `users/${uid}`),
       (snap) => {
@@ -154,15 +157,36 @@ export function useProfile(uid?: string) {
   return useProfileState(uid).profile;
 }
 
+const roles = new Map<string, string>();
+
 /** الدور مع تمييز «لم يُعرف بعد» — للحرّاس وإعادة التوجيه */
 export function useRole(uid?: string) {
-  const { profile, loading, ready } = useProfileState(uid);
+  /* حقل الدور وحده: الشارة بجانب كلّ اسم كانت تنزّل ملفّ صاحبها كاملاً
+     وفيه صورته — 270 كيلوبايت لصفحة المجتمع. */
+  const [state, setState] = useState<{ uid?: string; role?: string; sure?: boolean }>({});
+  useEffect(() => {
+    if (!uid || !isFirebaseConfigured) { setState({}); return; }
+    const known = roles.get(uid) ?? readCache(uid)?.role;
+    setState({ uid, role: known });
+    const unsub = onValue(ref(rtdb, `users/${uid}/role`), (snap) => {
+      const v = snap.val();
+      // لقطة بلا دور لا تُسقط الدور المعروف (كما في useProfileState)
+      const role = typeof v === "string" && v ? v : roles.get(uid) ?? known;
+      if (role) roles.set(uid, role);
+      setState({ uid, role, sure: true });
+    }, () => setState({ uid, role: known, sure: true }));
+    return () => { if (typeof unsub === "function") unsub(); };
+  }, [uid]);
+
+  const role = state.uid === uid ? state.role : undefined;
+  /* المحفوظ يُعرض فوراً، ولا يُبنى عليه قرار: من رُقّي للتوّ دوره المحفوظ قديم */
+  const ready = Boolean(uid && role && state.uid === uid && state.sure);
   return {
-    role: profile?.role,
-    loading,
-    isAdmin: profile?.role === "admin",
-    isTeacher: profile?.role === "teacher",
-    isStaff: profile?.role === "admin" || profile?.role === "teacher",
+    role,
+    loading: uid ? !ready : false,
+    isAdmin: role === "admin",
+    isTeacher: role === "teacher",
+    isStaff: role === "admin" || role === "teacher",
     /** لا تتّخذ قراراً نهائياً قبل أن تصير true */
     ready,
   };

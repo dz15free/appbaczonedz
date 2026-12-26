@@ -16,6 +16,7 @@ import {
   onDisconnect,
 } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
+import { getLive, getShared } from "@/lib/firebase/shared-read";
 
 export type RoomType = "public" | "private" | "teacher";
 
@@ -222,7 +223,7 @@ export async function listPublicRooms(): Promise<Room[]> {
   /* 🐛 كانت `get(ref(rtdb, "rooms"))` — أي الشجرة كاملةً بكل دردشة
      وكل ملفّ في المنصّة، لعرض قائمة أسماء. الآن المرآة العامّة
      وحدها: بيانات وصفية لا محتوى. */
-  const snap = await get(ref(rtdb, "roomsPublic"));
+  const snap = await getLive("roomsPublic");
   const val = (snap.val() as Record<string, Omit<Room, "id">>) ?? {};
   return Object.entries(val)
     .map(([id, v]) => ({ id, ...v }))
@@ -238,10 +239,10 @@ export interface LiveRoom extends Room {
 }
 
 // الغرف العامة النشطة فقط: بها شخص واحد على الأقل نشط خلال آخر 5 دقائق
-export async function listLiveRooms(): Promise<LiveRoom[]> {
+export async function listLiveRooms(fresh = false): Promise<LiveRoom[]> {
   const [rooms, presenceSnap] = await Promise.all([
     listPublicRooms(),
-    get(ref(rtdb, "presence")),
+    getShared("presence", 10, fresh),
   ]);
   const presence = (presenceSnap.val() as Record<string, Record<string, Seat>>) ?? {};
   return rooms

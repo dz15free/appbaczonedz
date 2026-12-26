@@ -2,6 +2,7 @@
 
 import { ref, onValue, query, limitToLast, get, set } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
+import { keepWarm } from "@/lib/firebase/shared-read";
 import type { AppNotification } from "@/features/community/social";
 
 /* ════════════════════════════════════════════════════════════
@@ -55,6 +56,7 @@ export function listenBroadcasts(
   cb: (list: AppNotification[]) => void,
 ) {
   const q = query(ref(rtdb, "broadcasts"), limitToLast(30));
+  keepWarm("broadcasts:30", q, 60);
   return onValue(q, async (snap) => {
     const val = (snap.val() as Record<string, Omit<Broadcast, "id">> | null) ?? {};
     let reads: Record<string, boolean> = {};

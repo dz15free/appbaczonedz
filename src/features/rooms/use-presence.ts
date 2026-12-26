@@ -19,14 +19,14 @@ export interface PresenceMember {
 }
 
 /* «ما فهمتش هنا»: تبقى في بطاقة الحضور، فيعرف الأستاذ من توقّف باسمه.
-   النبض يعيد كتابة البطاقة كلّها كلّ 20 ثانية، فنحفظها هنا لتُكتب معه. */
+   النبض يعيد كتابة البطاقة كلّها كلّ 40 ثانية، فنحفظها هنا لتُكتب معه. */
 const stuckAt = new Map<string, number>();
 export function setStuck(roomId: string, uid: string, on: boolean): Promise<void> {
   if (on) stuckAt.set(roomId, Date.now()); else stuckAt.delete(roomId);
   return update(ref(rtdb, `presence/${roomId}/${uid}`), { stuck: stuckAt.get(roomId) ?? null });
 }
 
-/** النبض كلّ 20 ث، وقد يُبطئه المتصفّح إلى دقيقة في تبويب مخفيّ */
+/** النبض كلّ 40 ث، وقد يُبطئه المتصفّح إلى دقيقة في تبويب مخفيّ */
 const GONE_MS = 100 * 1000;
 const IDLE_MS = 5 * 60 * 1000; // 5 دقائق بلا أي تفاعل
 
@@ -72,8 +72,9 @@ export function usePresence(roomId: string, uid?: string, name?: string, role?: 
     const acts: (keyof WindowEventMap)[] = ["pointerdown", "keydown", "touchstart", "wheel"];
     acts.forEach((e) => window.addEventListener(e, touched, { passive: true }));
 
-    // نبض كل 20 ثانية — يُحدَّث lastActive فقط، لا joinedAt
-    const beat = setInterval(write, 20000);
+    /* نبض كل 40 ثانية (الغياب بعد 100): كلّ نبضة تصل إلى كلّ حاضر، فالكلفة
+       مربّع عدد الحاضرين، وكانت كلّ 20 */
+    const beat = setInterval(write, 40000);
 
     // استمع لقائمة الحاضرين
     const roomRef = ref(rtdb, `presence/${roomId}`);

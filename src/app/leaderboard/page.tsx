@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCrown, faMedal, faStar, faArrowRight, faTrophy } from "@fortawesome/free-solid-svg-icons";
-import { ref, query, orderByChild, limitToLast, onValue } from "firebase/database";
-import { isFirebaseConfigured, rtdb } from "@/lib/firebase/config";
+import { isFirebaseConfigured } from "@/lib/firebase/config";
+import { people } from "@/lib/firebase/shared-read";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useProfile } from "@/features/auth/use-profile";
 import { AppShell } from "@/components/app-shell";
@@ -35,7 +35,8 @@ function RankIcon({ rank }: { rank: number }) {
 export default function LeaderboardPage() {
   const router = useRouter();
   const { user, loading } = useAuth();
-  const profile = useProfile(user?.uid);
+  const uid = user?.uid;
+  const profile = useProfile(uid);
   const [players, setPlayers] = useState<Player[]>([]);
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [myRank, setMyRank] = useState<number | null>(null);
@@ -53,25 +54,16 @@ export default function LeaderboardPage() {
   }, [loading, user, router]);
 
   useEffect(() => {
-    if (!isFirebaseConfigured) return;
-    const q = query(ref(rtdb, "users"), orderByChild("points"), limitToLast(50));
-    const unsub = onValue(q, (snap) => {
-      const val = (snap.val() as Record<string, any>) ?? {};
-      const list = Object.entries(val)
-        .filter(([, u]: [string, any]) => u.role !== "teacher" && u.role !== "admin") // التلاميذ فقط
-        .map(([uid, u]: [string, any]) => ({
-          uid, name: u.name ?? "تلميذ", points: u.points ?? 0,
-          level: u.level ?? 1, postCount: u.postCount, commentCount: u.commentCount, track: u.track,
-        }))
-        .sort((a, b) => b.points - a.points);
-      setPlayers(list);
-      if (user) {
-        const idx = list.findIndex((p) => p.uid === user.uid);
-        setMyRank(idx >= 0 ? idx + 1 : null);
-      }
-    });
-    return () => { if (typeof unsub === "function") unsub(); };
-  }, [user]);
+    if (!uid) return;
+    let alive = true;
+    void people<{ people: Player[] }>("top?n=50").then((r) => {
+      if (!alive) return;
+      setPlayers(r.people);
+      const idx = r.people.findIndex((p) => p.uid === uid);
+      setMyRank(idx >= 0 ? idx + 1 : null);
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [uid]);
 
   /* التصفية عند العرض لا داخل onValue: قائمة الاستبعاد قد تصل بعد
      اللاعبين، فالتصفية وقت القراءة كانت ستستعمل مجموعة فارغة. */

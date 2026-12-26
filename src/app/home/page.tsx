@@ -33,8 +33,7 @@ import { Linkify } from "@/components/ui/linkify";
 import { usePinnedPost, withPinnedFirst } from "@/features/community/pinned";
 import { LiveAvatar } from "@/components/ui/live-avatar";
 import { RoleBadge } from "@/components/ui/role-badge";
-import { ref, query, orderByChild, limitToLast, onValue } from "firebase/database";
-import { rtdb } from "@/lib/firebase/config";
+import { people } from "@/lib/firebase/shared-read";
 import { loginHrefFor } from "@/features/auth/use-require-auth";
 
 /* أقسام الموقع */
@@ -157,17 +156,9 @@ interface MiniPlayer { uid: string; name: string; points: number }
 function MiniLeaderboard() {
   const [top, setTop] = useState<MiniPlayer[]>([]);
   useEffect(() => {
-    const q = query(ref(rtdb, "users"), orderByChild("points"), limitToLast(20));
-    const unsub = onValue(q, (snap) => {
-      const val = (snap.val() as Record<string, any>) ?? {};
-      const list = Object.entries(val)
-        .filter(([, u]: [string, any]) => u.role !== "teacher" && u.role !== "admin")
-        .map(([uid, u]: [string, any]) => ({ uid, name: u.name ?? "تلميذ", points: u.points ?? 0 }))
-        .sort((a, b) => b.points - a.points)
-        .slice(0, 5);
-      setTop(list);
-    });
-    return () => { if (typeof unsub === "function") unsub(); };
+    let alive = true;
+    void people<{ people: MiniPlayer[] }>("top?n=5").then((r) => { if (alive) setTop(r.people); }).catch(() => {});
+    return () => { alive = false; };
   }, []);
 
   if (top.length === 0) return null;

@@ -10,6 +10,7 @@ import { useSiteSubjects } from "@/features/study/subjects-store";
 import Link from "next/link";
 import { ref, push, remove, update, onValue, query, orderByChild, limitToLast } from "firebase/database";
 import { isFirebaseConfigured, rtdb } from "@/lib/firebase/config";
+import { keepWarm } from "@/lib/firebase/shared-read";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight, faPlus, faTrash, faSearch, faFilePdf, faFileLines, faLink, faSpinner, faXmark, faBookOpen, faLock, faToggleOn, faToggleOff, faKey , faStar, faPen, faCheck, faComments, faGlobe } from "@fortawesome/free-solid-svg-icons";
 import { useAuth } from "@/features/auth/auth-provider";
@@ -76,7 +77,9 @@ export default function LibraryPage() {
     setLoadError(false);
     /* كانت 200: المكتبة تجاوزت 160 مصدراً، وبعد 200 كانت أقدم المصادر
        تختفي من القائمة بصمت (تبقى في القاعدة ولا تُرى ولا تُحذف). */
-    const unsub = onValue(query(ref(rtdb, "library"), orderByChild("createdAt"), limitToLast(2000)), (snap) => {
+    const q = query(ref(rtdb, "library"), orderByChild("createdAt"), limitToLast(2000));
+    keepWarm("library:2000", q, 20);
+    const unsub = onValue(q, (snap) => {
       const val = snap.val() ?? {};
       const list = Object.entries(val).map(([id, e]: [string, any]) => ({ id, ...e })) as LibEntry[];
       setEntries(list.sort((a, b) => b.createdAt - a.createdAt));

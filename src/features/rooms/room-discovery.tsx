@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ref, get, set, remove, onValue } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
+import { getLive, getShared } from "@/lib/firebase/shared-read";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faUsers, faLock, faBell, faClock, faArrowLeft, faCircleInfo,
@@ -51,9 +52,9 @@ async function readDiscovery(): Promise<DiscoveryRoom[]> {
   const [roomsSnap, presSnap, sessSnap] = await Promise.all([
     /* المرآة العامّة: الاكتشاف يعرض بطاقات (اسم، مادة، مالك، عدد
        نشط) — ولا شيء منها في محتوى الغرفة. */
-    get(ref(rtdb, "roomsPublic")),
-    get(ref(rtdb, "presence")),
-    get(ref(rtdb, "scheduledSessions")),
+    getLive("roomsPublic"),
+    getShared("presence", 10),
+    getLive("scheduledSessions"),
   ]);
 
   const rooms = (roomsSnap.val() as Record<string, Omit<DiscoveryRoom, "id" | "activeCount" | "students">> | null) ?? {};
@@ -105,8 +106,8 @@ export function useRoomDiscovery(track?: string | null, subject?: string | null,
 
   useEffect(() => {
     refresh();
-    const t = window.setInterval(refresh, REFRESH_MS);
     // لا نُحدّث والصفحة في الخلفية — استهلاك بلا قارئ
+    const t = window.setInterval(() => { if (!document.hidden) refresh(); }, REFRESH_MS);
     const onVis = () => { if (!document.hidden) refresh(); };
     document.addEventListener("visibilitychange", onVis);
     return () => { window.clearInterval(t); document.removeEventListener("visibilitychange", onVis); };
@@ -358,7 +359,7 @@ export function useSessionReminders(uid?: string) {
       try {
         const [remSnap, sessSnap, sentSnap] = await Promise.all([
           get(ref(rtdb, "sessionReminders")),
-          get(ref(rtdb, "scheduledSessions")),
+          getLive("scheduledSessions"),
           get(ref(rtdb, `activity/${uid}/reminded`)),
         ]);
         if (!alive) return;

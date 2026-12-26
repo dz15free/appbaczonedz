@@ -14,10 +14,10 @@ import {
   endAt,
   equalTo,
   limitToLast,
-  limitToFirst,
   increment,
 } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
+import { keepWarm, people } from "@/lib/firebase/shared-read";
 import {
   pruneMentions, mentionTargets, type MentionMap,
 } from "@/features/community/mentions";
@@ -294,6 +294,7 @@ export function listenPosts(myUid: string, cb: (posts: Post[]) => void) {
      ولو كبر المجتمع فالحلّ ليس رفع الرقم، بل تخزين `hot` محسوباً في
      القاعدة والفهرسة عليه — وهو تغيير أكبر لا داعي له الآن. */
   const q = query(ref(rtdb, "community/posts"), orderByChild("createdAt"), limitToLast(200));
+  keepWarm("community/posts:200", q);
   return onValue(q, (snap) => {
     const val = (snap.val() as Record<string, any>) ?? {};
     const posts = Object.entries(val).map(([id, p]: [string, any]) => {
@@ -545,16 +546,15 @@ export async function searchUsers(term: string, myUid: string): Promise<FoundPer
   const t = term.trim();
   if (t.length < 2) return [];
   /* بالاسم وحده: البحث بالبريد كان يعني أن يقرأ أيّ حساب بريد الجميع */
-  const [wide, near] = await Promise.all([
-    (async () => {
-      const r = await fetch(`/api/search/people?q=${encodeURIComponent(t)}`, { headers: await authHeader() });
-      return r.ok ? ((await r.json()) as { people: FoundPerson[] }).people : [];
-    })().catch(() => [] as FoundPerson[]),
-    get(query(ref(rtdb, "users"), orderByChild("name"), startAt(t), endAt(t + "\uf8ff"), limitToLast(20)))
+  const wide = await (async () => {
+    const r = await fetch(`/api/search/people?q=${encodeURIComponent(t)}`, { headers: await authHeader() });
+    return r.ok ? ((await r.json()) as { people: FoundPerson[] }).people : [];
+  })().catch(() => [] as FoundPerson[]);
+  /* القاعدة تعيد كلّ حساب بصورته: لا تُسأل إلّا إن لم يجد الخادم ما يكفي */
+  const near = wide.length >= 5 ? [] : await get(query(ref(rtdb, "users"), orderByChild("name"), startAt(t), endAt(t + "\uf8ff"), limitToLast(8)))
       .then((snap) => Object.entries((snap.val() as Record<string, FoundPerson & { name?: string }>) ?? {})
         .map(([uid, u]): FoundPerson => ({ uid, name: u.name ?? "تلميذ", role: u.role, track: u.track, teachSubject: u.teachSubject })))
-      .catch(() => [] as FoundPerson[]),
-  ]);
+      .catch(() => [] as FoundPerson[]);
   const out = new Map<string, FoundPerson>();
   for (const p of [...wide, ...near]) if (p.uid !== myUid && !out.has(p.uid)) out.set(p.uid, p);
   return [...out.values()];
@@ -799,6 +799,7 @@ export async function addNotification(
 
 export function listenNotifications(uid: string, cb: (list: AppNotification[]) => void) {
   const q = query(ref(rtdb, `notifications/${uid}`), limitToLast(50));
+  keepWarm(`notifications/${uid}:50`, q, 60);
   return onValue(q, (snap) => {
     const val = (snap.val() as Record<string, any>) ?? {};
     const list = Object.entries(val).map(([id, n]: [string, any]) => ({ id, ...n })) as AppNotification[];
@@ -826,12 +827,7 @@ export async function clearNotifications(uid: string) {
 
 /** أساتذة المنصّة — لقائمة الإشارة (@) عند الإدارة */
 export async function listTeachers(): Promise<Person[]> {
-  const snap = await get(query(ref(rtdb, "users"), orderByChild("role"), equalTo("teacher")));
-  const val = (snap.val() as Record<string, { name?: string }> | null) ?? {};
-  return Object.entries(val)
-    .filter(([, u]) => Boolean(u?.name))
-    .map(([uid, u]) => ({ uid, name: u.name! }))
-    .sort((a, b) => a.name.localeCompare(b.name, "ar"));
+  return (await people<{ people: Person[] }>("teachers")).people;
 }
 
 /* ═══════════════════════════════
@@ -845,20 +841,9 @@ export async function getFriendSuggestions(
 ): Promise<{ uid: string; name: string; track?: string }[]> {
   if (!track) return [];
   try {
-    const snap = await get(
-      query(
-        ref(rtdb, "users"),
-        orderByChild("track"),
-        equalTo(track),
-        limitToFirst(20)
-      )
-    );
-    const val = (snap.val() as Record<string, any>) ?? {};
-    return Object.entries(val)
-      /* الإدارة تُستثنى من الاقتراحات: التواصل معها بالدعم لا بالصداقة،
-         فاقتراحُها يدفع التلميذ إلى طلبٍ لا يُقبل أبداً. */
-      .filter(([id, u]) => id !== uid && !excludeUids.has(id) && u.name && u.role !== "admin")
-      .slice(0, limit)
-      .map(([id, u]) => ({ uid: id, name: u.name, track: u.track }));
+    /* من فهرس الخادم، والإدارة مستثناة هناك: كانت تنزّل ملفّات 20 حساباً
+       بصورهم، وتعيد ذلك مع كلّ تغيّر في قائمة الأصدقاء. */
+    const { people: same } = await people<{ people: { uid: string; name: string; track?: string }[] }>(`suggest?track=${encodeURIComponent(track)}`);
+    return same.filter((p) => p.uid !== uid && !excludeUids.has(p.uid)).slice(0, limit);
   } catch { return []; }
 }
