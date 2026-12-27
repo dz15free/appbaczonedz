@@ -61,7 +61,7 @@ export class Gateway extends DurableObject {
       res.webSocket.accept();
       return res.webSocket;
     };
-    this.up = new Upstream({ url, secret: this.env.DATABASE_SECRET, connect }).start();
+    this.up = new Upstream({ url, secret: this.env.DATABASE_SECRET, connect, signIn: this.local ? "gauth" : "auth" }).start();
     this.tick = setInterval(() => this.sweep(), 15_000);
     void this.loadRules();
   }
@@ -135,7 +135,7 @@ export class Gateway extends DurableObject {
     let subs = 0;
     for (const c of this.clients.values()) subs += c.subs.size;
     const { up } = this;
-    return { clients: this.clients.size, subs, up: Boolean(up?.up), listens: up?.listens.size ?? 0, bytes: up?.bytes ?? 0, rules: Boolean(this.rules), minutes: Math.round((Date.now() - this.since) / 60_000), ...this.count, closed: this.closed };
+    return { clients: this.clients.size, subs, up: Boolean(up?.up), listens: up?.listens.size ?? 0, bytes: up?.bytes ?? 0, trouble: up?.trouble ?? null, rules: Boolean(this.rules), minutes: Math.round((Date.now() - this.since) / 60_000), ...this.count, closed: this.closed };
   }
 
   /* ── حقّ القراءة ── */

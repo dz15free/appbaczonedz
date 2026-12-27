@@ -8,10 +8,13 @@ import { at, cut, isPrefix, merge, put, clean, window_ } from "./tree.mjs";
 
 const LINGER = 20_000;      // من خرج قد يعود: لا يُعاد التنزيل لأجل تنقّل بين صفحتين
 const REPLY = 15_000;
+/* المفتاح يُرسل إلى حيث نُحال: لا نتبع إلّا خوادم Firebase */
+const FIREBASE = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/;
 
 export class Upstream {
-  constructor({ url, secret, onFatal, connect }) {
-    Object.assign(this, { url, secret, onFatal, connect });
+  constructor({ url, secret, connect, signIn = "auth" }) {
+    Object.assign(this, { url, secret, connect, signIn });
+    this.trouble = null;          // آخر ما تعثّر فيه الاتّصال، يظهر في /stats
     this.listens = new Map();     // المفتاح: المسار، أو المسار واستعلامه
     this.byTag = new Map();
     this.waiting = new Map();
@@ -21,31 +24,39 @@ export class Upstream {
     this.up = false;
     this.closed = false;
     this.fails = 0;
+    this.moves = 0;
+    this.host = null;
     this.downAt = Date.now();
     this.bytes = 0;
   }
+
+  note(what) { this.trouble = { what, at: new Date().toISOString() }; console.error("upstream", what); }
 
   start() { if (!this.ws && !this.closed) this.open(); return this; }
 
   async open() {
     const mine = (this.opening = {});
     let ws;
-    try { ws = await this.connect(this.url); } catch { return this.lost(mine); }
+    const url = new URL(this.url);
+    if (this.host) url.host = this.host;
+    try { ws = await this.connect(url.href); } catch (e) { this.note(`connect ${e}`.slice(0, 120)); return this.lost(mine); }
     if (this.closed || this.opening !== mine) return void ws.close();
     this.ws = ws;
     const read = reader((m) => this.message(m, mine));
     ws.addEventListener("message", (e) => {
       this.bytes += e.data.length ?? 0;
       this.heard = Date.now();
-      try { read(e.data); } catch (err) { console.error("upstream message", String(err)); this.lost(mine); }
+      try { read(e.data); } catch (err) { this.note(`message ${err}`); this.lost(mine); }
     });
     ws.addEventListener("close", () => this.lost(mine));
     ws.addEventListener("error", () => this.lost(mine));
     this.helloTimer = setTimeout(() => { if (!this.up) this.lost(mine); }, REPLY);
   }
 
-  lost(mine) {
+  lost(mine, moved = false) {
     if (this.opening !== mine) return;
+    /* خادم أُحلنا إليه ولم يستقبلنا: نعود إلى العنوان العامّ */
+    if (!this.up && !moved) this.host = null;
     this.opening = null;
     clearTimeout(this.helloTimer);
     clearInterval(this.beat);
@@ -58,6 +69,7 @@ export class Upstream {
     for (const f of w) f(null);
     for (const l of this.listens.values()) l.ready = false;
     if (this.closed) return;
+    if (moved) return void this.open();
     this.fails++;
     this.retry = setTimeout(() => this.open(), Math.min(500 * 2 ** Math.min(this.fails, 6), 20_000) * (0.5 + Math.random() / 2));
   }
@@ -100,23 +112,26 @@ export class Upstream {
     if (m.t === "c") {
       const { t, d } = m.d;
       if (t === "h") return this.hello();
-      if (t === "s" || t === "r") { if (t === "s") console.error("upstream shutdown", String(d).slice(0, 200)); this.lost(mine); }
+      /* الخادم العامّ يحيل إلى الخادم الذي فيه قاعدتنا، ويُتذكّر لما بعد */
+      if (t === "r" && FIREBASE.test(String(d)) && this.moves++ < 5) { this.host = String(d); return this.lost(mine, true); }
+      if (t === "s" || t === "r") { this.note(`${t} ${String(d).slice(0, 200)}`); this.host = null; this.lost(mine); }
       return;
     }
     const d = m.d;
     if ("r" in d) { const f = this.waiting.get(d.r); this.waiting.delete(d.r); f?.(d.b); return; }
     if (d.a === "d" || d.a === "m") this.data(d.b, d.a === "m");
     else if (d.a === "c") this.revoked(d.b);
-    else if (d.a === "ac") { console.error("upstream auth revoked"); this.lost(mine); }
+    else if (d.a === "ac") { this.note("auth revoked"); this.lost(mine); }
   }
 
   hello() {
     clearTimeout(this.helloTimer);
     this.up = true;
     const mine = this.opening;
-    this.send("gauth", { cred: this.secret }, (v) => {
-      if (v && v.s !== "ok") { console.error("upstream auth", v.s); this.onFatal?.("auth"); this.lost(mine); }
-      else if (v) this.fails = 0;
+    /* سرّ القاعدة يُقدَّم بـauth؛ أمّا gauth فلرموز Google، وبها يقبل المحاكي «owner» */
+    this.send(this.signIn, { cred: this.secret }, (v) => {
+      if (v && v.s !== "ok") { this.note(`auth ${v.s}`); this.lost(mine); }
+      else if (v) { this.fails = 0; this.moves = 0; }
     });
     this.beat = setInterval(() => {
       if (Date.now() - this.heard < 25_000) { try { this.ws.send("0"); } catch { this.lost(mine); } }

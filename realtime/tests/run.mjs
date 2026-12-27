@@ -6,7 +6,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { open, sleep, startGate, stats } from "./lib.mjs";
 
-const ALL = ["token", "room", "permissions", "diff", "site", "load", "outage", "crash"];
+const ALL = ["token", "redirect", "room", "permissions", "diff", "site", "load", "outage", "crash"];
 const want = process.argv.slice(2).filter((x) => ALL.includes(x));
 const gate = startGate(8790);
 process.on("exit", () => gate.kill("SIGKILL"));
