@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
    السحب يكتب الارتفاع على العنصر مباشرة: لا يُعاد رسم القسم مع كلّ حركة إصبع. */
 
 const MIN_PAGE = 136;
-const MIN_UNDER = 122;
+const MIN_UNDER = 124;
 
 export function SplitGrip() {
   const el = useRef<HTMLButtonElement>(null);

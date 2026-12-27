@@ -947,7 +947,9 @@ button.q-pres::after { content: ""; position: absolute; inset: -8px 0; }
 .q-room[data-fluid] .q-under { flex: 1 1 auto; margin-top: 0; }
 .q-room[data-fluid][data-split]:not([data-dragging]) .q-body { transition: flex-basis .24s cubic-bezier(.2, .8, .2, 1); }
 .q-room[data-fluid][data-split] .q-body { min-height: 120px; }
-.q-room[data-fluid][data-split] .q-under > .q-under-chat { min-height: 59px; }
+.q-room[data-fluid][data-split] .q-under > .q-under-chat { min-height: 61px; }
+/* أصغر وضع للدردشة: مكان الكتابة وحده، كاملاً */
+.q-room[data-fluid][data-split] .bz-chat-list { padding-block: 0; }
 .q-room:not([data-fluid]) .q-grip { display: none; }
 .q-grip { flex: none; display: grid; place-items: center; width: 100%; height: 22px; padding: 0; border: 0; background: none; touch-action: none; cursor: row-resize; position: relative; z-index: 2; }
 .q-grip::before { content: ""; position: absolute; inset: -6px 25%; }
