@@ -71,6 +71,7 @@ const MIC_NOTICE: Record<Exclude<MicResult, "ok">, Omit<Notice, "action">> = {
 };
 
 const MIC_LOST = "صوتك لا يصل الآن";
+const JOIN_LOST = "تعذّر الاتصال بخادم الصوت";
 
 const SCREEN_NOTICE: Partial<Record<ScreenResult, Omit<Notice, "action">>> = {
   forbidden: { kind: "info", title: "مشاركة الشاشة بإذن صاحب الغرفة", body: "اطلب الكلمة؛ حين يأذن لك تستطيع مشاركة شاشتك." },
@@ -117,7 +118,7 @@ function joinErrorNotice(e: unknown, canAdmin: boolean): Omit<Notice, "action"> 
       body: canAdmin ? "انشر ملف firebase-rtdb-rules.json في Firebase ← Realtime Database ← Rules." : "أعد تحميل الصفحة. إن تكرّر، أخبر صاحب الغرفة.",
     };
   }
-  return { kind: "error", title: "تعذّر الاتصال بخادم الصوت", body: "تحقّق من الإنترنت. سنعيد المحاولة تلقائياً." };
+  return { kind: "error", title: JOIN_LOST, body: "تحقّق من الإنترنت. سنعيد المحاولة تلقائياً." };
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -259,7 +260,7 @@ export function RoomVoiceBar({
         m.ownerUid = ownerId ?? "";
         m.setVoiceOpen(!!voiceOpen);
         setListening(true);
-        setNotice((n) => (n?.title === "انقطع الصوت" || n?.title === "الصوت مقطوع" ? null : n));
+        setNotice((n) => (n?.title === "انقطع الصوت" || n?.title === "الصوت مقطوع" || n?.title === JOIN_LOST ? null : n));
         /* كان ميكروفونه مفتوحاً قبل الانقطاع؟ يُعاد فتحه بلا سؤال —
            الإذن ممنوح سلفاً فلا نافذة تظهر. */
         if (wantMic.current) {

@@ -430,7 +430,17 @@ export class VoiceManager {
     const myRef = this.myRef();
     /* التسجيل قبل الإعلان: بينهما نافذة إن انقطع فيها الاتصال بقي
        المستخدم «شبحاً» في القائمة إلى الأبد. */
-    await onDisconnect(myRef).remove();
+    /* إن انقطعت الشبكة بين الطلب وجوابه نسيته مكتبة Firebase ولم تُنهِ وعده
+       أبداً، فكان الصوت يبقى على «نعيد الاتصال الآن…» إلى أن تُعاد الصفحة.
+       نعيد الطلب، ثمّ نمضي: الكتابة بعده تحفظها المكتبة وتعيدها وحدها. */
+    for (let i = 0; i < 3; i++) {
+      const done = await Promise.race([
+        onDisconnect(myRef).remove().then(() => true),
+        new Promise<boolean>((r) => setTimeout(() => r(false), 4000)),
+      ]);
+      if (done || this.destroyed) break;
+    }
+    if (this.destroyed) return;
     const presence: Record<string, unknown> = { name: this.name, micOn: this.micOn, cid: this.cid };
     if (this.isOwner) presence.allowed = true;
     if (this.published && this.trackName) {
