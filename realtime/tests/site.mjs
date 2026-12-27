@@ -1,0 +1,18 @@
+/* الموقع مع الوسيط: يعمل، ويُعاد بمفتاح الطوارئ، ويعود وحده إن غاب الوسيط */
+import {build} from "esbuild";import {open as openRules} from "./lib.mjs";import fs from "node:fs";import {fileURLToPath} from "node:url";import net from "node:net";
+import {initializeApp} from "firebase/app";import * as D from "firebase/database";
+const {ref,set,get,onValue}=D;const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));let bad=0;const ok=(n,c,x="")=>{if(!c)bad++;console.log(c?"✔":"✘",n,c?"":JSON.stringify(x))};
+const store=new Map();globalThis.window=globalThis;globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};Object.defineProperty(globalThis,"navigator",{value:{onLine:true,userAgent:"node"},configurable:true});globalThis.document={visibilityState:"visible",addEventListener(){}};
+const load=async(gate,share)=>{const o=await build({entryPoints:[fileURLToPath(new URL("../../src/lib/firebase/gate.ts",import.meta.url))],bundle:true,write:false,format:"esm",external:["firebase/*"],define:{"process.env.NEXT_PUBLIC_RTDB_GATE":JSON.stringify(gate),"process.env.NEXT_PUBLIC_RTDB_GATE_SHARE":JSON.stringify(String(share))}});const f=new URL(`./.gate-${Math.random().toString(36).slice(2)}.mjs`,import.meta.url);fs.writeFileSync(f,o.outputFiles[0].text);try{return await import(f)}finally{fs.unlinkSync(f)}};
+await openRules();const DIRECT="http://127.0.0.1:9000";
+let m=await load("wss://rt.baczone.app",0);ok("نسبة 0: لا أحد يمرّ بالوسيط",m.gateUrl("https://x-db.firebaseio.com")===null);
+store.set("bz-rt","on");ok("جهاز التجربة وحده يمرّ",m.gateUrl("https://x-db.firebaseio.com")==="wss://rt.baczone.app/?ns=x-db");store.set("bz-rt","off");m=await load("wss://rt.baczone.app",100);ok("off يغلب 100%",m.gateUrl("https://x-db.firebaseio.com")===null);store.clear();
+m=await load("wss://rt.baczone.app",30);let k=0;for(let i=0;i<3000;i++){store.clear();if(m.gateUrl("https://x.firebaseio.com"))k++}ok("30% تعني نحو 30%",k>780&&k<1020,k);store.clear();const a=!!m.gateUrl("https://x.firebaseio.com");ok("والجهاز يثبت على اختياره",[1,2,3,4,5,6].every(()=>!!m.gateUrl("https://x.firebaseio.com")===a));
+/* المكتبة تعرف «ns» فقط: نفس شكل العنوان الحقيقيّ مع الخادم المحليّ */
+let n=0;const open=(mod,gate)=>{const db=D.getDatabase(initializeApp({projectId:"rt-test",apiKey:"x",databaseURL:"https://rt-test.firebaseio.com"},"g"+n++),gate+"/?ns=rt-test");const stop=mod.watchGate(db,DIRECT);return{db,stop,host:()=>db._repoInternal.repoInfo_.internalHost}};
+m=await load("ws://127.0.0.1:8790",100);let c=open(m,"ws://127.0.0.1:8790");let v=await get(ref(c.db,"d1/x")).then(()=>"ok",e=>e.message);await sleep(11000);ok("وسيط سليم: يبقى عليه",v==="ok"&&c.host()==="127.0.0.1:8790",[v,c.host()]);c.stop();
+/* وسيط ميّت */
+c=open(m,"ws://127.0.0.1:8799");let got;onValue(ref(c.db,"d1/z"),s=>got=s.val());const t=Date.now();let done=0;set(ref(c.db,"d1/z"),{a:1}).then(()=>done=Date.now()-t);while(!done&&Date.now()-t<30000)await sleep(100);ok("وسيط غائب: يعود إلى Firebase، والكتابة المعلّقة تُحفظ",done&&got?.a===1&&c.host()==="127.0.0.1:9000",[done,got,c.host()]);console.log("   بعد",done,"ms");ok("ويتذكّر نصف ساعة",m.gateUrl("https://x.firebaseio.com")===null);c.stop();store.clear();
+/* وسيط يقبل ولا يجيب */
+const mute=net.createServer(()=>{}).listen(8798,"127.0.0.1");c=open(m,"ws://127.0.0.1:8798");const t2=Date.now();const r2=await Promise.race([get(ref(c.db,"d1/z")).then(s=>s.val()),sleep(30000)]);ok("وسيط صامت: يعود أيضاً",r2?.a===1,r2);console.log("   بعد",Date.now()-t2,"ms");
+console.log(bad?"BAD":"all ok");process.exit(bad?1:0);

@@ -10,6 +10,7 @@ import {
   type Auth,
 } from "firebase/auth";
 import { getDatabase, type Database } from "firebase/database";
+import { gateUrl, watchGate } from "@/lib/firebase/gate";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -63,6 +64,14 @@ function createAuth(a: FirebaseApp): Auth {
   });
 }
 
+function createDatabase(a: FirebaseApp): Database {
+  const direct = firebaseConfig.databaseURL ?? "", gate = gateUrl(direct);
+  if (!gate) return getDatabase(a);
+  const db = getDatabase(a, gate);
+  watchGate(db, direct);
+  return db;
+}
+
 export const auth: Auth = app ? createAuth(app) : unavailable<Auth>("Auth");
-export const rtdb: Database = app ? getDatabase(app) : unavailable<Database>("Realtime Database");
+export const rtdb: Database = app ? createDatabase(app) : unavailable<Database>("Realtime Database");
 export default app;

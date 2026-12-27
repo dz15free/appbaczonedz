@@ -1,0 +1,14 @@
+/* مئات في غرفة واحدة: node realtime/tests/load.mjs 400 */
+import {admin,rules,stats,sleep} from "./lib.mjs";const N=+process.argv[2]||150;
+await rules();await stats("reload");await admin("PUT","",{users:{T:{name:"t"}},rooms:{r:{ownerId:"T",name:"r",type:"public",messages:{a:{userId:"T",text:"x",createdAt:1}}}},roomsPublic:Object.fromEntries(Array.from({length:60},(_,i)=>["r"+i,{name:"غرفة "+i,n:i}]))});
+const tok=(u)=>[{alg:"none"},{sub:u,user_id:u,iat:1,exp:Date.now()/1000+3600|0,firebase:{sign_in_provider:"custom",identities:{}}}].map(x=>Buffer.from(JSON.stringify(x)).toString("base64url")).join(".")+".";
+const lat=[],C=[];let arrived=0,mark="",t0=0,closed=0,denied=0;
+const open=(i)=>new Promise((res)=>{const u="u"+i,w=new WebSocket("ws://127.0.0.1:8790/.ws?v=5&ns=rt-test");let k=0,want=0,buf=[];const wait={};const req=(a,b)=>new Promise(x=>{wait[++k]=x;w.send(JSON.stringify({t:"d",d:{r:k,a,b}}))});w.req=req;w.u=u;w.onclose=()=>closed++;w.onerror=()=>{};
+ w.onmessage=async e=>{let s=e.data;if(want){buf.push(s);if(buf.length<want)return;s=buf.join("");want=0;buf=[]}else if(/^\d{1,6}$/.test(s)){want=+s;return}const m=JSON.parse(s);if(m.t==="c"){if(m.d.t==="h"){await req("auth",{cred:tok(u)});const r=await Promise.all([req("q",{p:"/roomsPublic",h:""}),req("q",{p:"/presence/r",h:""}),req("q",{p:"/rooms/r/messages",q:{l:200,vf:"r"},t:1,h:""}),req("o",{p:`/presence/r/${u}`,d:null})]);denied+=r.filter(x=>x.s!=="ok").length;const p=await req("p",{p:`/presence/r/${u}`,d:{name:u,lastActive:{".sv":"timestamp"}}});if(p.s!=="ok")denied++;res(w)}return}if("r"in m.d)wait[m.d.r]?.(m.d.b);else if(mark&&s.includes(mark)){lat.push(performance.now()-t0);arrived++}}});
+let t=performance.now();for(let i=0;i<N;i+=40)C.push(...await Promise.all(Array.from({length:Math.min(40,N-i)},(_,j)=>open(i+j))));
+console.log(N,"joined in",Math.round(performance.now()-t),"ms, denied",denied,"closed",closed);
+const q=(a,p)=>Math.round(a.sort((x,y)=>x-y)[Math.floor(a.length*p)]??-1);
+for(let r=0;r<3;r++){await sleep(400);lat.length=0;arrived=0;mark="msg"+r+"x";t0=performance.now();const a=await C[r].req("p",{p:"/rooms/r/messages/m"+r,d:{userId:C[r].u,text:mark,createdAt:Date.now(),userName:"u"}});const ack=performance.now()-t0;await sleep(700);console.log(`message ${r}: ${a.s}, reached ${arrived}/${N}, median ${q(lat,.5)}ms p99 ${q(lat,.99)}ms, ack ${Math.round(ack)}ms`)}
+mark="";t0=performance.now();const w=await Promise.all(C.map(c=>c.req("m",{p:`/presence/r/${c.u}`,d:{visible:false}})));console.log("heartbeat from all:",w.filter(x=>x.s==="ok").length,"ok in",Math.round(performance.now()-t0),"ms");
+console.log(JSON.stringify(await stats()));
+t0=performance.now();for(const c of C)c.close();let left=1;for(let i=0;i<100&&left;i++){await sleep(100);left=Object.keys((await admin("GET","presence/r")).v??{}).length}console.log("all left: presence cleared",left===0,Math.round(performance.now()-t0),"ms");process.exit(left?1:0);

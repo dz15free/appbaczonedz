@@ -1,0 +1,27 @@
+# وسيط الاتّصال المباشر بـFirebase (gateway.mjs). يُنشر وحده، ونادراً:
+#   npx wrangler deploy -c realtime/wrangler.toml
+# السرّان: DATABASE_SECRET (سرّ القاعدة نفسه عند الموقع) وSTATS_KEY، عبر `wrangler secret put` فقط.
+name = "baczone-realtime"
+main = "worker.mjs"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["global_fetch_strictly_public"]
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "rt.baczone.app", custom_domain = true }]
+
+[[durable_objects.bindings]]
+name = "GATEWAY"
+class_name = "Gateway"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Gateway"]
+
+[observability]
+enabled = true
+
+[vars]
+DATABASE_URL = "https://studylinkchatapp-default-rtdb.firebaseio.com"
+PROJECT_ID = "studylinkchatapp"
+ORIGINS = "https://baczone.app"
+MODE = "on"
