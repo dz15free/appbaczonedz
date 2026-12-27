@@ -1,7 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useParams } from "next/navigation";
 import { ClassicRoom, RoomNotice } from "@/features/rooms/classic/classic-room";
+import { LessonEnded, useEndedLesson } from "@/features/rooms/lesson-ended";
 import { useQismGate } from "@/features/rooms/qism/use-qism-gate";
 
 /* ════════════════════════════════════════════════════════════
@@ -20,6 +22,11 @@ const QismRoom = dynamic(() => import("@/features/rooms/qism/qism-room").then((m
 
 export default function RoomPage() {
   const g = useQismGate();
+  const { roomId } = useParams<{ roomId: string }>();
+  const { ended, enter } = useEndedLesson(roomId, g.user?.uid);
+  if (g.user && ended === null) return <RoomNotice busy title="جارٍ فتح الغرفة…" />;
+  /* غرفة حُذفت (room = null) تصل إلى الصفحة نفسها من ClassicRoom، بلا زرّ دخول */
+  if (g.user && ended && ended.endedBy !== "deleted") return <LessonEnded roomId={roomId} uid={g.user.uid} lesson={ended} onEnter={enter} />;
   if (g.show && g.room && g.user) {
     return <QismRoom room={g.room} user={g.user} role={g.role} access={g.access} onClassic={g.isOwner ? g.toClassic : undefined} />;
   }

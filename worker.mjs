@@ -23,11 +23,18 @@ async function page(request, env, ctx) {
 export default {
   fetch: page,
   async scheduled(event, env, ctx) {
-    /* نسخ الموقع كلّ 6 ساعات، وملفّات المستخدمين المنتهية مرّة في اليوم */
-    const daily = new Date(event.scheduledTime).getUTCHours() === 3;
-    const res = await site.fetch(new Request(`https://baczone.app/api/storage${daily ? "?uploads=1" : ""}`, {
+    const cron = (path) => site.fetch(new Request(`https://baczone.app${path}`, {
       method: "POST", headers: { "x-bz-cron": env.VIDEO_STREAM_SECRET ?? "" },
     }), env, ctx);
+    /* كلّ 3 دقائق: حصّة خرج أستاذها ولم يعد لا يبقى إشعارها «مباشر الآن» */
+    if (event.cron === "*/3 * * * *") {
+      const res = await cron("/api/rooms/watch");
+      if (!res.ok) throw new Error(`lesson watch: ${res.status}`);
+      return;
+    }
+    /* نسخ الموقع كلّ 6 ساعات، وملفّات المستخدمين المنتهية مرّة في اليوم */
+    const daily = new Date(event.scheduledTime).getUTCHours() === 3;
+    const res = await cron(`/api/storage${daily ? "?uploads=1" : ""}`);
     if (!res.ok) throw new Error(`storage clean: ${res.status} ${(await res.text()).slice(0, 200)}`);
   },
 };

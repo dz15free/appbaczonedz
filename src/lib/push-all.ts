@@ -37,6 +37,21 @@ export async function pushAll(users: PushUser[], payload: AppPush): Promise<{ se
   return { sent: now.length, left: jobs.length - now.length };
 }
 
+/** «انتهت الحصّة» مكان «مباشر الآن» في المتصفّح، بلا صوت (public/sw.js).
+ *  لا يُرسل إلى التطبيق: أندرويد يرنّ لكلّ إشعار جديد في قناته، ولا يُزعج
+ *  الجميع لخبر انتهى. ولا إلى Safari: يوقف إشعارات من وصله دفعٌ لم يُعرض. */
+export async function pushEnded(users: PushUser[], payload: Pick<AppPush, "title" | "body" | "link" | "tag" | "ttl">): Promise<void> {
+  const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  const priv = process.env.VAPID_PRIVATE_KEY;
+  if (!pub || !priv) return;
+  const email = process.env.VAPID_EMAIL || "mailto:admin@baczonedz.com";
+  const subs = users.filter((u) => !tokensOf(u).length).map((u) => u.pushSub)
+    .filter((s): s is PushSubscription => Boolean(s?.endpoint) && !/\.apple\.com\//.test(s!.endpoint)).slice(0, MAX_PUSH);
+  for (let i = 0; i < subs.length; i += BATCH) {
+    await Promise.allSettled(subs.slice(i, i + BATCH).map((s) => sendWebPush(s, { ...payload, kind: "ended" }, pub, priv, email)));
+  }
+}
+
 /* قراءة `users` كلّها تنزّل صور الحسابات معها (نحو ميغابايت)، والحصص كثيرة
    في اليوم: تُقرأ مرّة كلّ ثلاث ساعات، ويُحفظ ما يلزم الإشعار وحده. */
 export const pushIndex = unstable_cache(

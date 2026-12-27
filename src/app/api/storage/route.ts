@@ -1,5 +1,5 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { isAdminRequest } from "@/lib/firebase/server-auth";
+import { isAdminRequest, isCronRequest } from "@/lib/firebase/server-auth";
 import { cleanSiteCache, type CacheBucket } from "@/lib/storage/site-cache";
 import { sweepUploads } from "@/lib/storage/uploads";
 import { sweepRecordings } from "@/lib/storage/recordings";
@@ -19,13 +19,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const json = (b: unknown, status = 200) => Response.json(b, { status, headers: { "Cache-Control": "no-store" } });
-const digest = async (s: string) => Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))).toString("hex");
-
-async function allowed(req: Request) {
-  const secret = process.env.VIDEO_STREAM_SECRET, given = req.headers.get("x-bz-cron");
-  if (given) return Boolean(secret) && (await digest(given)) === (await digest(secret!));
-  return isAdminRequest(req);
-}
+const allowed = (req: Request) => (req.headers.get("x-bz-cron") ? isCronRequest(req) : isAdminRequest(req));
 const bucket = () => (getCloudflareContext().env as unknown as { NEXT_INC_CACHE_R2_BUCKET?: CacheBucket }).NEXT_INC_CACHE_R2_BUCKET;
 
 async function run(req: Request, dry: boolean) {

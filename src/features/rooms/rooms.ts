@@ -17,6 +17,7 @@ import {
 } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
 import { getLive, getShared } from "@/lib/firebase/shared-read";
+import { SESSION_HIDE_AFTER_MS } from "@/features/rooms/planned";
 
 export type RoomType = "public" | "private" | "teacher";
 
@@ -490,8 +491,6 @@ export interface ScheduledSession {
   isPaid?: boolean;
   price?: number;
 }
-
-const SESSION_HIDE_AFTER_MS = 60 * 60 * 1000; // أخفِ الجلسة بعد مرور ساعة من وقتها
 
 export async function scheduleSession(input: {
   name: string;

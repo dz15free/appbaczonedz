@@ -82,6 +82,15 @@ self.addEventListener("push", (event) => {
   try { data = event.data.json(); } catch { data = { title: "BacZoneDZ", body: event.data.text() }; }
 
   const { title = "BacZoneDZ", body = "لديك إشعار جديد", link = "/notifications", image, tag, kind } = data;
+  /* الحصّة انتهت: يحلّ محلّ «مباشر الآن» بلا صوت، ومن أغلق إشعاره لا يرى شيئاً */
+  if (kind === "ended") {
+    event.waitUntil(
+      self.registration.getNotifications({ tag }).then((old) =>
+        old.length ? self.registration.showNotification(title, { body, icon: "/icon-192.png", badge: "/icon-72.png", data: { link }, dir: "rtl", lang: "ar", tag, silent: true }) : undefined
+      )
+    );
+    return;
+  }
   /* حصّة أستاذ: صورة المادّة وزرّان، كإشعارات التطبيقات الكبيرة. وSafari يتجاهل ما لا يعرفه. */
   const actions = kind === "live" ? [{ action: "open", title: "دخول الآن" }, { action: "close", title: "ليس الآن" }]
     : kind === "plan" ? [{ action: "open", title: "شوف الموعد" }, { action: "close", title: "حسناً" }] : [];

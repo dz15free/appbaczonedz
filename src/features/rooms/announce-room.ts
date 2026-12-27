@@ -20,6 +20,16 @@ export async function announceRoom(roomId: string, at?: number): Promise<Reply> 
   } catch { return null; }
 }
 
+/** ألغى موعده: يُزال إشعار «حصّة جديدة» */
+export async function cancelAnnounce(roomId: string): Promise<void> {
+  try {
+    await fetch("/api/rooms/announce", {
+      method: "POST", headers: { "Content-Type": "application/json", ...(await authHeader()) },
+      body: JSON.stringify({ roomId, cancel: true }), keepalive: true,
+    });
+  } catch { /* ينتهي الإشعار وحده بعد موعده بساعة */ }
+}
+
 /* الأستاذ دخل غرفته: يُعلَم التلاميذ. ثوانٍ قبلها حتى لا تُعلَن غرفة فُتحت
    بالخطأ. والخادم يمنع التكرار، ومن دخل قبل موعده يُعلَن له حين يقترب. */
 const SETTLE = 8_000;

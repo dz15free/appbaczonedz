@@ -4,6 +4,7 @@ import { ref, onValue, query, limitToLast, get, set } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
 import { keepWarm } from "@/lib/firebase/shared-read";
 import type { AppNotification } from "@/features/community/social";
+import { ENDED_TYPE } from "@/features/rooms/lesson-notice";
 
 /* ════════════════════════════════════════════════════════════
    البثّ العامّ — القراءة
@@ -34,6 +35,7 @@ export interface Broadcast {
   audience?: "students";
   /** بعدها لا يظهر: حصّة انتهت */
   expiresAt?: number;
+  roomId?: string;
   roomName?: string;
   subject?: string | null;
   startsAt?: number;
@@ -83,9 +85,10 @@ export function listenBroadcasts(
         type: b.type || "announcement",
         text: b.text,
         link: b.link ?? "",
-        read: Boolean(reads[id]),
+        /* حصّة انتهت ليست خبراً جديداً: لا تزيد عدّاد الجرس */
+        read: Boolean(reads[id]) || b.type === ENDED_TYPE,
         createdAt: b.createdAt,
-        ...(b.roomName ? { lesson: { teacherUid: b.fromUid, teacher: b.fromName, room: b.roomName, subject: b.subject, startsAt: b.startsAt, paid: b.paid } } : {}),
+        ...(b.roomName ? { lesson: { teacherUid: b.fromUid, teacher: b.fromName, room: b.roomName, subject: b.subject, startsAt: b.startsAt, paid: b.paid, roomId: b.roomId } } : {}),
       })) as AppNotification[];
 
     list.sort((a, b) => b.createdAt - a.createdAt);

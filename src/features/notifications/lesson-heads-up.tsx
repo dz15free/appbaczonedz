@@ -8,7 +8,7 @@ import { faCalendarCheck, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { LiveAvatar } from "@/components/ui/live-avatar";
 import type { AppNotification } from "@/features/community/social";
 import { markBroadcastRead } from "@/features/notifications/broadcast";
-import { knownSubject, whenText } from "@/features/rooms/lesson-notice";
+import { ENDED_TYPE, knownSubject, whenText } from "@/features/rooms/lesson-notice";
 import "./lesson.css";
 
 /* ════════════════════════════════════════════════════════════
@@ -41,6 +41,18 @@ export function LessonHeadsUp({ uid, casts }: { uid: string; casts: AppNotificat
     remember(next.id);
     setOut(false); setDrag(0); setShow(next);
   }, [casts, show]);
+
+  /* انتهت الحصّة والبطاقة أمامه: ترتفع وحدها، فلا زرّ «دخول» إلى غرفة ذهب أستاذها */
+  useEffect(() => {
+    if (show && !casts.some((n) => n.id === show.id && n.type === show.type)) setOut(true);
+  }, [casts, show]);
+  /* وإشعارها في هذا المتصفّح يُسحب أيضاً (ومنه آيفون، ولا يصله تحديث الخادم) */
+  useEffect(() => {
+    const over = new Set(casts.filter((n) => n.type === ENDED_TYPE).map((n) => `room-${n.lesson?.roomId}`));
+    if (!over.size || !("serviceWorker" in navigator)) return;
+    void navigator.serviceWorker.getRegistration()
+      .then((r) => r?.getNotifications?.()).then((list) => list?.forEach((x) => { if (over.has(x.tag)) x.close(); })).catch(() => {});
+  }, [casts]);
 
   useEffect(() => {
     if (!show) return;

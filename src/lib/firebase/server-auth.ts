@@ -88,3 +88,11 @@ export function tooMany(key: string, limit: number, windowMs: number): boolean {
   hits.set(key, recent);
   return recent.length > limit;
 }
+
+/** نداء من مؤقّت الموقع نفسه (worker.mjs): سرّ لا يعرفه إلّا الخادم، يُقارن ببصمته */
+export async function isCronRequest(req: Request): Promise<boolean> {
+  const secret = process.env.VIDEO_STREAM_SECRET, given = req.headers.get("x-bz-cron");
+  if (!secret || !given) return false;
+  const digest = async (s: string) => Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))).toString("hex");
+  return (await digest(given)) === (await digest(secret));
+}

@@ -42,6 +42,7 @@ import { StudentChallengeLayer, CreateChallengeSheet, TeacherChallengePanel, use
 import { RateTeacherSheet } from "@/features/community/teacher-rating-ui";
 import { markAttendance } from "@/features/community/teacher-rating";
 import { useAnnounceLive } from "@/features/rooms/announce-room";
+import { LessonEnded } from "@/features/rooms/lesson-ended";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import dynamic from "next/dynamic";
 import { loginHrefFor } from "@/features/auth/use-require-auth";
@@ -723,16 +724,9 @@ export function ClassicRoom() {
   }
 
   if (loading || !user) return <RoomNotice busy title="جارٍ فتح الغرفة…" />;
-  /* 🐛 كانت سطراً رمادياً بلا أيّ زرّ — والغرفة تُعرض بلا قشرة التطبيق،
-     فمن فتح رابط غرفة حُذفت يجد نفسه في صفحة لا مخرج منها. */
+  /* الغرفة تُعرض بلا قشرة التطبيق: من فتح رابط غرفة حُذفت يحتاج مخرجاً */
   if (notFound) {
-    return (
-      <RoomNotice
-        title="الغرفة غير موجودة"
-        text="ربّما أُغلقت أو حُذفت، أو أنّ الرابط ناقص. اطلب من صاحبها رابطاً جديداً."
-        onBack={() => router.replace("/rooms")}
-      />
-    );
+    return <LessonEnded roomId={roomId} uid={user.uid} />;
   }
 
   // بوّابة الغرف المدفوعة
@@ -1567,10 +1561,8 @@ export function ClassicRoom() {
   );
 }
 
-/* شاشة حالة للغرفة (تحميل · غير موجودة) — بملء النافذة، وبمخرج واضح */
-export function RoomNotice({ title, text, busy, onBack }: {
-  title: string; text?: string; busy?: boolean; onBack?: () => void;
-}) {
+/* شاشة تحميل للغرفة بملء النافذة. والغرفة المحذوفة لها LessonEnded */
+export function RoomNotice({ title, busy }: { title: string; busy?: boolean }) {
   return (
     <div className="grid min-h-[100dvh] place-items-center bg-background px-5 text-center" role={busy ? "status" : undefined}>
       <div className="w-full max-w-xs">
@@ -1578,16 +1570,6 @@ export function RoomNotice({ title, text, busy, onBack }: {
           <FontAwesomeIcon icon={busy ? faSpinner : faHouse} className={`h-6 w-6 ${busy ? "animate-spin" : ""}`} />
         </span>
         <h1 className="mt-4 font-display text-lg font-extrabold text-text-primary">{title}</h1>
-        {text && <p className="mt-1.5 text-sm leading-relaxed text-text-muted">{text}</p>}
-        {onBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-xl bg-[var(--bz-blue)] px-4 text-sm font-bold text-white transition hover:brightness-110 active:scale-[0.98]"
-          >
-            العودة إلى الغرف
-          </button>
-        )}
       </div>
     </div>
   );

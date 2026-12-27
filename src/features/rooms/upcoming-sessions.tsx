@@ -12,6 +12,7 @@ import { useAuth } from "@/features/auth/auth-provider";
 import {
   listenUpcomingSessions, deleteScheduledSession, type ScheduledSession,
 } from "@/features/rooms/rooms";
+import { cancelAnnounce } from "@/features/rooms/announce-room";
 import { ROOM_SUBJECTS } from "@/features/rooms/create-room-dialog";
 
 const JOIN_EARLY_MS = 10 * 60 * 1000; // يمكن الدخول 10 دقائق قبل الموعد
@@ -106,7 +107,7 @@ export function UpcomingSessions() {
                 <div className="bz-sess-act">
                   {isMine && (
                     <button
-                      onClick={async () => { if (await bzConfirm({ title: "حذف هذه الجلسة المجدولة؟", confirmLabel: "حذف", danger: true })) deleteScheduledSession(s.id); }}
+                      onClick={async () => { if (await bzConfirm({ title: "حذف هذه الجلسة المجدولة؟", confirmLabel: "حذف", danger: true })) { void cancelAnnounce(s.roomId); void deleteScheduledSession(s.id); } }}
                       aria-label={`حذف جلسة ${s.name}`}
                       className="bz-sess-del"
                     >

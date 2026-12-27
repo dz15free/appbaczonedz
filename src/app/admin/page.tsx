@@ -15,7 +15,11 @@ import { CurriculumEditor } from "@/features/admin/curriculum-editor";
 import { useRouter } from "next/navigation";
 import { ref, onValue, remove, query, orderByChild, limitToLast, get, update, set } from "firebase/database";
 import { rtdb } from "@/lib/firebase/config";
-import { syncOwnerRole } from "@/features/rooms/rooms";
+import { listenUpcomingSessions, syncOwnerRole, type ScheduledSession } from "@/features/rooms/rooms";
+import { plannedRooms } from "@/features/rooms/planned";
+import { whenText } from "@/features/rooms/lesson-notice";
+import { bzConfirm } from "@/components/ui/confirm";
+import { toast } from "@/components/ui/toast";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faShield, faFlag, faLayerGroup, faTrash, faChartBar,
@@ -71,7 +75,7 @@ function roleOf(u: AppUser): "admin" | "teacher" | "student" {
 
 interface ActiveRoom {
   id: string; name: string; ownerId: string; ownerName?: string;
-  subject?: string; memberCount: number;
+  subject?: string; memberCount: number; isPaid?: boolean;
 }
 
 function timeAgo(ts: number) {
@@ -275,6 +279,8 @@ export default function AdminPage() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [appUsers, setAppUsers] = useState<AppUser[]>([]);
   const [activeRooms, setActiveRooms] = useState<ActiveRoom[]>([]);
+  const [sessions, setSessions] = useState<ScheduledSession[]>([]);
+  const [wiping, setWiping] = useState(false);
   const [libraryEntries, setLibraryEntries] = useState<any[]>([]);
   const [stats, setStats] = useState({ users: 0, groups: 0, posts: 0, rooms: 0, library: 0 });
   const [tab, setTab] = useState<Tab>("overview");
@@ -459,11 +465,12 @@ export default function AdminPage() {
       const val = snap.val() ?? {};
       const list = Object.entries(val).map(([id, r]: [string, any]) => ({
         id, name: r.name ?? id, ownerId: r.ownerId ?? "", ownerName: r.ownerName,
-        subject: r.subject, memberCount: 0,
+        subject: r.subject, memberCount: 0, isPaid: r.isPaid === true,
       })) as ActiveRoom[];
       setActiveRooms(list);
     });
-    return () => { if (typeof unsub === "function") unsub(); };
+    const offSessions = listenUpcomingSessions(setSessions);
+    return () => { for (const off of [unsub, offSessions]) if (typeof off === "function") off(); };
   }, [user, profile, tab]);
 
   // Library tab
@@ -587,7 +594,7 @@ export default function AdminPage() {
     );
   }
 
-  async function adminRoomAction(roomId: string, action: "close" | "delete") {
+  async function adminRoomAction(roomId: string, action: "close" | "delete" | "delete-all") {
     if (!user) throw new Error("انتهت جلسة الدخول.");
     const idToken = await user.getIdToken();
     const response = await fetch("/api/admin/rooms", {
@@ -597,6 +604,24 @@ export default function AdminPage() {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "تعذّر تنفيذ الإجراء.");
+    return data as { deleted?: number; kept?: number };
+  }
+
+  const planned = plannedRooms(sessions, Date.now());
+  const deletable = activeRooms.filter((r) => !planned.has(r.id));
+  async function deleteAllRooms() {
+    const paid = deletable.filter((r) => r.isPaid).length;
+    const kept = activeRooms.length - deletable.length;
+    if (!(await bzConfirm({
+      title: `حذف كلّ الغرف (${deletable.length})؟`, confirmLabel: "حذف الكلّ", danger: true,
+      body: `${kept ? `تبقى الغرف المبرمجة (${kept}).` : "لا توجد غرف مبرمجة الآن."}${paid ? ` من المحذوفة ${paid} بمقابل: من اشتراها يفقد محتواها.` : ""} لا يمكن التراجع.`,
+    }))) return;
+    setWiping(true);
+    try {
+      const r = await adminRoomAction("", "delete-all");
+      toast.success(`عدد الغرف المحذوفة: ${r.deleted ?? 0}`);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "لم يكتمل الحذف. أعد المحاولة."); }
+    setWiping(false);
   }
 
   async function closeRoom(roomId: string) {
@@ -1273,20 +1298,12 @@ export default function AdminPage() {
             <RealtimeBudgetCard />
             <AdminRecordings />
             <div className="flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-2.5">
-              <span className="text-sm font-bold">{activeRooms.length} غرفة</span>
-              {activeRooms.length > 0 && (
-                <button onClick={async () => {
-                  if (!confirm("حذف كل الغرف نهائياً؟ لا يمكن التراجع.")) return;
-                  try {
-                    await Promise.all(activeRooms.map((room) => adminRoomAction(room.id, "delete")));
-                    setActiveRooms([]);
-                  } catch (error) {
-                    alert(error instanceof Error ? error.message : "تعذّر حذف بعض الغرف.");
-                  }
-                }}
-                  className="flex items-center gap-1.5 rounded-md border border-danger/30 px-3 py-1.5 text-xs font-bold text-danger hover:bg-danger/10">
+              <span className="text-sm font-bold">الغرف: {activeRooms.length}{activeRooms.length > deletable.length && <span className="font-normal text-text-muted"> · المبرمجة: {activeRooms.length - deletable.length}</span>}</span>
+              {deletable.length > 0 && (
+                <button onClick={() => void deleteAllRooms()} disabled={wiping}
+                  className="flex min-h-[40px] items-center gap-1.5 rounded-md border border-danger/30 px-3 py-1.5 text-xs font-bold text-danger hover:bg-danger/10 disabled:opacity-50">
                   <FontAwesomeIcon icon={faTrash} className="h-3 w-3" />
-                  حذف كل الغرف
+                  {wiping ? "جارٍ الحذف…" : "حذف كل الغرف"}
                 </button>
               )}
             </div>
@@ -1295,6 +1312,7 @@ export default function AdminPage() {
                 <div className="min-w-0 flex-1">
                   <p className="font-bold text-sm truncate">{r.name}</p>
                   {r.subject && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">{r.subject}</span>}
+                  {planned.has(r.id) && <span className="ms-1 rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold text-amber-600">مبرمجة: {whenText(sessions.find((s) => s.roomId === r.id)!.scheduledAt, Date.now())}</span>}
                   <p className="text-xs text-text-muted">المالك: {r.ownerName ?? r.ownerId.slice(0, 8)}</p>
                 </div>
                 <div className="flex shrink-0 gap-1.5">

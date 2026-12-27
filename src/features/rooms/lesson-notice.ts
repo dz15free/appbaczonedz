@@ -77,3 +77,48 @@ export function mayAnnounce(kind: LessonKind, room: RoomMark | null, teacher: Te
   if (teacher?.day === dayKey(now) && (teacher[kind] ?? 0) >= TEACHER_DAY[kind]) return { ok: false, why: "limit" };
   return { ok: true };
 }
+
+/* ── نهاية الحصّة ──
+   البطاقة لا تُمحى: تصير «انتهت الحصّة» بلا زرّ دخول، ويفهم من تأخّر ما
+   حدث. النوع والنصّ يتغيّران في السجلّ نفسه، فيراهما تطبيق الهاتف أيضاً. */
+export const ENDED_TYPE = "room_ended";
+/** ينقطع اتّصال الأستاذ ويعود: لا تنتهي حصّته قبل هذه المدّة من غيابه */
+export const AWAY_GRACE = 4 * MIN;
+/** النبض كلّ 40 ث، وقد يُبطئه المتصفّح إلى دقيقة */
+export const BEAT_MAX = 2.5 * MIN;
+/** تبقى «انتهت الحصّة» في الإشعارات هذه المدّة ثمّ تختفي */
+export const ENDED_TTL = 12 * HOUR;
+
+export interface LessonCast {
+  type?: string; roomId?: string; roomName?: string; fromUid?: string; fromName?: string; subject?: string | null;
+  text?: string; expiresAt?: number; createdAt?: number;
+  /** غاب الأستاذ، أو أُغلقت الغرفة، أو حُذفت */
+  endedBy?: "away" | "closed" | "deleted"; endedAt?: number;
+  /** ما كان قبل النهاية: يعود إن عاد الأستاذ */
+  was?: { text: string; until: number } | null;
+}
+
+export function endedText(c: Pick<LessonCast, "fromName" | "subject">): string {
+  const subject = knownSubject(c.subject)?.name;
+  return `انتهت الحصّة${subject ? `: ${subject}` : ""} — ${c.fromName || "أستاذ"}`;
+}
+
+/** ما يُكتب فوق سجلّ «مباشر الآن» حين تنتهي حصّته */
+export const endCast = (c: LessonCast, by: NonNullable<LessonCast["endedBy"]>, now: number): Partial<LessonCast> => ({
+  type: ENDED_TYPE, text: endedText(c), endedBy: by, endedAt: now, expiresAt: now + ENDED_TTL,
+  was: by === "away" ? { text: c.text ?? "", until: c.expiresAt ?? now } : null,
+});
+
+type Nullable<T> = { [K in keyof T]?: T[K] | null };
+
+/** خطوة المراقبة لبطاقة واحدة: الأستاذ حاضر الآن؟ ومنذ متى غاب؟ */
+export function watchCast(c: LessonCast, here: boolean, away: number | null, now: number):
+  { cast?: Nullable<LessonCast>; away?: number | null; ended?: boolean } {
+  if (c.type === ENDED_TYPE) {
+    if (!here || c.endedBy !== "away" || !c.was || c.was.until <= now) return {};
+    return { cast: { type: LESSON_TYPE.live, text: c.was.text, expiresAt: c.was.until, endedBy: null, endedAt: null, was: null }, away: null };
+  }
+  if (here) return away ? { away: null } : {};
+  if (!away) return { away: now };
+  return now - away >= AWAY_GRACE ? { cast: endCast(c, "away", now), away: null, ended: true } : {};
+}

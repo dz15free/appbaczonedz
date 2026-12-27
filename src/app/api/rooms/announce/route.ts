@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { bearerUid, isDbKey, tooMany } from "@/lib/firebase/server-auth";
 import { dbGet, dbGetTagged, dbPush, dbSet, dbSwap, dbUpdate, isServerDbReady } from "@/lib/firebase/server-db";
 import { pushAll, pushIndex } from "@/lib/push-all";
+import { dropPlan } from "@/features/rooms/lesson-end";
 import {
   LESSON_TYPE, LIVE_TTL, HOUR, dayKey, isQuiet, knownSubject, lessonImage, lessonNotice, mayAnnounce,
   type LessonKind, type RoomMark, type TeacherMark,
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
   if (!uid) return Response.json({ error: "انتهت جلسة الدخول. سجّل الدخول من جديد." }, { status: 401 });
   if (tooMany(`announce:${uid}`, 20, 10 * 60_000)) return Response.json({ sent: false, why: "limit" }, { status: 429 });
 
-  let input: { roomId?: unknown; at?: unknown } = {};
+  let input: { roomId?: unknown; at?: unknown; cancel?: unknown } = {};
   try { input = (await req.json()) as typeof input; } catch { /* يُرفض أدناه */ }
   const { roomId } = input;
   if (!isDbKey(roomId)) return Response.json({ error: "طلب غير صالح." }, { status: 400 });
@@ -44,6 +45,7 @@ export async function POST(req: Request) {
     const [role, room] = await Promise.all([dbGet<string>(`users/${uid}/role`), dbGet<StoredRoom>(`rooms/${roomId}`)]);
     if (role !== "teacher") return Response.json({ sent: false, why: "role" });
     if (!room || room.ownerId !== uid) return Response.json({ sent: false, why: "room" }, { status: 403 });
+    if (input.cancel) { await dropPlan(roomId); return Response.json({ sent: false, why: "cancelled" }); }
     if (room.type === "private") return Response.json({ sent: false, why: "private" });
 
     const [mark, tMark] = await Promise.all([
@@ -77,7 +79,8 @@ export async function POST(req: Request) {
     const subject = knownSubject(room.subject)?.id ?? knownSubject(taught)?.id ?? null;
     const paid = Boolean(room.isPaid);
     const { title, body } = lessonNotice(kind, { subject, teacher, room: roomName, at, paid, now });
-    const link = `/rooms/${roomId}`;
+    /* `from=notice`: من ضغط الإشعار بعد نهاية الحصّة يرى أنّها انتهت (lesson-ended.tsx) */
+    const link = `/rooms/${roomId}?from=notice`;
 
     /* ما انتهى وقته، وبطاقة الموعد بعد أن بدأت الحصّة: يُمسح فلا يكبر السجلّ */
     const stale = Object.entries(casts ?? {}).filter(([, c]) => c?.expiresAt && (c.expiresAt < now || c.roomId === roomId));

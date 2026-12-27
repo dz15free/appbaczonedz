@@ -784,7 +784,7 @@ export interface AppNotification {
   persistent?: boolean;
   createdAt: number;
   /** حصّة أستاذ مباشرة أو مبرمجة (features/rooms/lesson-notice.ts) */
-  lesson?: { teacherUid: string; teacher: string; room: string; subject?: string | null; startsAt?: number; paid?: boolean };
+  lesson?: { teacherUid: string; teacher: string; room: string; subject?: string | null; startsAt?: number; paid?: boolean; roomId?: string };
 }
 
 export async function addNotification(

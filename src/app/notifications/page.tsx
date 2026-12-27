@@ -26,7 +26,7 @@ import { loginHrefFor } from "@/features/auth/use-require-auth";
 import { notifMeta, notifLink, NOTIF_GROUPS, type NotifIcon, type NotifTone } from "@/features/notifications/registry";
 import { LiveAvatar } from "@/components/ui/live-avatar";
 import { useProfile } from "@/features/auth/use-profile";
-import { dayKey, knownSubject, whenText } from "@/features/rooms/lesson-notice";
+import { ENDED_TYPE, dayKey, knownSubject, whenText } from "@/features/rooms/lesson-notice";
 import "@/features/notifications/lesson.css";
 
 /* 🐛 كانت الأيقونة ثلاثة `if` وما بقي جرس عامّ — فلا يعرف التلميذ صنف
@@ -249,7 +249,7 @@ function Row({ n, fresh }: { n: AppNotification; fresh: boolean }) {
         <span className={`bz-nt-ic ${TONES[meta.tone]}`}><FontAwesomeIcon icon={ICONS[meta.icon]} /></span>
       )}
       <div className="bz-nt-say">
-        <p>{l ? <><b>{l.teacher}</b> {n.type === "room_live" ? "مباشر الآن" : "برمج حصّة"}{knownSubject(l.subject) ? ` في ${knownSubject(l.subject)!.name}` : ""}{l.startsAt ? ` · ${whenText(l.startsAt, Date.now())}` : ""}</> : n.text}</p>
+        <p>{l && n.type === ENDED_TYPE ? <>انتهت حصّة <b>{l.teacher}</b>{knownSubject(l.subject) ? ` في ${knownSubject(l.subject)!.name}` : ""}</> : l ? <><b>{l.teacher}</b> {n.type === "room_live" ? "مباشر الآن" : "برمج حصّة"}{knownSubject(l.subject) ? ` في ${knownSubject(l.subject)!.name}` : ""}{l.startsAt ? ` · ${whenText(l.startsAt, Date.now())}` : ""}</> : n.text}</p>
         <small>{meta.label} · {timeAgo(n.createdAt)}{n.persistent ? " · يبقى حتى التأكيد" : ""}</small>
       </div>
     </Link>
