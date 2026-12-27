@@ -466,7 +466,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const panelTitle: Record<PanelId, string> = {
     class: others > 0 ? `الحاضرون (${others})` : "الحاضرون", chat: "الدردشة", ask: mates ? "سؤال دون اسمك" : `اسأل ${boss}`, questions: "أسئلة بلا أسماء", tools: isOwner ? "أدوات الحصّة" : "أدواتي", files: "ملفّات القسم",
     notes: "مطويّة الدرس", book: "كرّاسي", equation: edit ? "تعديل المعادلة" : "معادلة", curve: "منحنى دالّة", guide: guideTitle(kind), halqa: "الجلسة", pin: "يبقى مكتوباً", steps: "مسار الحصّة", poll: "الاستطلاع",
-    exit: isOwner && !mates ? "إنهاء الحصّة" : "الخروج من القسم", kit: "حقيبة المادّة", status: "حالتي", privacy: "من يدخل إلى القسم؟", second: "شاشة ثانية", recs: "تسجيلات الحصّة",
+    exit: isOwner && !mates ? "إنهاء الحصّة" : "الخروج من القسم", kit: "حقيبة المادّة", status: "حالتي", privacy: "نوع الغرفة", second: "شاشة ثانية", recs: "تسجيلات الحصّة",
   };
   const panelBody = (): ReactNode => {
     switch (panel) {
@@ -526,10 +526,10 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
       );
       case "privacy": return (
         <div className="q-pad q-list">
-          {([["public", "الجميع", "يظهر القسم في قائمة الغرف وفي البحث."], ["private", "بالدعوة فقط", "لا يظهر في القائمة. يدخل إليه من عنده الرابط."]] as ["public" | "private", string, string][]).map(([id, t, d]) => (
+          {([["public", "عامّة", "تظهر في قائمة الغرف، ويدخلها أيّ تلميذ."], ["private", "خاصّة", "لا تظهر في القائمة. يدخلها من ترسل له الرابط."]] as ["public" | "private", string, string][]).map(([id, t, d]) => (
             <button
               key={id} type="button" aria-pressed={id === "private" ? room.type === "private" : room.type !== "private"}
-              onClick={() => { setRoomVisibility(roomId, id).then(() => { toast.success(id === "private" ? "صار القسم بالدعوة فقط" : "صار القسم مفتوحاً للجميع"); open(null); }).catch(() => toast.error("لم يُحفظ التغيير. أعد المحاولة.")); }}
+              onClick={() => { setRoomVisibility(roomId, id).then(() => { toast.success(id === "private" ? "صارت الغرفة خاصّة" : "صارت الغرفة عامّة"); open(null); }).catch(() => toast.error("لم يُحفظ التغيير. أعد المحاولة.")); }}
             ><strong>{t}</strong>{d}</button>
           ))}
         </div>
@@ -574,7 +574,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
             { g: "pin", t: "يبقى مكتوباً", d: "قانون يظلّ ظاهراً طول الحصّة", on: !!q.state.pinned, run: () => open("pin") },
             { g: "flag", t: "مسار الحصّة", d: steps.length ? steps.map((k) => k.t).join("، ") : "اختياري: مراحل تحدّدها أنت", run: () => open("steps") },
             { g: "group", t: "الحاضرون", d: "الكلمة، القلم، والمشرفون", badge: x.hands.length, run: () => open("class") },
-            { g: "door", t: "من يدخل؟", d: room.type === "private" ? "الآن: بالدعوة فقط" : "الآن: الجميع", run: () => open("privacy") },
+            { g: "door", t: "نوع الغرفة", d: room.type === "private" ? "الآن: خاصّة" : "الآن: عامّة", run: () => open("privacy") },
             room.isPaid && { g: "link" as GlyphName, t: "رابط البيع", d: "انشره: يقرأ التلميذ النبذة ويدفع", run: act(share) },
             room.isPaid && { g: "key" as GlyphName, t: "كود الدخول", d: "لتلميذ دفع ثمن الحصّة", run: act(() => void accessCode()) },
             { g: "bell", t: "حالتي", d: "متاح، مشغول، سأعود", run: () => open("status") },

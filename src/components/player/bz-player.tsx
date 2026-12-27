@@ -152,7 +152,7 @@ const I = {
    الواجهة فوق أيّ محرّك
    ════════════════════════════════════════════════════════════ */
 export function PlayerChrome({
-  adapter, containerRef, title, resumeKey, allowSpeed = true, onSeekCommit, onUserPlayPause, children, header = true,
+  adapter, containerRef, title, resumeKey, allowSpeed = true, onSeekCommit, onUserPlayPause, children, header = true, compact = false,
 }: {
   adapter: MediaAdapter | null;
   containerRef: RefObject<HTMLDivElement | null>;
@@ -168,6 +168,8 @@ export function PlayerChrome({
   /** شريط الشعار والعنوان أعلى المشغّل. YouTube يعرض عنوانه هناك ولا يجوز
       إخفاؤه، فيُنقل شعارنا إلى شريط الأزرار بدل التراكب فوقه. */
   header?: boolean;
+  /** بطاقة ضيّقة (منشور على هاتف): ما له إيماءة أو نادر الاستعمال يُخفى */
+  compact?: boolean;
 }) {
   const [s, setS] = useState<Snap>(() => snap(adapter));
   const [visible, setVisible] = useState(true);
@@ -420,8 +422,8 @@ export function PlayerChrome({
         {/* الأزرار */}
         <div className="mt-0.5 flex items-center gap-0.5 text-white sm:gap-1">
           <Btn label={s.paused ? "تشغيل (K)" : "إيقاف (K)"} onClick={togglePlay}><Ico d={s.paused ? I.play : I.pause} size={22} fill /></Btn>
-          <Btn label="رجوع 10 ثوانٍ (J)" onClick={() => jump(-10)}><Ico d={I.back10} /></Btn>
-          <Btn label="تقدّم 10 ثوانٍ (L)" onClick={() => jump(10)}><Ico d={I.fwd10} /></Btn>
+          {!compact && <Btn label="رجوع 10 ثوانٍ (J)" onClick={() => jump(-10)}><Ico d={I.back10} /></Btn>}
+          {!compact && <Btn label="تقدّم 10 ثوانٍ (L)" onClick={() => jump(10)}><Ico d={I.fwd10} /></Btn>}
           <div className="group/vol flex items-center">
             <Btn label={s.muted ? "إلغاء الكتم (M)" : "كتم (M)"} onClick={() => adapter?.setMuted(!s.muted)}>
               <Ico d={s.muted || s.vol === 0 ? I.mute : I.vol} />
@@ -456,8 +458,8 @@ export function PlayerChrome({
               )}
             </div>
           )}
-          {canPip && <Btn label="صورة داخل صورة" onClick={togglePip}><Ico d={I.pip} /></Btn>}
-          {!header && (
+          {canPip && !compact && <Btn label="صورة داخل صورة" onClick={togglePip}><Ico d={I.pip} /></Btn>}
+          {!header && !compact && (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img src={DEFAULT_LOGO} alt="BacZone" width={20} height={20} className="mx-1 h-5 w-5 rounded-md opacity-90" />
           )}

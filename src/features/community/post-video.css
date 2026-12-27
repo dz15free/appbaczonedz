@@ -1,0 +1,27 @@
+/* فيديو المنشور — انظر post-video.tsx */
+.pv { position: relative; isolation: isolate; overflow: hidden; border-radius: 16px; background: linear-gradient(160deg, #1b2350, #0c0e28); color: #fff;
+  aspect-ratio: var(--pv-r); width: min(100%, 640px, calc(min(560px, 78svh) * var(--pv-r))); }
+.pv[data-tall] { width: min(100%, 448px, calc(78svh * var(--pv-r))); }
+.pv-blur { position: absolute; inset: -8%; width: 116%; height: 116%; max-width: none; object-fit: cover; filter: blur(22px) brightness(.55) saturate(1.2); z-index: -1; }
+.pv-film { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: contain; }
+.pv:not(:has(.pv-blur)) .pv-film { background: #000; }
+/* في ملء الشاشة الفيديو وحده على أسود */
+.pv:fullscreen, .pv.bzp-pseudo-fs { border-radius: 0; background: #000; width: 100vw; max-width: none; }
+.pv:fullscreen .pv-blur, .pv.bzp-pseudo-fs .pv-blur { display: none; }
+
+.pv-cover { position: absolute; inset: 0; display: grid; place-items: center; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.pv-cover > img, .pv-cover > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.pv-cover::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle, rgb(12 14 40 / .28), rgb(12 14 40 / .06) 60%); }
+.pv-cover:focus-visible { outline: 3px solid #AAB6FF; outline-offset: -3px; border-radius: 16px; }
+.pv-play { position: relative; z-index: 1; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #3044E0; font-size: 22px;
+  box-shadow: 0 0 0 5px rgb(255 255 255 / .22), 0 10px 30px rgb(12 14 40 / .45); transition: transform .18s ease; }
+.pv-play svg { transform: translateX(2px); }
+.pv-cover:hover .pv-play { transform: scale(1.07); }
+.pv-cover:active .pv-play { transform: scale(.95); }
+.pv-len { position: absolute; z-index: 1; bottom: 10px; left: 10px; padding: 2px 7px; border-radius: 6px; background: rgb(12 14 40 / .78); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.pv-fail { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 16px; background: rgb(12 14 40 / .88); text-align: center; font-size: 14px; font-weight: 700; }
+.pv-fail > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.pv-fail button, .pv-fail a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: rgb(255 255 255 / .16); color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+.pv-fail button { background: #3044E0; }
+@media (prefers-reduced-motion: reduce) { .pv-play { transition: none; } }

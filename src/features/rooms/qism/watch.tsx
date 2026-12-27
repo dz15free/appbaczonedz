@@ -164,7 +164,7 @@ export function WatchCards({ roomId, roomName, isPrivate, isOwner, me, inside, o
       </button>
       {isOwner ? (
         <button type="button" className="q-wrow" onClick={onPrivacy}>
-          <Glyph name={isPrivate ? "lock" : "door"} size={22} /><span><strong>من يدخل؟</strong><em>{isPrivate ? "بالدعوة فقط" : "الجميع، والغرفة ظاهرة في القائمة"}</em></span><b>تغيير</b>
+          <Glyph name={isPrivate ? "lock" : "door"} size={22} /><span><strong>{isPrivate ? "غرفة خاصّة" : "غرفة عامّة"}</strong><em>{isPrivate ? "يدخلها من ترسل له الرابط" : "تظهر في قائمة الغرف"}</em></span><b>تغيير</b>
         </button>
       ) : null}
       <div className="q-wfr">

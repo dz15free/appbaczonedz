@@ -6,7 +6,9 @@ import { isCustomTokenReady, signServiceJwt } from "@/lib/firebase/custom-token"
 
    بحساب الخدمة نفسه الذي يوقّع رموز الدخول الموحّد
    (FIREBASE_SA_CLIENT_EMAIL / FIREBASE_SA_PRIVATE_KEY): لا أسرار جديدة.
-   رموز الأجهزة يكتبها التطبيق في users/<uid>/fcm/<مفتاح> = { t, at }.
+   رموز الأجهزة يكتبها التطبيق في users/<uid>/fcm/<مفتاح> = { t, at, v }.
+   `v: 2` (من 1.1.13): التطبيق يبني إشعار الحصّة بنفسه بزرّ «دخول»،
+   ويسحبه حين تنتهي. ومن هو أقدم يبقى على الإشعار الجاهز كما كان.
    ════════════════════════════════════════════════════════════ */
 
 const SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
@@ -45,8 +47,41 @@ export type AppPush = {
   ttl?: number;
   /** للمتصفّح: أزرار «دخول» أو «شوف الموعد» (public/sw.js) */
   kind?: "live" | "plan";
+  /** بعد هذا الوقت يختفي الإشعار من الهاتف وحده */
+  until?: number;
 };
 const SITE = "https://baczone.app";
+const BUTTON = { live: "دخول الآن", plan: "شوف الموعد" };
+
+/** رسالة لتطبيق يبني إشعاره (PushService.kt). FCM لا يقبل في `data` إلّا نصوصاً. */
+export function lessonMessage(token: string, msg: AppPush) {
+  return {
+    token,
+    data: {
+      act: "show", title: msg.title, body: msg.body, link: SITE + msg.link,
+      ...(msg.image ? { image: SITE + msg.image } : {}), ...(msg.tag ? { tag: msg.tag } : {}),
+      ...(msg.kind ? { button: BUTTON[msg.kind] } : {}), ...(msg.until ? { until: String(msg.until) } : {}),
+    },
+    android: { priority: "high", ...(msg.ttl ? { ttl: `${msg.ttl}s` } : {}) },
+  };
+}
+
+/** سحب إشعار من الهاتف. أولويّة عاديّة: لا يوقظ هاتفاً نائماً ليُخفي شيئاً لا يُرى */
+export function withdrawMessage(token: string, tag: string) {
+  return { token, data: { act: "cancel", tag }, android: { priority: "normal", ttl: "7200s" } };
+}
+
+async function send(message: unknown): Promise<void> {
+  const res = await fetch(`https://fcm.googleapis.com/v1/projects/${process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID}/messages:send`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${await accessToken()}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ message }),
+  });
+  // 404 UNREGISTERED = التطبيق أُزيل أو خرج صاحبه: متوقّع، لا يُسجَّل.
+  if (!res.ok && res.status !== 404) console.error("[BacZone fcm]", res.status, (await res.text()).slice(0, 200));
+}
+export const sendLesson = (token: string, msg: AppPush) => send(lessonMessage(token, msg));
+export const withdrawPush = (token: string, tag: string) => send(withdrawMessage(token, tag));
 
 /** يرسل إلى كل أجهزة المستلم. يُرجع عدد ما وصل (الرموز المنتهية تُتجاهل). */
 export async function sendAppPush(tokens: string[], msg: AppPush): Promise<number> {

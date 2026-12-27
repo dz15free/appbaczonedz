@@ -98,7 +98,7 @@ export async function POST(req: Request) {
         const targets = Object.entries(users).filter(([id, u]) => id !== uid && u.role !== "teacher").map(([, u]) => u);
         const r = await pushAll(targets, {
           title, body, link, image: lessonImage(kind, subject), tag: `room-${roomId}`,
-          ttl: kind === "live" ? 3600 : 12 * 3600, kind,
+          ttl: kind === "live" ? 3600 : 12 * 3600, kind, until: kind === "live" ? now + LIVE_TTL : at + HOUR,
         });
         console.log(`[BacZone lesson notice] ${kind} ${r.sent}+${r.left}`);
       });

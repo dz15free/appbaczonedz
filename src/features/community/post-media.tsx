@@ -5,9 +5,10 @@ import { createPortal } from "react-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faXmark, faDownload, faChevronLeft, faChevronRight,
-  faMagnifyingGlassPlus, faMagnifyingGlassMinus, faPlay, faSpinner,
+  faMagnifyingGlassPlus, faMagnifyingGlassMinus, faSpinner,
 } from "@fortawesome/free-solid-svg-icons";
 import { getPostAttachment, type PostMedia } from "@/features/community/social";
+import { PostVideo, videoSource } from "@/features/community/post-video";
 import { downloadDataUrl } from "@/features/files/file-kind";
 
 /* ════════════════════════════════════════════════════════════
@@ -59,80 +60,8 @@ function useAttachment(id?: string): { src: string | null; loading: boolean } {
   return { src, loading };
 }
 
-/* ─────────── روابط الفيديو ─────────── */
-function videoEmbed(url: string): { type: "iframe" | "file"; src: string } | null {
-  try {
-    const u = new URL(url);
-    const h = u.hostname.replace(/^www\./, "");
-    if (h === "youtube.com" || h === "m.youtube.com") {
-      const v = u.searchParams.get("v");
-      if (v) return { type: "iframe", src: `https://www.youtube-nocookie.com/embed/${v}` };
-      if (u.pathname.startsWith("/shorts/")) {
-        return { type: "iframe", src: `https://www.youtube-nocookie.com/embed/${u.pathname.split("/")[2]}` };
-      }
-    }
-    if (h === "youtu.be") {
-      return { type: "iframe", src: `https://www.youtube-nocookie.com/embed/${u.pathname.slice(1)}` };
-    }
-    if (h === "vimeo.com") {
-      return { type: "iframe", src: `https://player.vimeo.com/video/${u.pathname.split("/").filter(Boolean)[0]}` };
-    }
-    if (/\.(mp4|webm|ogg|mov)$/i.test(u.pathname)) return { type: "file", src: url };
-    return null;
-  } catch { return null; }
-}
-
 export function isSupportedVideoUrl(url: string) {
-  return videoEmbed(url) !== null;
-}
-
-/* ─────────── مشغّل الفيديو ─────────── */
-function VideoBlock({ url }: { url: string }) {
-  const [playing, setPlaying] = useState(false);
-  const embed = videoEmbed(url);
-  if (!embed) return null;
-
-  if (embed.type === "file") {
-    return (
-      <video
-        src={embed.src}
-        controls
-        preload="metadata"
-        playsInline
-        className="max-h-[70vh] w-full rounded-xl bg-black"
-      />
-    );
-  }
-
-  // لا نُحمّل إطار يوتيوب إلا بعد الضغط — يوفّر الشبكة ويمنع التتبّع المسبق
-  if (!playing) {
-    return (
-      <button
-        onClick={() => setPlaying(true)}
-        className="group relative grid aspect-video w-full place-items-center overflow-hidden rounded-xl bg-black/85"
-        aria-label="تشغيل الفيديو"
-      >
-        <span className="grid h-14 w-14 place-items-center rounded-full bg-white/95 text-primary shadow-xl transition group-hover:scale-110">
-          <FontAwesomeIcon icon={faPlay} className="ml-0.5 h-5 w-5" />
-        </span>
-        <span className="absolute bottom-2 right-2 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white">
-          فيديو
-        </span>
-      </button>
-    );
-  }
-
-  return (
-    <div className="aspect-video w-full overflow-hidden rounded-xl bg-black">
-      <iframe
-        src={`${embed.src}?autoplay=1`}
-        title="فيديو"
-        allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
-        allowFullScreen
-        className="h-full w-full border-0"
-      />
-    </div>
-  );
+  return videoSource(url) !== null;
 }
 
 /** يصير صحيحاً حين يقترب العنصر من الشاشة: الصور لا تُجلب قبل ذلك. */
@@ -221,7 +150,7 @@ export function PostMediaGrid({ media }: { media: PostMedia[] }) {
     <>
       {videos.map((v, i) => (
         <div key={`v${i}`} className="mt-3">
-          <VideoBlock url={v.url!} />
+          <PostVideo url={v.url!} />
         </div>
       ))}
 
