@@ -40,10 +40,22 @@ export function listenTeacherSales(uid: string, cb: (rows: TeacherSale[]) => voi
   });
 }
 
+/** سجلّ البطاقة كلّه — للإدارة وحدها (القاعدة تفرض ذلك) */
+export interface CardPayment extends Omit<TeacherSale, "buyerUid"> { ownerId: string; ownerName: string }
+export function listenCardPayments(cb: (rows: CardPayment[]) => void) {
+  return onValue(ref(rtdb, "chargilyPayments"), (snap) => {
+    const val = (snap.val() as Record<string, Omit<CardPayment, "id">> | null) ?? {};
+    cb(Object.entries(val).map(([id, r]) => ({ ...r, id })).sort((a, b) => b.paidAt - a.paidAt));
+  }, () => cb([]));
+}
+
 /** يُعلّم الأدمن العملية بعد تحويل المبلغ فعلاً إلى الأستاذ */
 export async function markSaleSettled(ownerId: string, saleId: string, settled: boolean) {
-  await update(ref(rtdb, `teacherSales/${ownerId}/${saleId}`), { settled });
-  await update(ref(rtdb, `chargilyPayments/${saleId}`), { settled });
+  /* كتابة واحدة: لا يرى الأستاذ «حُوّل» والإدارة «ينتظر» إن انقطع الاتّصال بينهما */
+  await update(ref(rtdb), {
+    [`teacherSales/${ownerId}/${saleId}/settled`]: settled,
+    [`chargilyPayments/${saleId}/settled`]: settled,
+  });
 }
 
 /* ── بيانات تواصل الأستاذ ── */

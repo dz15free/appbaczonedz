@@ -7,6 +7,7 @@ import {
   ensureCodeLookups, listenOwnerCodes, splitAmount, type AccessCode, type PaidItemType,
 } from "@/features/paid/paid-access";
 import { listenTeacherSales, type TeacherSale } from "@/features/paid/teacher-sales";
+import { payoutWindow, VIA_LABEL, VIA_WAIT, type PaidVia } from "@/features/paid/payout-time";
 
 /* لوحة أرباح الأستاذ — يراها هو والإدارة وحدهما (القاعدة تفرض ذلك).
 
@@ -20,7 +21,7 @@ interface Operation {
   id: string;
   title: string;
   itemType: PaidItemType;
-  via: "card" | "code" | "transfer";
+  via: PaidVia;
   buyer?: string;
   buyerUid?: string;
   price: number;
@@ -52,6 +53,7 @@ const ITEM = {
   library: { label: "ملفّ", icon: faFileLines },
   room: { label: "غرفة", icon: faDoorOpen },
 } as const;
+const VIA_ICON = { card: faCreditCard, transfer: faBuildingColumns, code: faKey } as const;
 const FIRST = 8;
 
 export function TeacherEarnings({ uid, forAdmin = false }: { uid: string; forAdmin?: boolean }) {
@@ -128,6 +130,29 @@ export function TeacherEarnings({ uid, forAdmin = false }: { uid: string; forAdm
               مجموع المبيعات <b className="tabular-nums text-text-primary">{money(sum(ops, (o) => o.price))} دج</b>،
               وعمولة الموقع <b className="tabular-nums text-text-primary">{money(sum(ops, (o) => o.commission))} دج</b>.
             </p>
+            {/* من أين جاء الربح، ومتى يصل: لكلّ طريقة دفع موعدها */}
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              {(["card", "transfer", "code"] as const).map((via) => {
+                const mine = ops.filter((o) => o.via === via);
+                if (via === "code" && !mine.length) return null;
+                const waiting = sum(mine.filter((o) => !o.settled), (o) => o.net);
+                return (
+                  <li key={via} className="flex items-start gap-3 rounded-2xl border border-border p-4">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
+                      <FontAwesomeIcon icon={VIA_ICON[via]} className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-text-muted">{VIA_LABEL[via]}</p>
+                      <p className="text-lg font-extrabold tabular-nums text-text-primary">{money(sum(mine, (o) => o.net))} دج</p>
+                      <p className="text-xs leading-relaxed text-text-muted">
+                        {waiting > 0 && <><b className="tabular-nums text-warning">{money(waiting)} دج ينتظر</b> · </>}
+                        {via === "code" ? "تتّفق على موعده مع الإدارة" : <>{forAdmin ? "يصله" : "يصلك"} {VIA_WAIT[via]}</>}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
             <div className="mt-5 flex items-center justify-between gap-3">
               <h3 className="font-display text-sm font-extrabold text-text-primary">العمليات</h3>
               <button
@@ -140,7 +165,9 @@ export function TeacherEarnings({ uid, forAdmin = false }: { uid: string; forAdm
               </button>
             </div>
             <ul className="mt-2 divide-y divide-border">
-              {shown.map((o) => (
+              {shown.map((o) => {
+                const due = o.settled ? null : payoutWindow(o.via, o.at);
+                return (
                 <li key={`${o.via}-${o.id}`} className="flex items-center gap-3 py-3">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
                     <FontAwesomeIcon icon={ITEM[o.itemType]?.icon ?? faFileLines} className="h-4 w-4" />
@@ -148,17 +175,23 @@ export function TeacherEarnings({ uid, forAdmin = false }: { uid: string; forAdm
                   <span className="min-w-0 flex-1">
                     <span dir="auto" className="block truncate text-sm font-bold text-text-primary">{o.title}</span>
                     <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-text-muted">
-                      <FontAwesomeIcon icon={o.via === "card" ? faCreditCard : o.via === "transfer" ? faBuildingColumns : faKey} className="h-2.5 w-2.5" />
-                      {o.via === "card" ? "بطاقة" : o.via === "transfer" ? "تحويل" : "كود"} · {new Date(o.at).toLocaleDateString("ar-DZ", { day: "numeric", month: "short", year: "numeric" })}
-                      {o.buyer && <> · {o.buyer}</>}
+                      <FontAwesomeIcon icon={VIA_ICON[o.via]} className="h-2.5 w-2.5" />
+                      <bdi>{VIA_LABEL[o.via]}</bdi> · <bdi>{new Date(o.at).toLocaleDateString("ar-DZ", { day: "numeric", month: "short", year: "numeric" })}</bdi>
+                      {o.buyer && <> · <bdi>{o.buyer}</bdi></>}
                     </span>
+                    {due && (
+                      <span className={`mt-0.5 block text-xs font-bold ${due.late ? "text-danger" : "text-primary"}`}>
+                        {due.late ? (forAdmin ? "تجاوز موعد التحويل" : "تجاوز الموعد، راسل الإدارة") : `${forAdmin ? "يصله" : "يصلك"} ${due.text}`}
+                      </span>
+                    )}
                   </span>
                   <span className="shrink-0 text-end">
                     <span className="block text-sm font-extrabold tabular-nums text-text-primary">{money(o.net)} دج</span>
                     <span className={`mt-0.5 block text-xs font-bold ${o.settled ? "text-text-muted" : "text-warning"}`}>{o.settled ? "حُوّل" : "ينتظر"}</span>
                   </span>
                 </li>
-              ))}
+                );
+              })}
             </ul>
             {shown.length === 0 && <p className="py-6 text-center text-sm text-text-muted">حُوّلت المبالغ كلّها.</p>}
             {filtered.length > shown.length && (
@@ -171,7 +204,7 @@ export function TeacherEarnings({ uid, forAdmin = false }: { uid: string; forAdm
         <p className="mt-4 text-xs leading-relaxed text-text-muted">
           {forAdmin
             ? "لوسم عملية كـ«محوّلة» استعمل السجلّ المالي في لوحة الإدارة."
-            : "تصل المبالغ إلى حساب المنصّة أوّلاً، ثمّ تحوّلها الإدارة إليك بعد خصم العمولة."}
+            : `تصل المبالغ إلى حساب المنصّة أوّلاً، ثمّ تحوّلها الإدارة إليك بعد خصم العمولة: ${VIA_WAIT.card} إن دفع التلميذ بالبطاقة، و${VIA_WAIT.transfer} إن دفع عبر CCP أو بريدي موب.`}
         </p>
       </div>
     </section>

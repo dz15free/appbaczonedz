@@ -32,6 +32,7 @@ import { AppShell } from "@/components/app-shell";
 import { useSiteSettings, saveSetting, saveSiteSettings, type FooterLink, type AdSlotConfig } from "@/features/settings/use-site-settings";
 import { AD_PLACEMENTS } from "@/components/ui/ad-slot";
 import { LEGAL_LINKS } from "@/features/settings/legal-links";
+import { CardSales } from "@/features/paid/card-sales";
 import { listenCommissionPct, setCommissionPct as setCommissionPctFn, listenAllCodes, deleteAccessCode, splitAmount, markSettled, ensureCodeLookups, type AccessCode } from "@/features/paid/paid-access";
 import { migratePaidLibraryLinks } from "@/features/paid/library-private";
 import { LandingEditor } from "@/features/admin/landing-editor";
@@ -1001,7 +1002,7 @@ export default function AdminPage() {
               <p className="text-xs text-text-muted">مثال: سعر 2000 دج، عمولة {commissionPct || 0}% → الموقع {Math.round((2000 * (parseInt(commissionPct) || 0)) / 100)} دج، الأستاذ {2000 - Math.round((2000 * (parseInt(commissionPct) || 0)) / 100)} دج.</p>
               <SaveBtn onClick={() => save("commission", () => setCommissionPctFn(parseInt(commissionPct) || 0))} loading={!!saving.commission} />
             </Card>
-            <Card icon={faChartBar} title="السجلّ المالي" hint="الأكواد المُباعة وتوزيع الأرباح">
+            <Card icon={faChartBar} title="السجلّ المالي" hint="مبيعات CCP وبريدي موب والأكواد، وتوزيع الأرباح">
               {(() => {
                 const sold = codes.filter((c) => c.redeemedBy);
                 const totalRevenue = sold.reduce((s, c) => s + c.price, 0);
@@ -1061,6 +1062,9 @@ export default function AdminPage() {
                   </div>
                 );
               })()}
+            </Card>
+            <Card icon={faChartBar} title="مبيعات البطاقة" hint="حوّل للأستاذ حصّته من 15 إلى 30 يوماً، ثمّ وسمها هنا فتظهر في لوحته «حُوّل»">
+              <CardSales />
             </Card>
             <Card icon={faWrench} title="وضع الصيانة">
               <label className="flex cursor-pointer items-center gap-3">

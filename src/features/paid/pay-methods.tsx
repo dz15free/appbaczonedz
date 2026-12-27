@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { authHeader } from "@/lib/firebase/auth-header";
 import { useAppMode } from "@/lib/app-mode";
@@ -52,6 +52,17 @@ export function PayMethods({ cfg, itemType, itemId, title, price, kind }: {
   const [err, setErr] = useState("");
   const [out, setOut] = useState(false);
   const appMode = useAppMode();
+  /* رقم المحاولة: من عدل عن البطاقة لا تأخذه محاولته القديمة إلى Chargily */
+  const attempt = useRef(0);
+
+  /* 🐛 «أغلقت صفحة البطاقة فلم يعد زرّ الدفع يعمل»: عند الرجوع يعيد المتصفّح
+     هذه الصفحة كما تركها (bfcache)، وزرّها ما زال «جارٍ فتح صفحة الدفع…». */
+  useEffect(() => {
+    const tries = attempt;
+    const back = () => { tries.current++; setBusy(false); };
+    window.addEventListener("pageshow", back);
+    return () => { tries.current++; window.removeEventListener("pageshow", back); };
+  }, []);
 
   /* ما اختاره التلميذ إن بقي متاحاً، وإلّا أوّل طريقة تعمل */
   const ok = (m: Method | null) => (m === "card" && canCard) || (m === "transfer" && canTransfer);
@@ -60,6 +71,7 @@ export function PayMethods({ cfg, itemType, itemId, title, price, kind }: {
 
   async function payCard() {
     if (busy) return;
+    const mine = ++attempt.current;
     setBusy(true);
     setErr("");
     setOut(false);
@@ -70,6 +82,7 @@ export function PayMethods({ cfg, itemType, itemId, title, price, kind }: {
         body: JSON.stringify({ itemType, itemId }),
       });
       const data = (await res.json()) as { url?: string; error?: string };
+      if (mine !== attempt.current) return;
       if (!res.ok || !data.url) {
         setErr(data.error || "تعذّر بدء الدفع.");
         setBusy(false);
@@ -79,13 +92,16 @@ export function PayMethods({ cfg, itemType, itemId, title, price, kind }: {
       window.location.href = data.url;
       /* داخل التطبيق تُفتح الصفحة في المتصفّح، وتبقى هذه مكانها */
       if (appMode) { setBusy(false); setOut(true); }
+      /* أوقف التلميذ الانتقال قبل أن يكتمل: لا حدث يخبرنا، فنحرّر الزرّ بعد مهلة */
+      else setTimeout(() => { if (mine === attempt.current) setBusy(false); }, 12000);
     } catch {
+      if (mine !== attempt.current) return;
       setErr("تعذّر الاتصال. تحقّق من الإنترنت.");
       setBusy(false);
     }
   }
 
-  const pick = (m: Method) => { setPicked(m); setErr(""); };
+  const pick = (m: Method) => { attempt.current++; setBusy(false); setOut(false); setPicked(m); setErr(""); };
 
   return (
     <div className="bz-pm" dir="rtl">
