@@ -1,0 +1,42 @@
+/* بطاقة «مباشر الآن» و«حصّة جديدة»: لوحة ليلية صغيرة تنزل فوق أيّ صفحة، فتُقرأ في الوضعين */
+.bz-lesson { position: fixed; z-index: 120; top: calc(env(safe-area-inset-top, 0px) + 10px); inset-inline: 10px; max-width: 460px; margin-inline: auto; display: flex; align-items: center; gap: 12px; padding: 11px 13px; border-radius: 22px; color: #fff; background: linear-gradient(120deg, #1B2160, #12163A 70%); border: 1px solid rgba(255, 255, 255, .13); box-shadow: 0 22px 48px -18px rgba(10, 13, 40, .75), 0 4px 12px -6px rgba(10, 13, 40, .5); touch-action: none; user-select: none; animation: bz-lesson-in .42s cubic-bezier(.2, 1.1, .3, 1); transition: transform .22s ease, opacity .22s ease; }
+.bz-lesson[data-out] { transform: translateY(-130%); opacity: 0; }
+@keyframes bz-lesson-in { from { transform: translateY(-130%); opacity: 0; } }
+.bz-lesson::after { content: ""; position: absolute; bottom: 4px; left: 50%; width: 30px; height: 3px; margin-left: -15px; border-radius: 2px; background: rgba(255, 255, 255, .22); }
+.bz-lesson-face { position: relative; flex: none; display: grid; border-radius: 50%; }
+.bz-lesson[data-kind="live"] .bz-lesson-face { box-shadow: 0 0 0 2px #12163A, 0 0 0 4px #FF4D5E; }
+.bz-lesson[data-kind="live"] .bz-lesson-face::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid #FF4D5E; animation: bz-lesson-ring 1.7s ease-out infinite; }
+@keyframes bz-lesson-ring { to { transform: scale(1.35); opacity: 0; } }
+.bz-lesson-face i { position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); padding: 0 7px; border-radius: 7px; background: #FF4D5E; border: 2px solid #12163A; font-style: normal; font-weight: 800; font-size: 10.5px; line-height: 16px; white-space: nowrap; }
+.bz-lesson-face em { position: absolute; bottom: -4px; inset-inline-end: -5px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #FFC247; color: #12163A; border: 2px solid #12163A; font-size: 10px; }
+.bz-lesson-say { flex: 1; min-width: 0; display: grid; gap: 1px; padding-bottom: 2px; }
+.bz-lesson-say strong { font-size: 15px; font-weight: 800; line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.bz-lesson-say span { font-size: 13px; line-height: 1.55; color: #BFC6F2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bz-lesson-go { flex: none; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: #fff; color: #1D2A9E; font-weight: 800; font-size: 15px; }
+.bz-lesson[data-kind="live"] .bz-lesson-go { background: #FFC247; color: #12163A; }
+.bz-lesson-go:active { transform: scale(.96); }
+.bz-lesson-x { flex: none; width: 30px; height: 44px; margin-inline: -4px -6px; border: 0; background: none; color: #9BA4DC; font-size: 15px; }
+.bz-lesson :is(button):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (min-width: 1024px) { .bz-lesson { inset-inline: auto 22px; margin: 0; top: 78px; width: 440px; } }
+@media (max-width: 350px) { .bz-lesson-x { display: none; } .bz-lesson { gap: 9px; } }
+@media (prefers-reduced-motion: reduce) { .bz-lesson, .bz-lesson-face::before { animation: none !important; } }
+
+/* ── صفحة الإشعارات ── */
+.bz-nt-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 2px 16px 10px; }
+.bz-nt-tabs button { flex: none; min-height: 40px; padding: 0 15px; border-radius: 20px; border: 1px solid var(--bz-border); background: var(--bz-surface); color: var(--bz-text-muted); font-weight: 700; font-size: 13.5px; }
+.bz-nt-tabs button[aria-pressed="true"] { background: var(--bz-text); border-color: var(--bz-text); color: var(--bz-bg); }
+.bz-nt-tabs b { margin-inline-start: 6px; font-size: 12px; opacity: .75; }
+.bz-nt-day { margin: 16px 2px 7px; font-size: 13px; font-weight: 800; color: var(--bz-text-muted); }
+.bz-nt-list { overflow: hidden; border-radius: 20px; border: 1px solid var(--bz-border); background: var(--bz-surface); }
+.bz-nt { position: relative; display: flex; align-items: flex-start; gap: 13px; padding: 13px 15px; transition: background .15s; }
+.bz-nt + .bz-nt { border-top: 1px solid var(--bz-border); }
+.bz-nt:hover { background: color-mix(in srgb, var(--bz-blue) 4%, var(--bz-surface)); }
+.bz-nt[data-new] { background: color-mix(in srgb, var(--bz-blue) 8%, var(--bz-surface)); }
+.bz-nt[data-new]::before { content: ""; position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 3px; background: var(--bz-blue); }
+.bz-nt-ic { position: relative; flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; font-size: 17px; }
+.bz-nt-say { flex: 1; min-width: 0; }
+.bz-nt-say p { font-size: 14.5px; line-height: 1.65; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.bz-nt[data-new] .bz-nt-say p { font-weight: 600; }
+.bz-nt-say small { display: block; margin-top: 1px; font-size: 12.5px; color: var(--bz-text-muted); }
+.bz-nt-live { display: flex; align-items: center; gap: 14px; padding: 15px; margin-bottom: 10px; border-radius: 22px; color: #fff; background: linear-gradient(120deg, #26309A, #12163A 75%); }
+.bz-nt-live .bz-lesson-face { box-shadow: 0 0 0 2px #1B2160, 0 0 0 4px #FF4D5E; }

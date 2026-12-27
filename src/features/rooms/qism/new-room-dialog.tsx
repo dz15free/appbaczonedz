@@ -11,6 +11,7 @@ import { BranchPicker } from "@/features/feed/admin-feed";
 import type { BranchMap } from "@/features/feed/targeting";
 import { createRoom, scheduleSession } from "@/features/rooms/rooms";
 import { toast } from "@/components/ui/toast";
+import { announceRoom } from "@/features/rooms/announce-room";
 import { Glyph, type GlyphName } from "@/features/rooms/qism/glyph";
 import "@/features/rooms/qism/new-room.css";
 
@@ -119,6 +120,7 @@ export function NewRoomDialog({ later = false, onClose }: { later?: boolean; onC
         await update(ref(rtdb, `roomLive/${id}/qism`), { on: true, mates: true })
           .catch(() => toast.error("أُنشئت الغرفة، لكنّ وضع المراجعة لم يُفعَّل"));
       }
+      if (when === "later" && profile?.role === "teacher") void announceRoom(id, ts);
       if (when === "later") { setDone({ id, ts }); setBusy(false); return; }
       router.push(`/rooms/${id}?start=${pick.tool}${taped && isTeacher && doing !== "peers" ? "&record=1" : ""}`);
     } catch {
@@ -203,6 +205,8 @@ export function NewRoomDialog({ later = false, onClose }: { later?: boolean; onC
               {isTeacher && doing !== "peers" && when === "now" && (
                 <label className="q-nr-rec"><input type="checkbox" checked={taped} onChange={(e) => setTaped(e.target.checked)} /><span><b>سجّل الحصّة</b>صوتك والسبورة والملفّات. تنشر التسجيل بعد الحصّة إن أردت.</span></label>
               )}
+
+              {profile?.role === "teacher" && whoNow !== "link" && <p className="q-nr-tell"><Glyph name="bell" size={18} />{when === "later" ? "يصل كلّ التلاميذ إشعار بالموعد، ثمّ إشعار آخر حين تدخل." : "يصل كلّ التلاميذ إشعار بأنّك مباشر، وفيه زرّ الدخول."}</p>}
 
               <details className="q-nr-more">
                 <summary>خيارات أخرى<Glyph name="down" /></summary>

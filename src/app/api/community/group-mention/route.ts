@@ -1,8 +1,7 @@
 import { after } from "next/server";
 import { bearerUid, isDbKey } from "@/lib/firebase/server-auth";
 import { dbGet, dbUpdate, dbQuery, isServerDbReady } from "@/lib/firebase/server-db";
-import { isFcmReady, sendAppPush } from "@/lib/firebase/fcm";
-import { sendWebPush, type PushSubscription } from "@/lib/webpush-native";
+import { pushAll, type PushUser } from "@/lib/push-all";
 import { stripFileLink } from "@/features/community/post-file-link";
 import { audienceOf, inAudience, withoutGroupMentions } from "@/features/community/group-mention";
 
@@ -21,12 +20,8 @@ export const runtime = "nodejs";
    ════════════════════════════════════════════════════════════ */
 
 const MAX_AGE_MS = 15 * 60 * 1000;
-/** حدّ إشعارات الأجهزة في نداء واحد: لكلّ طلب في Workers سقف طلبات فرعية */
-const MAX_PUSH = 700;
-const BATCH = 25;
 
 interface StoredPost { authorId?: string; authorName?: string; text?: string; visibility?: string; createdAt?: number; groupMentionAt?: number }
-interface StoredUser { role?: string; pushSub?: PushSubscription; fcm?: Record<string, { t?: unknown }> }
 
 export async function POST(req: Request) {
   if (!isServerDbReady()) return Response.json({ error: "إعداد الخادم ناقص." }, { status: 503 });
@@ -51,11 +46,13 @@ export async function POST(req: Request) {
     }
 
     const users = audience === "teachers"
-      ? await dbQuery<StoredUser>("users", "role", "teacher")
-      : (await dbGet<Record<string, StoredUser>>("users")) ?? {};
+      ? await dbQuery<PushUser>("users", "role", "teacher")
+      : (await dbGet<Record<string, PushUser>>("users")) ?? {};
     const targets = Object.entries(users).filter(([id, u]) => id !== uid && isDbKey(id) && inAudience(u?.role, audience));
 
-    const body = withoutGroupMentions(text).slice(0, 140);
+    /* الرابط الطويل في نصّ الإشعار يأكل سطره، والضغط يفتح المنشور على كلّ حال */
+    const said = withoutGroupMentions(text);
+    const body = (said.replace(/https?:\/\/\S+/g, "").replace(/رابط الدخول\s*:?\s*$/, "").replace(/\s+/g, " ").trim() || said).slice(0, 140);
     const link = `/community/${postId}`;
     const updates: Record<string, unknown> = { [`community/posts/${postId}/groupMentionAt`]: now };
     for (const [id] of targets) {
@@ -65,28 +62,10 @@ export async function POST(req: Request) {
     }
     await dbUpdate("", updates);
 
-    after(() => pushAll(targets.map(([, u]) => u), { title: "إدارة BacZone", body, link }));
+    after(() => pushAll(targets.map(([, u]) => u), { title: "إدارة BacZone", body, link, tag: `post-${postId}`, image: "/notif/news.jpg" }));
     return Response.json({ ok: true, count: targets.length });
   } catch (error) {
     console.error("[BacZone group mention]", String(error).slice(0, 200));
     return Response.json({ error: "تعذّر إرسال الإشعارات." }, { status: 500 });
   }
-}
-
-async function pushAll(users: StoredUser[], payload: { title: string; body: string; link: string }) {
-  const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  const priv = process.env.VAPID_PRIVATE_KEY;
-  const email = process.env.VAPID_EMAIL || "mailto:admin@baczonedz.com";
-  const jobs: (() => Promise<unknown>)[] = [];
-  for (const u of users) {
-    /* التطبيق أوّلاً: من عنده التطبيق لا يصله إشعاران */
-    const tokens = isFcmReady()
-      ? Object.values(u?.fcm ?? {}).map((v) => (typeof v?.t === "string" ? v.t : "")).filter((t) => t.length > 20 && t.length < 4096)
-      : [];
-    const sub = u?.pushSub;
-    if (tokens.length) for (const t of tokens.slice(0, 3)) jobs.push(() => sendAppPush([t], payload));
-    else if (pub && priv && sub?.endpoint) jobs.push(() => sendWebPush(sub, payload, pub, priv, email));
-  }
-  const now = jobs.slice(0, MAX_PUSH);
-  for (let i = 0; i < now.length; i += BATCH) await Promise.allSettled(now.slice(i, i + BATCH).map((j) => j()));
 }

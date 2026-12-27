@@ -37,15 +37,15 @@ function useFresh(uids: string[]) {
   return fresh;
 }
 
-export function MatesRow({ members, hands, mics, speaking, room, myUid, card, onAll }: {
+export function MatesRow({ members, hands, mics, speaking, room, myUid, as = "row", onAll }: {
   members: PresenceMember[];
   hands: RaisedHand[];
   mics: Record<string, { on: boolean; allowed: boolean }>;
   speaking: Record<string, boolean>;
   room: SeatRoom;
   myUid: string;
-  /** بطاقة الحاسوب: صور فقط، بلا تمرير */
-  card?: boolean;
+  /** row: صفّ اللوحيّ بالأسماء. card: بطاقة الحاسوب، صور فقط. stack: صور متراكبة في سطر الأستاذ على الهاتف */
+  as?: "row" | "card" | "stack";
   onAll: () => void;
 }) {
   const mates = members.filter((m) => m.uid !== room.ownerId);
@@ -60,16 +60,17 @@ export function MatesRow({ members, hands, mics, speaking, room, myUid, card, on
   const list = [...mates].sort((a, b) => rank(a) - rank(b) || a.joinedAt - b.joinedAt);
   const alone = !list.some((m) => m.uid !== myUid);
   /* الصفّ يُمرَّر، فلا حاجة إلى مئة صورة فيه: الباقي في القائمة الكاملة */
-  const max = card ? (list.length > 6 ? 5 : 6) : 24;
+  const card = as !== "row", stack = as === "stack";
+  const max = stack ? 3 : card ? (list.length > 6 ? 5 : 6) : 24;
   const shown = list.slice(0, max), rest = list.length - shown.length;
   const last = mates.find((m) => m.uid === fresh[0]);
 
   return (
-    <div className="q-mates" data-v={card ? "card" : "row"} data-tour="mates" role="group" aria-label={`في القسم الآن: ${n} ${word}`}>
+    <div className="q-mates" data-v={as} data-tour="mates" role="group" aria-label={`في القسم الآن: ${n} ${word}`}>
       <button type="button" className="q-mates-n" onClick={onAll} aria-label={`كلّ الحاضرين، ${n} ${word}`}>
         <Glyph name="group" size={18} /><b>{n}</b><span>{word}</span>
       </button>
-      {alone ? <p>لم يصل زملاؤك بعد. سيظهرون هنا.</p> : (
+      {alone ? !stack && <p>لم يصل زملاؤك بعد. سيظهرون هنا.</p> : (
         <ul>
           {shown.map((m) => {
             const h = turn.get(m.uid), talk = !!mics[m.uid]?.on, me = m.uid === myUid;
@@ -83,7 +84,7 @@ export function MatesRow({ members, hands, mics, speaking, room, myUid, card, on
               </li>
             );
           })}
-          {rest > 0 && <li><button type="button" className="q-mates-more" onClick={onAll} aria-label={`${rest} غيرهم`}><bdi>+{rest}</bdi></button></li>}
+          {rest > 0 && !stack && <li><button type="button" className="q-mates-more" onClick={onAll} aria-label={`${rest} غيرهم`}><bdi>+{rest}</bdi></button></li>}
         </ul>
       )}
       <span className="sr-only" aria-live="polite">{last ? `دخول جديد: ${last.name}` : ""}</span>

@@ -12,6 +12,7 @@ import {
   faFile,
   faSpinner,
   faTrash,
+  faArrowDown,
 } from "@fortawesome/free-solid-svg-icons";
 import {
   listenMessages,
@@ -110,7 +111,10 @@ export function ChatPanel({ roomId, isOwner = false, canModerate = false, lead, 
         setMessages(msgs);
         if (initialized.current && msgs.length > lastCount.current) {
           const latest = msgs[msgs.length - 1];
-          if (latest && latest.userId !== user?.uid) playMessageSound();
+          if (latest && latest.userId !== user?.uid) {
+            playMessageSound();
+            if (!stick.current) setMissed((n) => n + msgs.length - lastCount.current);
+          }
         }
         lastCount.current = msgs.length;
         initialized.current = true;
@@ -121,11 +125,23 @@ export function ChatPanel({ roomId, isOwner = false, canModerate = false, lead, 
   /* آخر رسالة ظاهرة دائماً: عند الفتح، وحين يضيق المكان (لوحة المفاتيح، سؤال
      الأستاذ). ومن صعد ليقرأ القديم لا نعيده. نمرّر القائمة وحدها لا الصفحة. */
   const stick = useRef(true);
+  /* رسائل وصلت وهو يقرأ القديم: زرّ ينزل إليها بدل أن تفوته */
+  const [missed, setMissed] = useState(0);
+  const toEnd = () => {
+    const box = bottomRef.current?.parentElement;
+    if (!box) return;
+    stick.current = true;
+    setMissed(0);
+    box.scrollTo({ top: box.scrollHeight, behavior: "smooth" });
+  };
   useEffect(() => {
     const box = bottomRef.current?.parentElement;
     if (!box) return;
     const down = () => { if (stick.current) box.scrollTop = box.scrollHeight; };
-    const onScroll = () => { stick.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80; };
+    const onScroll = () => {
+      stick.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+      if (stick.current) setMissed(0);
+    };
     const ro = new ResizeObserver(down);
     ro.observe(box);
     box.addEventListener("scroll", onScroll, { passive: true });
@@ -167,16 +183,16 @@ export function ChatPanel({ roomId, isOwner = false, canModerate = false, lead, 
   }
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex-1 space-y-3 overflow-y-auto p-4">
+    <div className="bz-chat relative flex h-full flex-col">
+      <div className="bz-chat-list flex-1 space-y-3 overflow-y-auto p-4">
         {lead}
         {messages.length === 0 && (
           <p className="mt-8 text-center text-sm text-text-muted">لا رسائل بعد — كن أوّل من يكتب</p>
         )}
-        {messages.map((m) => {
-          const mine = m.userId === user?.uid;
+        {messages.map((m, i) => {
+          const mine = m.userId === user?.uid, cont = messages[i - 1]?.userId === m.userId;
           return (
-            <div key={m.id} className="group flex flex-col items-start">
+            <div key={m.id} className="bz-chat-msg group flex flex-col items-start" data-mine={mine || undefined} data-cont={cont || undefined}>
               <div className="flex w-full items-center justify-between gap-1">
                 <span className="bz-chat-name text-xs font-bold">{m.userName}</span>
                 {(canModerate || isOwner || mine) && (
@@ -207,9 +223,15 @@ export function ChatPanel({ roomId, isOwner = false, canModerate = false, lead, 
         <div ref={bottomRef} />
       </div>
 
+      {missed > 0 && (
+        <div className="relative">
+          <button type="button" className="bz-chat-new" onClick={toEnd}>{missed === 1 ? "رسالة جديدة" : missed === 2 ? "رسالتان جديدتان" : missed > 10 ? `${missed} رسالة جديدة` : `${missed} رسائل جديدة`}<FontAwesomeIcon icon={faArrowDown} className="h-3 w-3" /></button>
+        </div>
+      )}
+
       <TypingIndicator typers={othersTyping} />
 
-      <div className="flex items-center gap-2 border-t border-border p-3">
+      <div className="bz-chat-bar flex items-center gap-2 border-t border-border p-3">
         {start}
         <input ref={imageInput} type="file" accept="image/*" hidden onChange={handleUpload} />
         <input ref={fileInput} type="file" hidden onChange={handleUpload} />

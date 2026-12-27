@@ -17,6 +17,7 @@ import { useStageSplit } from "@/features/rooms/use-stage-split";
 import { listenExam, type ExamSession } from "@/features/rooms/exam-sim/exam-session";
 import { markAttendance } from "@/features/community/teacher-rating";
 import { requestShareInvite } from "@/features/voice/screen-store";
+import { useAnnounceLive } from "@/features/rooms/announce-room";
 import { playHandRaiseSound, playMessageSound } from "@/lib/sound";
 
 /* ════════════════════════════════════════════════════════════
@@ -144,6 +145,8 @@ export function useRoomLogic({
     if (!live || isOwner) return;
     markAttendance(room.ownerId, user.uid).catch(() => {});
   }, [live, isOwner, room.ownerId, user.uid]);
+
+  useAnnounceLive(room, live && isOwner && role === "teacher");
 
   /* مرآة الغرفة العامّة تُصلَح من عند صاحبها، كما في الغرفة القديمة */
   const synced = useRef("");

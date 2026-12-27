@@ -783,6 +783,8 @@ export interface AppNotification {
   /** إشعار نظامي لا يجوز مسحه قبل اكتمال سببه. */
   persistent?: boolean;
   createdAt: number;
+  /** حصّة أستاذ مباشرة أو مبرمجة (features/rooms/lesson-notice.ts) */
+  lesson?: { teacherUid: string; teacher: string; room: string; subject?: string | null; startsAt?: number; paid?: boolean };
 }
 
 export async function addNotification(

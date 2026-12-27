@@ -11,10 +11,10 @@ import type { AppNotification } from "@/features/community/social";
    سجلّ واحد في `broadcasts` يقرؤه كلّ مستخدم، و«مقروء» عنده هو
    (`broadcastReads/{uid}/{id}`).
 
-   ⚠️ لم يعد الموقع يكتب فيه: الإشارة الجماعية في المنشورات صارت إشعاراً
+   يكتب فيه الخادم وحده حصص الأساتذة (api/rooms/announce): «مباشر الآن»
+   و«حصّة جديدة». أمّا الإشارة الجماعية في المنشورات صارت إشعاراً
    في صندوق كلّ شخص (community/group-mention.ts ومساره على الخادم)، لأنّ
-   البثّ لا يميّز الأساتذة من التلاميذ ولا يرنّ على الهاتف. تبقى القراءة
-   للسجلّات السابقة، ولأنّ تطبيق الهاتف يقرؤها.
+   المنشور يبقى في صندوق صاحبه، والحصّة تنتهي بعد ساعات.
 ════════════════════════════════════════════════════════════ */
 
 export interface Broadcast {
@@ -30,6 +30,14 @@ export interface Broadcast {
   createdAt: number;
   /** المنشور الذي وُلد منه البثّ — لحذفه معه */
   sourceId?: string;
+  /** للتلاميذ وحدهم: لا يظهر عند بقيّة الأساتذة */
+  audience?: "students";
+  /** بعدها لا يظهر: حصّة انتهت */
+  expiresAt?: number;
+  roomName?: string;
+  subject?: string | null;
+  startsAt?: number;
+  paid?: boolean;
 }
 
 /* حذف بثّ منشور معيّن.
@@ -54,6 +62,7 @@ export function listenBroadcasts(
   uid: string,
   scopes: string[],
   cb: (list: AppNotification[]) => void,
+  role?: string,
 ) {
   const q = query(ref(rtdb, "broadcasts"), limitToLast(30));
   keepWarm("broadcasts:30", q, 60);
@@ -67,6 +76,7 @@ export function listenBroadcasts(
 
     const list: AppNotification[] = Object.entries(val)
       // لا نُشعر صاحب البثّ ببثّه، ولا نُظهر بثّ نطاق لا ينتمي إليه
+      .filter(([, b]) => !(b.audience === "students" && role === "teacher") && !(b.expiresAt && b.expiresAt < Date.now()))
       .filter(([, b]) => b.fromUid !== uid && (b.scope === "site" || scopes.includes(b.scopeId ?? "")))
       .map(([id, b]) => ({
         id: `bc_${id}`,
@@ -75,6 +85,7 @@ export function listenBroadcasts(
         link: b.link ?? "",
         read: Boolean(reads[id]),
         createdAt: b.createdAt,
+        ...(b.roomName ? { lesson: { teacherUid: b.fromUid, teacher: b.fromName, room: b.roomName, subject: b.subject, startsAt: b.startsAt, paid: b.paid } } : {}),
       })) as AppNotification[];
 
     list.sort((a, b) => b.createdAt - a.createdAt);

@@ -82,7 +82,7 @@ async function encryptPush(
 // الدالة الرئيسية: ترسل Push Notification
 export async function sendWebPush(
   subscription: PushSubscription,
-  payload: { title: string; body: string; link: string },
+  payload: { title: string; body: string; link: string; image?: string; tag?: string; ttl?: number; kind?: string },
   vapidPublicKey: string,
   vapidPrivateKey: string,
   vapidEmail: string
@@ -98,7 +98,8 @@ export async function sendWebPush(
       "Content-Encoding": "aes128gcm",
       "Content-Type": "application/octet-stream",
       "Content-Length": String(body.byteLength),
-      TTL: "86400",
+      TTL: String(payload.ttl ?? 86400),
+      Urgency: payload.kind === "live" ? "high" : "normal",
     },
     body,
   });

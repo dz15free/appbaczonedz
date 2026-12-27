@@ -54,6 +54,7 @@ import { Door, markInside, wasInside } from "@/features/rooms/qism/door";
 import { Desks } from "@/features/rooms/qism/desks";
 import { shortName } from "@/features/rooms/qism/short-name";
 import { MatesRow } from "@/features/rooms/qism/mates-row";
+import { SplitGrip } from "@/features/rooms/qism/split-grip";
 import { Halqa, HalqaSetup, TURN_SEC } from "@/features/rooms/qism/halqa";
 import { setStuck } from "@/features/rooms/use-presence";
 import { Tools, type ToolGroup } from "@/features/rooms/qism/tools";
@@ -634,6 +635,9 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const stack = small && !exam && (beside ? canStack : !!second && !sc.active && (pair("video") || (canStack && pair("whiteboard"))));
   /* ملفّ أو مطويّة: القراءة تحتاج الطول كلّه لا نصف الشاشة */
   const reading = (!!second || beside) && under && (pair("files") || pair("notes"));
+  /* ورقة أو مطويّة وحدها على الهاتف: ارتفاعها مرن، والدردشة تحتها محجوزة */
+  const paged = under && !two && !beside && (tool === "files" || tool === "notes");
+  const fluid = paged && !kb && !penning;
   const chatBadge = x.unread > 0 && <b className="q-badge" key={x.unread}>{x.unread > 99 ? "99+" : x.unread}</b>;
   const chatPeek = x.peek && !exam && !panel && <button type="button" className="q-peek" onClick={() => open("chat")}><strong>{x.peek.name}</strong><span>{x.peek.text}</span></button>;
   const askCard = (
@@ -675,8 +679,8 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
     </>
   );
 
-  const matesRow = (card?: boolean) => (
-    <MatesRow card={card} members={x.members} hands={x.hands} mics={mics} speaking={speaking} room={{ ownerId: room.ownerId, ownerRole: teacherRoom ? "teacher" : undefined }} myUid={user.uid} onAll={() => open("class")} />
+  const matesRow = (as?: "card" | "stack") => (
+    <MatesRow as={as} members={x.members} hands={x.hands} mics={mics} speaking={speaking} room={{ ownerId: room.ownerId, ownerRole: teacherRoom ? "teacher" : undefined }} myUid={user.uid} onAll={() => open("class")} />
   );
 
   return (
@@ -684,7 +688,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
     <CopyPage.Provider value={copyDoc}>
     <main
       ref={main} className="q-room" data-kind={isOwner ? "host" : "guest"} data-panel={docked || undefined} data-small={small || undefined} data-flat={flat || undefined}
-      data-watch={watch ? (picking ? "pick" : "on") : undefined} data-pen={penning || undefined} data-read={reading || undefined} data-exam={exam ? "" : undefined} data-night={night || undefined} data-kb={kb || undefined} data-wall={!exam && !watch ? tool : undefined} data-two={second || beside ? (!small ? "wide" : stack ? "stack" : "tabs") : undefined} dir="rtl"
+      data-watch={watch ? (picking ? "pick" : "on") : undefined} data-pen={penning || undefined} data-read={reading || undefined} data-fluid={fluid || undefined} data-exam={exam ? "" : undefined} data-night={night || undefined} data-kb={kb || undefined} data-wall={!exam && !watch ? tool : undefined} data-two={second || beside ? (!small ? "wide" : stack ? "stack" : "tabs") : undefined} dir="rtl"
     >
       {watch && w.thumb && <div className="q-amb" aria-hidden="true"><i style={{ backgroundImage: `url(${w.thumb})` }} /></div>}
       <header className="q-head">
@@ -791,7 +795,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
               <LiveAvatar uid={room.ownerId} name={room.ownerName || "؟"} size="lg" />
               <div><strong>{ownerName} <OwnerRoleTag role={room.ownerRole} uid={room.ownerId} /></strong><span><b className="q-pres" data-s={pres}>{presText}</b></span></div>
             </div>
-            {matesRow(true)}
+            {matesRow("card")}
             <div className="q-book" data-tour="copy"><h2><Glyph name="book" />كرّاسي</h2><Notebook book={book} info={sheetInfo} onCopy={copyBoard} canCopy={onBoard} /></div>
           </aside>
         )}
@@ -807,17 +811,18 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
         )}
       </div>
 
+      {paged && <SplitGrip />}
       {under && (
         <section className="q-under">
           {askNow && askCard}
           {pollCard}
           <div className="q-under-top">
             <LiveAvatar uid={room.ownerId} name={room.ownerName || "؟"} size="sm" />
-            <strong dir="auto">{ownerName}</strong><span><b className="q-pres" data-s={pres}>{presText}</b></span>
+            <div className="q-who"><strong dir="auto">{ownerName}</strong><b className="q-pres" data-s={pres}>{presText}</b></div>
+            {matesRow("stack")}
             <button type="button" className="q-mini" data-tour="copy" data-icon={(canDraw && onBoard) || undefined} onClick={onBoard ? copyBoard : copySheet} disabled={!onBoard && !sheet} aria-label={(!onBoard && sheet) || "انسخ السبورة"}><Glyph name="book" size={17} /><span>{(!onBoard && sheet) || "انسخ السبورة"}</span></button>
             {canDraw && onBoard && <button type="button" className="q-mini q-mini-pen" aria-pressed={penning} onClick={() => setPen((p) => !p)}><Glyph name={penning ? "check" : "pen"} size={17} />{penning ? "انتهيت" : "اكتب"}</button>}
           </div>
-          {!two && matesRow()}
           {two ? (
             <button type="button" className="q-lastmsg" onClick={() => open("chat")} aria-label={x.unread > 0 ? `افتح الدردشة، ${x.unread} رسائل جديدة` : "افتح الدردشة"}>
               <Glyph name="chat" /><span><strong>الدردشة</strong><em>{x.lastMsg ? `${x.lastMsg.name}: ${x.lastMsg.text}` : "اكتب أوّل رسالة"}</em></span>{chatBadge}<Glyph name="chevL" size={20} />

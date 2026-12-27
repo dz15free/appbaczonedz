@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useAuth } from "@/features/auth/auth-provider";
 import { useProfile } from "@/features/auth/use-profile";
 import { scheduleSession } from "@/features/rooms/rooms";
+import { announceRoom } from "@/features/rooms/announce-room";
 import { saveBrief } from "@/features/paid/paid-brief";
 import { ROOM_SUBJECTS } from "@/features/rooms/create-room-dialog";
 import { Input, Button } from "@/components/ui/field";
@@ -59,6 +60,7 @@ export function ScheduleSessionDialog({ onClose }: Props) {
         price: isPaid && isTeacher ? priceNum : undefined,
       });
       if (isPaid && isTeacher && about.trim()) await saveBrief("room", roomId, { about }).catch(() => {});
+      if (profile?.role === "teacher") void announceRoom(roomId, ts);
       onClose();
     } catch {
       setErr("تعذّر الجدولة. حاول مجدداً.");

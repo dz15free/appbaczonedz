@@ -35,7 +35,18 @@ async function accessToken(): Promise<string> {
   return access.token;
 }
 
-export type AppPush = { title: string; body: string; link: string };
+export type AppPush = {
+  title: string; body: string; link: string;
+  /** مسار صورة في الموقع: يعرضها أندرويد كبيرة تحت النصّ، بلا نسخة جديدة من التطبيق */
+  image?: string;
+  /** الإشعار الجديد بالوسم نفسه يحلّ محلّ القديم بدل أن يتكدّسا */
+  tag?: string;
+  /** بالثواني: من كان هاتفه مغلقاً لا يصله «مباشر الآن» بعد انتهاء الحصّة */
+  ttl?: number;
+  /** للمتصفّح: أزرار «دخول» أو «شوف الموعد» (public/sw.js) */
+  kind?: "live" | "plan";
+};
+const SITE = "https://baczone.app";
 
 /** يرسل إلى كل أجهزة المستلم. يُرجع عدد ما وصل (الرموز المنتهية تُتجاهل). */
 export async function sendAppPush(tokens: string[], msg: AppPush): Promise<number> {
@@ -51,10 +62,18 @@ export async function sendAppPush(tokens: string[], msg: AppPush): Promise<numbe
         body: JSON.stringify({
           message: {
             token,
-            notification: { title: msg.title, body: msg.body },
+            notification: { title: msg.title, body: msg.body, ...(msg.image ? { image: SITE + msg.image } : {}) },
             // الرابط الكامل: التطبيق يفتحه في صفحته (DeepLinks في baczone-app).
-            data: { link: `https://baczone.app${msg.link}` },
-            android: { priority: "high", notification: { channel_id: "general" } },
+            data: { link: SITE + msg.link },
+            android: {
+              priority: "high",
+              ...(msg.ttl ? { ttl: `${msg.ttl}s` } : {}),
+              notification: {
+                channel_id: "general", color: "#3044E0", visibility: "PUBLIC",
+                ...(msg.tag ? { tag: msg.tag } : {}),
+                ...(msg.kind === "live" ? { notification_priority: "PRIORITY_MAX" } : {}),
+              },
+            },
           },
         }),
       });

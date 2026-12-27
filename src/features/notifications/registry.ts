@@ -73,6 +73,7 @@ export const NOTIF_META: Record<string, NotifMeta> = {
   post_upvote:   { label: "تصويت لمنشورك", icon: "upvote", tone: "green" },
   mention:       { label: "أشار إليك", icon: "at", tone: "violet" },
   room_invite:   { label: "دعوة إلى غرفة", icon: "room", tone: "primary" },
+  room_live:     { label: "مباشر الآن", icon: "room", tone: "red" },
   room_scheduled:{ label: "حصّة مجدولة", icon: "calendar", tone: "amber" },
   course_review: { label: "تقييم دورتك", icon: "star", tone: "amber" },
   course_sale:   { label: "بيع دورة", icon: "cart", tone: "green" },
@@ -96,7 +97,7 @@ export function isKnownNotifType(type: string | undefined): boolean {
 /* ── تصنيف للتصفية في الواجهة ── */
 export const NOTIF_GROUPS: { id: string; label: string; types: string[] }[] = [
   { id: "social",  label: "اجتماعي", types: ["friend_request", "friend_accept", "post_comment", "comment_reply", "post_upvote", "mention", "dm"] },
-  { id: "rooms",   label: "الغرف",   types: ["room", "room_invite", "room_scheduled", "exam"] },
+  { id: "rooms",   label: "الغرف",   types: ["room", "room_live", "room_invite", "room_scheduled", "exam"] },
   { id: "courses", label: "الدورات", types: ["course", "course-submitted", "purchase", "course_review", "course_sale"] },
   { id: "system",  label: "المنصّة", types: ["daily", "announcement", "support", "payment", "account_verification"] },
 ];

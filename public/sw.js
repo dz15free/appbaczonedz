@@ -81,7 +81,10 @@ self.addEventListener("push", (event) => {
   let data = {};
   try { data = event.data.json(); } catch { data = { title: "BacZoneDZ", body: event.data.text() }; }
 
-  const { title = "BacZoneDZ", body = "لديك إشعار جديد", link = "/notifications" } = data;
+  const { title = "BacZoneDZ", body = "لديك إشعار جديد", link = "/notifications", image, tag, kind } = data;
+  /* حصّة أستاذ: صورة المادّة وزرّان، كإشعارات التطبيقات الكبيرة. وSafari يتجاهل ما لا يعرفه. */
+  const actions = kind === "live" ? [{ action: "open", title: "دخول الآن" }, { action: "close", title: "ليس الآن" }]
+    : kind === "plan" ? [{ action: "open", title: "شوف الموعد" }, { action: "close", title: "حسناً" }] : [];
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
@@ -91,6 +94,10 @@ self.addEventListener("push", (event) => {
       dir: "rtl",
       lang: "ar",
       vibrate: [200, 100, 200],
+      timestamp: Date.now(),
+      actions,
+      ...(image ? { image } : {}),
+      ...(tag ? { tag, renotify: true } : {}),
     })
   );
 });
@@ -98,6 +105,7 @@ self.addEventListener("push", (event) => {
 /* ─── نقر على الإشعار ─── */
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  if (event.action === "close") return;
   const link = event.notification.data?.link || "/notifications";
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {

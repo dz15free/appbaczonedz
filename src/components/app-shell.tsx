@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { listenBroadcasts } from "@/features/notifications/broadcast";
+import { LessonHeadsUp } from "@/features/notifications/lesson-heads-up";
 import { useNavLinks } from "@/features/admin/nav-store";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -17,7 +18,7 @@ import { ensureNameInRTDB } from "@/lib/firebase/auth";
 import { ABOUT_LINKS } from "@/features/settings/legal-links";
 import { useSiteBanner } from "@/features/settings/use-bac-date";
 import { useSiteSettings } from "@/features/settings/use-site-settings";
-import { listenNotifications } from "@/features/community/social";
+import { listenNotifications, type AppNotification } from "@/features/community/social";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { AdSlot } from "@/components/ui/ad-slot";
 import { FloatingDock } from "@/components/ui/floating-dock";
@@ -318,7 +319,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
      `@all` — والبثّ سجلّ واحد مشترك لا إشعار في صندوق كل مستخدم.
      نجمع العدّادين، فيرى المستخدم الرقم الصحيح. */
   const [unreadOwn, setUnreadOwn] = useState(0);
-  const [unreadCast, setUnreadCast] = useState(0);
+  const [casts, setCasts] = useState<AppNotification[]>([]);
+  const unreadCast = casts.filter((n) => !n.read).length;
 
   useEffect(() => {
     if (!user?.uid) return;
@@ -327,10 +329,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [user?.uid]);
 
   useEffect(() => {
-    if (!user?.uid) return;
-    const unsub = listenBroadcasts(user.uid, [], (list) => setUnreadCast(list.filter((n) => !n.read).length));
+    if (!user?.uid || !profile) return;
+    const unsub = listenBroadcasts(user.uid, [], setCasts, profile.role);
     return () => { if (typeof unsub === "function") unsub(); };
-  }, [user?.uid]);
+  }, [user?.uid, Boolean(profile), profile?.role]);
 
   useEffect(() => { setUnread(unreadOwn + unreadCast); }, [unreadOwn, unreadCast]);
 
@@ -379,6 +381,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
        آخر سطر من كل صفحة خلفه. (كلاس لا `style` حتى يبقى
        `lg:pb-0` قادراً على إلغائه على الحاسوب.) */
     <div className="bz-shell-pad min-h-[100dvh] lg:pb-0">
+      {user && pathname !== "/notifications" && <LessonHeadsUp uid={user.uid} casts={casts} />}
       {/* ═══════ الشريط العلوي ═══════ */}
       <header
         data-app-hide

@@ -41,6 +41,7 @@ import { saveFlashcard } from "@/features/study/save-flashcard";
 import { StudentChallengeLayer, CreateChallengeSheet, TeacherChallengePanel, useChallenge } from "@/features/rooms/room-challenge";
 import { RateTeacherSheet } from "@/features/community/teacher-rating-ui";
 import { markAttendance } from "@/features/community/teacher-rating";
+import { useAnnounceLive } from "@/features/rooms/announce-room";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import dynamic from "next/dynamic";
 import { loginHrefFor } from "@/features/auth/use-require-auth";
@@ -697,6 +698,7 @@ export function ClassicRoom() {
     if (!user || !room?.ownerId || isOwner) return;
     markAttendance(room.ownerId, user.uid).catch(() => {});
   }, [user, room?.ownerId, isOwner]);
+  useAnnounceLive(room, isOwner && profileRole === "teacher");
 
   function shareRoomLink() {
     const url = window.location.href;
