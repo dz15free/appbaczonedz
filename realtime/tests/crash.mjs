@@ -19,4 +19,10 @@ con=[];kill();const dead=await until(()=>st().then(()=>false,()=>true),8000);ok(
 const t=Date.now();await start();console.log("   عاد الوسيط بعد",Date.now()-t,"ms");ok("عند عودته يمحو حضور من رحل",await until(()=>!dv.S,20000),dv);
 await admin("PUT","notifications/T/a/t",7);let tv;onValue(ref(T,"notifications/T/a/t"),s=>tv=s.val());ok("ومن بقي يعود وحده",await until(()=>tv===7,30000),tv);
 D.goOnline(S);ok("والعائد يظهر من جديد",await until(()=>dv.S&&pres.S,30000),[dv,pres]);
+/* نشر نسخة جديدة والناس متّصلون: يخرجون ويعودون، ولا يمحو الانصرافُ حضورَ العائد */
+con=[];let gaps=0;const w=onValue(ref(S,"presence/r"),s=>{if(!s.val()?.S)gaps++});await sleep(300);const dr=await st("drain");ok("التفريغ يُخرج المتّصلين",dr.drained===2,dr);
+ok("ويعودون وحدهم",await until(()=>con.at(-1)===true&&con.includes(false),20000),con);await sleep(3000);
+const af=await st();ok("إلى نسخة جديدة",af.clients===2&&af.connects===2,af);ok("والعائد حاضر عند الجميع",!!dv.S&&!!pres.S,[dv,pres]);
+await admin("PUT","notifications/T/a/t",8);ok("وتصله التغييرات",await until(()=>tv===8),tv);
+D.goOffline(S);ok("ثمّ إن رحل مُحي حضوره",await until(()=>!dv.S,8000),dv);
 console.log(`${n-bad}/${n}`);process.exit(bad?1:0);

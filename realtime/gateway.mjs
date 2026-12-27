@@ -113,8 +113,10 @@ export class Gateway extends DurableObject {
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === "/reload") { await this.loadRules(); this.allowed.clear(); for (const c of this.clients.values()) void c.reviewAll().catch((e) => c.trouble(e)); }
+    if (url.pathname === "/drain") { const n = await this.drain(); setTimeout(() => this.ctx.abort("drain"), 300); return Response.json({ drained: n }); }
     if (url.pathname === "/stats" || url.pathname === "/reload") return Response.json(this.stats());
     await this.ready;
+    if (this.draining) return new Response("draining", { status: 503 });
     this.wake();
     if (!this.healthy || this.clients.size >= MAX_CLIENTS) return new Response("busy", { status: 503 });
     const [mine, theirs] = Object.values(new WebSocketPair());
@@ -131,11 +133,24 @@ export class Gateway extends DurableObject {
     return new Response(null, { status: 101, webSocket: mine });
   }
 
+  /* نشر نسخة جديدة لا يوقف القديمة ما دام عندها متّصلون. هذا يُخرجهم:
+     الانصراف أوّلاً ثمّ الإغلاق، فلا يمحو انصرافٌ متأخّر حضورَ من عاد */
+  async drain() {
+    this.draining = true;
+    const all = [...this.clients.values()];
+    const bye = all.map((c) => c.writes.then(() => this.farewell(c.sid)).catch(() => {}));
+    await Promise.race([Promise.all(bye), new Promise((r) => setTimeout(r, 8000))]);
+    this.sql.exec("DELETE FROM leave");
+    for (const c of all) c.close(1012, "drain");
+    await this.ctx.storage.sync();
+    return all.length;
+  }
+
   stats() {
     let subs = 0;
     for (const c of this.clients.values()) subs += c.subs.size;
     const { up } = this;
-    return { clients: this.clients.size, subs, up: Boolean(up?.up), listens: up?.listens.size ?? 0, bytes: up?.bytes ?? 0, trouble: up?.trouble ?? null, rules: Boolean(this.rules), minutes: Math.round((Date.now() - this.since) / 60_000), ...this.count, closed: this.closed };
+    return { clients: this.clients.size, subs, up: Boolean(up?.up), listens: up?.listens.size ?? 0, bytes: up?.bytes ?? 0, trouble: up?.trouble ?? null, rules: Boolean(this.rules), mode: this.env.MODE, minutes: Math.round((Date.now() - this.since) / 60_000), ...this.count, closed: this.closed };
   }
 
   /* ── حقّ القراءة ── */

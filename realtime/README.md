@@ -14,16 +14,20 @@ Cloudflare يتكلّم بروتوكول Firebase نفسه: كلّ الصفحا�
 
 ## النشر أوّل مرّة
 1. `npx wrangler secret put DATABASE_SECRET -c realtime/wrangler.toml` (سرّ القاعدة نفسه عند الموقع) ثمّ `STATS_KEY`.
-2. `npx wrangler deploy -c realtime/wrangler.toml`
+2. `node realtime/switch.mjs on`
 3. في `.env.production`: `NEXT_PUBLIC_RTDB_GATE=wss://rt.baczone.app` و`NEXT_PUBLIC_RTDB_GATE_SHARE=0`، ثمّ نشر الموقع. لا يمرّ به أحد بعد.
 4. تجربة على جهاز واحد: `localStorage["bz-rt"]="on"` في غرفة تجريبية. يُتحقَّق مع الخادم الحقيقيّ ممّا لم يره
    المحاكي: أنّ أثر الكتابة يصل قبل جوابها (لا وميض)، وأنّ رفض المعاملة القديمة (`if-match`) يعمل.
 5. ثمّ رفع النسبة: 10، 50، 100.
 
 ## الرجوع
-- في لحظة، بلا نشر للموقع: `npx wrangler deploy -c realtime/wrangler.toml --var MODE:direct`
+- في لحظة، بلا نشر للموقع: `node realtime/switch.mjs direct` (وللعودة: `on`)
 - لجهاز واحد: `localStorage["bz-rt"]="off"`
 - إن توقّف الوسيط وحده: الصفحات تعود إلى Firebase بعد نحو 9 ثوانٍ، نصف ساعة.
+
+## نشر نسخة جديدة من الوسيط
+`node realtime/switch.mjs on`. النشر وحده لا يكفي: النسخة القديمة تبقى ما دام عندها متّصلون، و`/drain` يخرجهم
+فيعودون بعد ثانية أو اثنتين إلى الجديدة. الأفضل وقت الهدوء.
 
 ## بعد نشر قواعد جديدة للقاعدة
 الوسيط يعيد قراءتها كلّ ساعة. ما سُمح به حديثاً يعمل فوراً؛ ما **مُنع** حديثاً يحتاج:
