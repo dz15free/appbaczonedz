@@ -62,7 +62,7 @@ export function PostVideo({ url }: { url: string }) {
   if (!source) return null;
   const poster = bad ? undefined : source.poster;
   return (
-    <div ref={box} className="pv bzp-root" data-tall={ratio < 0.8 || undefined} style={{ "--pv-r": frameRatio(ratio), "--pv-v": ratio } as CSSProperties}>
+    <div ref={box} className="pv bzp-root" data-embed={source.type === "iframe" || undefined} style={{ "--pv-r": frameRatio(ratio) } as CSSProperties}>
       {poster && (
         // eslint-disable-next-line @next/next/no-img-element
         <img className="pv-blur" src={poster} alt="" aria-hidden="true" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
