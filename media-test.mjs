@@ -106,6 +106,30 @@ ok("غير الصور يمرّ للموقع", (await media(new Request("https://
 ok("POST مرفوض", (await open(link, { method: "POST" })).status === 405);
 ok("نصّاً كما كانت", (await M.avatarAsData(bucket, link)) === A);
 
+/* 3ب. فيديو الشرح مقطّعاً كما يطلبه Safari */
+{
+  const film = Buffer.from(Array.from({ length: 1000 }, (_, i) => i % 251));
+  const vb = {
+    async head(k) { return k === "guide/pay.mp4" ? { size: film.length } : null; },
+    async get(k, o) {
+      if (k !== "guide/pay.mp4") return null;
+      const g = o?.range, a = !g ? 0 : g.suffix ? Math.max(0, film.length - g.suffix) : g.offset, z = !g || g.suffix || !g.length ? film.length : Math.min(film.length, a + g.length);
+      return { size: film.length, body: film.subarray(a, z) };
+    },
+  };
+  const see = (range, name = "pay.mp4", method = "GET") => media(new Request("https://baczone.app/media/v/" + name, { method, headers: range ? { range } : {} }), { MEDIA_BUCKET: vb });
+  for (const [range, status, a, z] of [["", 200, 0, 1000], ["bytes=0-1", 206, 0, 2], ["bytes=0-", 206, 0, 1000], ["bytes=500-599", 206, 500, 600], ["bytes=990-5000", 206, 990, 1000], ["bytes=-10", 206, 990, 1000], ["bytes=-5000", 206, 0, 1000]]) {
+    const x = await see(range), b = Buffer.from(await x.arrayBuffer());
+    ok("فيديو " + (range || "كامل"), x.status === status && b.equals(film.subarray(a, z)) && x.headers.get("content-length") === String(z - a)
+      && x.headers.get("content-range") === (range ? `bytes ${a}-${z - 1}/1000` : null) && x.headers.get("content-type") === "video/mp4");
+  }
+  ok("خارج الملفّ 416", (await see("bytes=1000-")).status === 416);
+  ok("مقطع معكوس: كاملاً", (await see("bytes=9-3")).status === 200);
+  ok("فيديو غير موجود 404", (await see("", "x.mp4")).status === 404 && (await see("bytes=0-1", "x.mp4")).status === 404);
+  ok("اسم غريب لا يصل إلى المخزن", (await see("", "../avatars/x.mp4"))?.status !== 200 && (await see("", "PAY.mp4"))?.status !== 200);
+  ok("HEAD بلا جسم", (await see("", "pay.mp4", "HEAD")).headers.get("content-length") === "1000");
+}
+
 /* 4. ما لم يعد لأحد */
 const days = (d) => new Date(Date.now() - d * 864e5);
 const key = M.avatarKeyOf(link), old = "avatars/a/aaaaaaaa-" + "0".repeat(32), fresh = "avatars/a/bbbbbbbb-" + "1".repeat(32), gone = "avatars/zz/aaaaaaaa-" + "0".repeat(32);

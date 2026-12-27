@@ -9,7 +9,7 @@ import { prepareFile } from "@/lib/upload";
 import { useAuth } from "@/features/auth/auth-provider";
 import { sendPaymentReceipt, useSupportInfo } from "@/features/support/admin-chat";
 import type { PaidItemType } from "@/features/paid/paid-access";
-import { itemPath } from "@/features/paid/item-link";
+import { itemRef } from "@/features/paid/item-link";
 import { digits, postReady, type PayConfig } from "@/features/paid/pay-config";
 
 /* ════════════════════════════════════════════════════════════
@@ -112,7 +112,7 @@ export function TransferSheet({ open, onClose, cfg, itemType, itemId, title, pri
     setBusy(true);
     try {
       await sendPaymentReceipt({ uid: user.uid, name: user.displayName || "تلميذ" }, info.adminUid, info.adminName,
-        `${way === "post" ? `دفعت ${amount} دج في مكتب البريد` : `حوّلت ${amount} دج عبر ${canPost ? "BaridiMob" : "بريد الجزائر"}`}، ثمن ${kind}: ${title}\nhttps://baczone.app${itemPath(itemType, itemId)}`, file);
+        `${way === "post" ? `دفعت ${amount} دج في مكتب البريد` : `حوّلت ${amount} دج عبر ${canPost ? "BaridiMob" : "بريد الجزائر"}`}، ثمن ${kind}: ${title}\nرقم الطلب: ${itemRef(itemType, itemId)}`, file);
       setSent(true);
     } catch (err) {
       toast.error(errorText(err, "لم يصل الوصل. تأكّد من الإنترنت وأعد الإرسال."));
@@ -124,8 +124,8 @@ export function TransferSheet({ open, onClose, cfg, itemType, itemId, title, pri
         {sent ? (
           <div className="bz-tr-done">
             <span><Icon name="check" size={28} /></span>
-            <h3>وصلنا الوصل</h3>
-            <p>تتأكّد الإدارة من دخول المبلغ، ثمّ يُفتح {OPENS[itemType]} في حسابك ويصلك إشعار. لا تحتاج إلى أيّ كود.</p>
+            <h3>رانا نتحقّقو من الوصل</h3>
+            <p>كي يدخل المبلغ، يتفتحلك {OPENS[itemType]} ويوصلك إشعار، ومعاه رابط الدخول والكود في محادثة الدفع. ما تعاودش تخلّص.</p>
             <Link href={`/messages/${info.adminUid}_pay`} className="bz-buy-main">افتح محادثة الدفع</Link>
           </div>
         ) : (

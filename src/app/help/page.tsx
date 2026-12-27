@@ -9,6 +9,7 @@ import {
 import { AppShell } from "@/components/app-shell";
 import { GUIDE, GUIDE_SECTION_COUNT, GUIDE_UPDATED, type GuideChapter, type GuideSection } from "@/features/help/guide-data";
 import { GuideSearch } from "@/features/help/guide-search";
+import { FILMS, GuideVideo } from "@/features/help/guide-video";
 import { absUrl } from "@/lib/site-url";
 import { OG_DEFAULT } from "@/lib/seo";
 
@@ -159,6 +160,11 @@ export default function HelpPage() {
             {GUIDE.length} فصول · {GUIDE_SECTION_COUNT} قسماً · آخر مراجعة {updated}
           </p>
         </header>
+
+        <section aria-labelledby="guide-films" id="films" data-buy-hide>
+          <h2 id="guide-films" className="bz-how-h">شاهد الشرح</h2>
+          <div className="bz-films">{Object.values(FILMS).map((f) => <GuideVideo key={f.name} film={f} />)}</div>
+        </section>
 
         <section aria-labelledby="guide-quick" className="bz-help-quick">
           <h2 id="guide-quick">جديد هنا؟ ابدأ بهذه الثلاث</h2>

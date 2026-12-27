@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { Icon } from "@/components/ui/icon";
 import { OG_DEFAULT } from "@/lib/seo";
+import { FILMS, GuideVideo } from "@/features/help/guide-video";
 import { absUrl } from "@/lib/site-url";
 
 /* ════════════════════════════════════════════════════════════
@@ -98,6 +99,8 @@ export default function PayHelpPage() {
             <h1>{TITLE}</h1>
             <p>التطبيق للدراسة، والدفع في الموقع. الحساب واحد في الاثنين، فما تشتريه في الموقع تجده مفتوحاً في التطبيق.</p>
           </header>
+
+          <div className="bz-films is-one"><GuideVideo film={FILMS.pay} /></div>
 
           <table className="bz-how-diff">
             <caption className="sr-only">ما الذي تفعله في التطبيق وفي الموقع</caption>

@@ -22,7 +22,7 @@ import { prepareFile } from "@/lib/upload";
 import { FileViewer } from "@/features/files/file-viewer";
 import { FileCard } from "@/features/files/file-card";
 import { loginHrefFor } from "@/features/auth/use-require-auth";
-import { CodeTicket, isCodeMessage } from "@/features/paid/code-ticket";
+import { CodeTicket, splitCode } from "@/features/paid/code-ticket";
 import { ApproveBar } from "@/features/paid/approve-bar";
 import { parseThreadUid, listenSupportMessages, sendSupportMessage } from "@/features/support/admin-chat";
 
@@ -177,8 +177,9 @@ export default function DMPage() {
           {messages.map((m) => {
             const mine = m.senderId === user.uid;
             const isAttachment = m.type === "image" || m.type === "file";
+            const { body, code } = splitCode(m.text);
             return (
-              <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+              <div key={m.id} className={`flex flex-col gap-2 ${mine ? "items-end" : "items-start"}`}>
                 {isAttachment ? (
                   <DMAttachment
                     meUid={user.uid}
@@ -187,17 +188,17 @@ export default function DMPage() {
                     pay={isPayThread}
                     onZoom={(url, name) => setLightbox({ url, name })}
                   />
-                ) : isCodeMessage(m.text) ? (
-                  <CodeTicket code={m.text ?? ""} />
-                ) : (
+                ) : (<>
+                  {(body || !code) && (
                   <div
                     className={`bz-v9-bubble ${mine ? "is-mine" : "is-theirs"} max-w-[85%] break-words rounded-lg px-3 py-2 text-sm sm:max-w-[75%] ${
                       mine ? "bg-gradient-primary text-white" : "border border-border bg-surface"
                     }`}
                   >
-                    <RichText text={m.text ?? ""} compact />
-                  </div>
-                )}
+                    <RichText text={body} compact />
+                  </div>)}
+                  {code && <CodeTicket code={code} />}
+                </>)}
               </div>
             );
           })}

@@ -5,6 +5,7 @@ import { ref, push, set, update, onValue, query, limitToLast, get } from "fireba
 import { isFirebaseConfigured, rtdb } from "@/lib/firebase/config";
 import { threadId, addNotification } from "@/features/community/social";
 import { tryPushNotification } from "@/lib/push";
+import { authHeader } from "@/lib/firebase/auth-header";
 
 /* ════════════════════════════════════════════════════════════
    دردشة الدعم مع إدارة الموقع
@@ -124,6 +125,14 @@ export async function sendSupportMessage(
     });
   }
 
+  /* وصل من تلميذ: ردّ فوريّ بأنّ التحقّق جارٍ. الخادم يتجاهله إن كان
+     المُرسِل هو الإدارة. والوصل وصل ولو تعذّر الردّ. */
+  const replyToReceipt = kind === "payment" && attachment
+    ? async () => fetch("/api/paid/receipt", {
+        method: "POST", headers: { "Content-Type": "application/json", ...(await authHeader()) }, body: JSON.stringify({ at: now + 2 }),
+      }).catch(() => {})
+    : null;
+
   // قائمة المحادثات لكلا الطرفين. المفتاح يحمل لاحقة _pay ليظهر خيط
   // الدفع منفصلاً، وصفحة الرسائل تعرف كيف تفكّها (parseThreadUid).
   const tag = kind === "payment" ? " — الدفع" : "";
@@ -154,6 +163,7 @@ export async function sendSupportMessage(
     body: `${me.name}: ${trimmed.slice(0, 60)}`,
     link,
   });
+  if (replyToReceipt) await replyToReceipt();
 }
 
 /** وصل تحويل من التلميذ إلى الإدارة، في محادثة الدفع */

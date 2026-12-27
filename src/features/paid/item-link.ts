@@ -13,6 +13,10 @@ export function itemPath(type: PaidItemType, id: string): string {
    ولا شراء هناك؛ فمن يُرسَل ليشتري يُرسَل إلى `/buy`. */
 export const sellPath = (type: PaidItemType, id: string) => `/buy/${type}/${id}`;
 
+/** رقم الطلب في رسالة الوصل: تقرؤه أزرار الإدارة، ولا يصير رابطاً يظنّه
+    التلميذ باب الدخول قبل أن يُتحقَّق من دفعه */
+export const itemRef = (type: PaidItemType, id: string) => `${type}/${id}`;
+
 /** روابط العناصر في نصّ، من الأحدث إلى الأقدم وبلا تكرار */
 export function parseItemLinks(text: string): { type: PaidItemType; id: string }[] {
   const seen = new Set<string>();
@@ -22,9 +26,10 @@ export function parseItemLinks(text: string): { type: PaidItemType; id: string }
 
 /** آخر رابط عنصر في نصّ (رسالة تلميذ أو رابط لصقته الإدارة) */
 export function parseItemLink(text: string): { type: PaidItemType; id: string } | null {
-  const all = [...text.matchAll(/\/(rooms|courses)\/([\w-]{6,80})|\/library\?item=([\w-]{6,80})/g)];
+  const all = [...text.matchAll(/\/(rooms|courses)\/([\w-]{6,80})|\/library\?item=([\w-]{6,80})|(?:\/buy\/|^|\s)(room|course|library)\/([\w-]{6,80})/g)];
   const m = all[all.length - 1];
   if (!m) return null;
+  if (m[5]) return { type: m[4] as PaidItemType, id: m[5] };
   if (m[3]) return { type: "library", id: m[3] };
   return { type: m[1] === "rooms" ? "room" : "course", id: m[2] };
 }

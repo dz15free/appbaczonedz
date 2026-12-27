@@ -10,7 +10,7 @@ import {
   type SupportKind, type SupportMessage,
   useSupportInfo, listenSupportMessages, sendSupportMessage,
 } from "@/features/support/admin-chat";
-import { CodeTicket, isCodeMessage } from "@/features/paid/code-ticket";
+import { CodeTicket, splitCode } from "@/features/paid/code-ticket";
 import { RichText } from "@/components/ui/linkify";
 import { getDMAttachment } from "@/features/community/social";
 
@@ -107,10 +107,11 @@ export function SupportChatSheet({
             ) : (
               list.map((m) => {
                 const mine = m.senderId === user.uid;
-                if (isCodeMessage(m.text)) return <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}><CodeTicket code={m.text} /></div>;
+                const { body, code } = splitCode(m.text);
+                const attached = m.type === "image" || m.type === "file";
                 return (
-                  <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                    <div
+                  <div key={m.id} className={`flex flex-col gap-2 ${mine ? "items-end" : "items-start"}`}>
+                    {(attached || body || !code) && <div
                       className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
                         mine
                           ? "rounded-br-sm bg-gradient-primary text-white"
@@ -118,11 +119,12 @@ export function SupportChatSheet({
                       }`}
                       dir="auto"
                     >
-                      {m.type === "image" || m.type === "file" ? <Attachment uid={user.uid} adminUid={info.adminUid!} msg={m} pay={kind === "payment"} /> : <RichText text={m.text} compact />}
+                      {attached ? <Attachment uid={user.uid} adminUid={info.adminUid!} msg={m} pay={kind === "payment"} /> : <RichText text={body} compact />}
                       <span className={`mt-1 block text-[9px] ${mine ? "text-white/60" : "text-text-muted"}`}>
                         {new Date(m.createdAt).toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })}
                       </span>
-                    </div>
+                    </div>}
+                    {code && <CodeTicket code={code} />}
                   </div>
                 );
               })
