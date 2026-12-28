@@ -432,8 +432,8 @@ export function PlayerChrome({
               onChange={(e) => adapter?.setVolume(Number(e.target.value))} aria-label="مستوى الصوت"
               className="bzp-vol hidden w-0 opacity-0 transition-all duration-200 group-hover/vol:w-20 group-hover/vol:opacity-100 sm:block" />
           </div>
-          <span className="ms-1 text-[12px] font-bold tabular-nums text-white/90">
-            {fmtTime(shown)} <span className="text-white/50">/ {fmtTime(s.d)}</span>
+          <span className="ms-1 whitespace-nowrap text-[12px] font-bold tabular-nums text-white/90">
+            {fmtTime(shown)} <span className="bzp-total text-white/50">/ {fmtTime(s.d)}</span>
           </span>
 
           <span className="flex-1" />

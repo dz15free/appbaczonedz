@@ -1,4 +1,6 @@
-/* فيديوهات الشرح من R2 (‎/media/v في media.mjs). لا يُنزَّل الفيديو قبل الضغط.
+import { PostVideo } from "@/features/community/post-video";
+
+/* فيديوهات الشرح من R2 (‎/media/v في media.mjs). بمشغّل المنصّة نفسه، ولا يُنزَّل الفيديو قبل الضغط.
    🔒 توضع داخل data-buy-hide: فيها كلام عن الدفع في الموقع، وسياسة Google Play
    لا تسمح به داخل التطبيق. */
 export interface GuideFilm { name: string; title: string; text: string; time: string }
@@ -13,7 +15,7 @@ export const FILMS: Record<"student" | "teacher" | "pay" | "iphone", GuideFilm> 
 export function GuideVideo({ film }: { film: GuideFilm }) {
   return (
     <figure className="bz-film">
-      <video src={`/media/v/${film.name}.mp4`} poster={`/media/v/${film.name}.jpg`} width={1080} height={1920} controls playsInline preload="none" aria-label={film.title} />
+      <PostVideo film title={film.title} url={`https://baczone.app/media/v/${film.name}.mp4`} />
       <figcaption><b>{film.title}</b><span>{film.text}</span><small>{film.time}</small></figcaption>
     </figure>
   );

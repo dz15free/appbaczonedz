@@ -1436,7 +1436,11 @@ body.bz-fullscreen-active .bz-room #bz-room-stage,
 .bz-films { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 16px; }
 .bz-films.is-one { grid-template-columns: minmax(0, 300px); justify-content: center; margin: 24px 0; }
 .bz-film { margin: 0; overflow: hidden; border: 1px solid var(--bz-line); border-radius: 20px; background: var(--bz-surface); }
-.bz-film video { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; background: #0b1226; }
+.bz-film .pv { border-radius: 0; max-height: none; margin: 0; }
+/* بطاقة ضيّقة: يبقى الوقت في سطر، والمدّة مكتوبة تحت الفيديو. وفي ملء الشاشة يعود كلّ شيء */
+.bz-film { container-type: inline-size; }
+.bz-film:has(.bzp-pseudo-fs) { container-type: normal; }
+@container (max-width: 270px) { .bz-film .pv:not(:fullscreen, .bzp-pseudo-fs) :is(.bzp-total, .bzp-vol) { display: none; } }
 .bz-film figcaption { display: grid; gap: 4px; padding: 12px 14px 14px; font-size: 13.5px; line-height: 1.7; color: var(--bz-ink-2, var(--bz-ink)); }
 .bz-film b { font-size: 15.5px; color: var(--bz-ink); }
 .bz-film small { font-size: 12.5px; opacity: .75; }

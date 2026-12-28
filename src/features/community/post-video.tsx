@@ -52,7 +52,8 @@ export const frameRatio = (r: number) => Math.min(16 / 9, Math.max(0.8, r));
 /* فيديو واحد يعمل في الصفحة: التالي يوقف السابق */
 let stopCurrent: (() => void) | null = null;
 
-export function PostVideo({ url }: { url: string }) {
+/** `film`: فيديو طوليّ في بطاقته (صفحة الدليل)، يأخذ شكله كاملاً ولا يُقصّ إلى 4:5 */
+export function PostVideo({ url, title, film }: { url: string; title?: string; film?: boolean }) {
   const source = videoSource(url);
   const [on, setOn] = useState(false);
   const [ratio, setRatio] = useState(source?.ratio ?? 16 / 9);
@@ -62,7 +63,7 @@ export function PostVideo({ url }: { url: string }) {
   if (!source) return null;
   const poster = bad ? undefined : source.poster;
   return (
-    <div ref={box} className="pv bzp-root" data-embed={source.type === "iframe" || undefined} style={{ "--pv-r": frameRatio(ratio) } as CSSProperties}>
+    <div ref={box} className="pv bzp-root" data-embed={source.type === "iframe" || undefined} style={{ "--pv-r": film ? ratio : frameRatio(ratio) } as CSSProperties}>
       {poster && (
         // eslint-disable-next-line @next/next/no-img-element
         <img className="pv-blur" src={poster} alt="" aria-hidden="true" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
@@ -72,7 +73,7 @@ export function PostVideo({ url }: { url: string }) {
           ? <FilePlayer source={source} box={box} poster={poster} onRatio={setRatio} />
           : <Embed src={source.src} box={box} onStop={() => setOn(false)} />
       ) : (
-        <button type="button" className="pv-cover" onClick={() => setOn(true)} aria-label="تشغيل الفيديو">
+        <button type="button" className="pv-cover" onClick={() => setOn(true)} aria-label={title ? `تشغيل الفيديو: ${title}` : "تشغيل الفيديو"}>
           {poster ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={poster} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} />
@@ -127,11 +128,19 @@ function FilePlayer({ source, box, poster, onRatio }: {
 
   useEffect(() => {
     const el = box.current, mine = halt.current;
+    /* عند الخروج من ملء الشاشة يُقاس لحظةً كأنّه خارج الصفحة: نتأكّد قبل أن نوقفه */
+    let gone = false, wait = 0;
     const io = el && typeof IntersectionObserver !== "undefined"
-      ? new IntersectionObserver((es) => { if (es[es.length - 1].intersectionRatio < 0.2 && !document.fullscreenElement && !document.pictureInPictureElement) mine(); }, { threshold: [0, 0.2] })
+      ? new IntersectionObserver((es) => {
+        gone = es[es.length - 1].intersectionRatio < 0.2;
+        window.clearTimeout(wait);
+        if (gone) wait = window.setTimeout(() => {
+          if (gone && !document.fullscreenElement && !document.pictureInPictureElement && !el.classList.contains("bzp-pseudo-fs")) mine();
+        }, 350);
+      }, { threshold: [0, 0.2] })
       : null;
     if (el) io?.observe(el);
-    return () => { io?.disconnect(); if (stopCurrent === mine) stopCurrent = null; };
+    return () => { window.clearTimeout(wait); io?.disconnect(); if (stopCurrent === mine) stopCurrent = null; };
   }, [box]);
 
   return (
