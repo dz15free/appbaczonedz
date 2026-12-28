@@ -100,6 +100,8 @@ export function NewRoomDialog({ later = false, onClose }: { later?: boolean; onC
   const [asked, setWhen] = useState<"now" | "later">(later ? "later" : first.when);
   /* الموعد يُعلَن في «الجلسات القادمة»، فلا موعد لغرفة خاصّة */
   const when = hidden ? "now" : asked;
+  /* ضغط «في موعد» والغرفة خاصّة: نشرح ونعرض الحلّ، ولا نجعلها عامّة من تلقاء أنفسنا */
+  const [stuck, setStuck] = useState(false);
   const [day, setDay] = useState(slot.day);
   const [time, setTime] = useState(slot.time);
   const [sells, setSells] = useState(first.paid);
@@ -244,7 +246,7 @@ export function NewRoomDialog({ later = false, onClose }: { later?: boolean; onC
               {([[false, "عامّة", paid ? "تظهر في قائمة الغرف، ويدخلها من دفع ثمنها." : "تظهر في قائمة الغرف، ويدخلها أيّ تلميذ."],
                 [true, "خاصّة", paid ? "لا تظهر في القائمة. ترسل رابطها لمن سيدفع." : "لا تظهر في القائمة. يدخلها من ترسل له الرابط."]] as const).map(([v, t, d]) => (
                 <label key={t}>
-                  <input type="radio" name="q-nr-kind" checked={hidden === v} onChange={() => { setHidden(v); setErr(null); }} />
+                  <input type="radio" name="q-nr-kind" checked={hidden === v} onChange={() => { setHidden(v); setStuck(false); setErr(null); }} />
                   <span className="q-nr-ic">{v ? <Glyph name="lock" size={22} width={1.9} /> : <Globe />}</span>
                   <b>{t}</b><small>{d}</small>
                   <i aria-hidden="true"><Glyph name="check" size={14} width={3.2} /></i>
@@ -256,10 +258,16 @@ export function NewRoomDialog({ later = false, onClose }: { later?: boolean; onC
             <fieldset>
               <legend>متى تبدأ؟</legend>
               <div className="q-nr-seg">
-                <label><input type="radio" name="q-nr-when" checked={when === "now"} onChange={() => { setWhen("now"); setErr(null); }} /><span>الآن</span></label>
-                <label><input type="radio" name="q-nr-when" checked={when === "later"} disabled={hidden} onChange={() => setWhen("later")} /><span>في موعد</span></label>
+                <label><input type="radio" name="q-nr-when" checked={when === "now"} onChange={() => { setWhen("now"); setStuck(false); setErr(null); }} /><span>الآن</span></label>
+                <label><input type="radio" name="q-nr-when" checked={when === "later"} onChange={() => { if (hidden) setStuck(true); else setWhen("later"); }} /><span>في موعد</span></label>
               </div>
-              {hidden && <p className="q-nr-note">المواعيد تُعلَن لكلّ التلاميذ، لذلك تكون للغرف العامّة.</p>}
+              {hidden && !stuck && <p className="q-nr-note">الغرفة الخاصّة تبدأ الآن. الموعد للغرف العامّة.</p>}
+              {hidden && stuck && (
+                <div className="q-nr-stuck" role="alert">
+                  <p>الموعد يظهر لكلّ التلاميذ، لذلك لا يكون لغرفة خاصّة.</p>
+                  <button type="button" onClick={() => { setHidden(false); setWhen("later"); setStuck(false); }}>اجعلها عامّة وحدّد الموعد</button>
+                </div>
+              )}
               {when === "later" && (
                 <div className="q-nr-at">
                   <div className="q-nr-days" role="group" aria-label="اليوم">

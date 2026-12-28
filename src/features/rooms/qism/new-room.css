@@ -57,8 +57,10 @@
 .q-nr-seg span { display: grid; place-items: center; min-height: 46px; border-radius: 13px; font-weight: 700; color: var(--mut); transition: background .16s, color .16s; }
 .q-nr-seg :checked + span { background: var(--sheet); color: var(--ink); box-shadow: 0 2px 8px -2px rgba(18, 22, 58, .25); }
 .dark .q-nr-seg :checked + span { background: #2C3566; }
-.q-nr-seg :disabled + span { opacity: .55; cursor: not-allowed; }
 .q-nr-note { margin-top: 8px !important; font-size: 14px; color: var(--mut); }
+.q-nr-stuck { margin-top: 10px; padding: 14px 16px; border-radius: 16px; background: var(--on); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; animation: q-nr-in .18s ease-out; }
+.q-nr-stuck p { flex: 1 1 220px; font-size: 15px; }
+.q-nr-stuck button { min-height: 46px; padding: 0 18px; border: 0; border-radius: 14px; background: #3044E0; color: #fff; font-size: 15px; font-weight: 700; flex: 0 1 auto; }
 .q-nr-at { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
 .q-nr-days { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(68px, 1fr); gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 3px; margin: -3px; }
 .q-nr-days button { min-height: 68px; border: 0; border-radius: 15px; background: var(--side); display: flex; flex-direction: column; align-items: center; justify-content: center; }
