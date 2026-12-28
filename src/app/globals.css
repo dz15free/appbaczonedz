@@ -6716,6 +6716,10 @@ html.bz-exam-mode .bz-exam-running { min-height: 100dvh; border: 0; border-radiu
    التطبيق يوفّر الرأس والتنقّل بنفسه، فتختفي نسخ الموقع منها.
    ════════════════════════════════════════════════════════════ */
 html[data-app="1"] [data-app-hide] { display: none !important; }
+/* لا شريط تبويب للموقع داخل التطبيق: شريط الأزرار في قاع الشاشة لا معلّقاً فوقه */
+html[data-app="1"] [data-buildbar] { bottom: 10px; }
+/* موادّ المكتبة على الهاتف: سطر واحد يُسحب، فالملخّصات أوّل ما يُرى */
+@media (max-width: 639px) { .bz-chips-row { flex-wrap: nowrap !important; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; } .bz-chips-row::-webkit-scrollbar { display: none; } .bz-chips-row > * { flex: none; } }
 /* نصّ لا يظهر إلّا داخل التطبيق (بديل ما يُخفى فيه، كدعوات الدفع). */
 html:not([data-app="1"]) [data-app-only] { display: none !important; }
 /* السعر والشراء: في الموقع دائماً، وفي التطبيق ما دام مفعّلاً من لوحة التحكّم */

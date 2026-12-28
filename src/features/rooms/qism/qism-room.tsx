@@ -19,8 +19,6 @@ import { useSpeaking } from "@/features/voice/speaking-store";
 import { createAccessCode } from "@/features/paid/paid-access";
 import { RoomStage } from "@/features/rooms/room-stage";
 import { PeopleList } from "@/features/rooms/qism/people-list";
-import { RoomPollPanel, CreatePollModal } from "@/features/rooms/room-poll";
-import { RoomTimerButton, RoomTimerDisplay } from "@/features/rooms/room-timer";
 import { RoomActivityToasts } from "@/features/rooms/room-activity-toasts";
 import { COPY_EVENT, CopyPage, type CopiedPage } from "@/features/rooms/copy-page";
 import { RoomFiles } from "@/features/rooms/room-files";
@@ -40,6 +38,12 @@ import {
 import type { BoardApi, KitShape } from "@/features/whiteboard/night";
 import { Glyph, type GlyphName } from "@/features/rooms/qism/glyph";
 import { PollCard } from "@/features/rooms/qism/poll-card";
+import { PollNew } from "@/features/rooms/qism/poll-new";
+import { Clock, ClockSetup } from "@/features/rooms/qism/clock";
+import { FocusDock } from "@/features/rooms/qism/focus-dock";
+import { HandsCard } from "@/features/rooms/qism/hands-card";
+import { NetLine } from "@/features/rooms/qism/net-line";
+import { minutes } from "@/features/rooms/qism/minutes";
 import { STEP_NAMES, chosenSteps, useMics, usePulse, useQism, type HalqaWay } from "@/features/rooms/qism/use-qism";
 import { useRoomLogic } from "@/features/rooms/qism/use-room-logic";
 import { useNotebook } from "@/features/rooms/qism/notebook";
@@ -96,6 +100,7 @@ export function QismRoom({ room, user, role, access, onClassic }: {
       <Door
         room={room}
         name={user.displayName || "تلميذ"}
+        mine={room.ownerId === user.uid}
         onBack={() => router.push("/rooms")}
         onEnter={() => { markInside(room.id); setEntered(true); }}
       />
@@ -157,6 +162,8 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const small = useMediaQuery("(max-width: 699px)");
   const roomy = useMediaQuery("(min-height: 640px)");
   const mid = useMediaQuery("(max-width: 1240px)");
+  /* حاسوب قصير الشاشة: مقاعد أقلّ بأسمائها، خير من صور بلا أسماء */
+  const low = useMediaQuery("(min-width: 1000px) and (max-height: 760px)");
   const flat = useMediaQuery("(max-height: 520px) and (orientation: landscape)");
   const full = useFullscreenState();
   const main = useRef<HTMLElement>(null);
@@ -188,7 +195,9 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const [now, setNow] = useState(() => Date.now());
   const tips = useTips(kind, live && q.ready && !exam && !q.state.halqa);
 
-  const open = useCallback((p: PanelId | null) => { setPanel(p); setEdit(null); setFn(undefined); setKitStart(undefined); }, []);
+  /* نافذة واحدة في كلّ وقت: فتح شيء يغلق ما قبله */
+  const shut = useCallback(() => { setInvite(false); setPollNew(false); setTimer(false); setChNew(false); setChPanel(false); setExSetup(false); setExGrade(false); }, []);
+  const open = useCallback((p: PanelId | null) => { setPanel(p); setEdit(null); setFn(undefined); setKitStart(undefined); shut(); }, [shut]);
   /* حاسوب المتابع: الدردشة مغلقة حتى يطلبها، والسبورة أوّلاً */
   const watching = x.tool === "video" && !x.split.b && !exam;
   /* شاشتان على الهاتف: لا يبقى تحتهما مكان لدردشة تُقرأ، فتُفتح وحدها بضغطة */
@@ -264,7 +273,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
     return () => { vv.removeEventListener("resize", f); root.style.removeProperty("--q-vh"); };
   }, []);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) setPanel(null); };
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) { setPanel(null); setChPanel(false); } };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, []);
@@ -278,13 +287,13 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
 
   const onRewind = useCallback((on: boolean) => setRewound(on), []);
   const toggleKit = useCallback(() => {
-    if (!wide) { open(panel === "kit" ? null : "kit"); return; }
+    if (!wide || full) { open(panel === "kit" ? null : "kit"); return; }
     /* لوحة أخرى مفتوحة مكانها: تعود الحقيبة بدل أن تُغلق */
     const on = panel ? true : !kitOpen;
     setKitOpen(on);
     try { localStorage.setItem("bz-kit", on ? "1" : "0"); } catch { /* وضع خاصّ */ }
     open(null);
-  }, [wide, panel, kitOpen, open]);
+  }, [wide, full, panel, kitOpen, open]);
   const insert = (s: KitShape[]) => {
     showBoard();
     board.current?.insert(s);
@@ -410,7 +419,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
     });
     void bzPrompt({ title: "كود الدخول", body: "أعطه للتلميذ بعد وصول الدفع. يصلح لتلميذ واحد.", defaultValue: c, readOnly: true });
   };
-  const goFull = () => { if (full) void exitFullscreen(); else void enterFullscreen(main.current, { landscape: small }); };
+  const goFull = () => { if (full) void exitFullscreen(); else void enterFullscreen(main.current, { landscape: small && !paged }); };
   const leave = async () => { if (full) void exitFullscreen(); if (rec.on) await rec.stop(); router.push("/rooms"); };
 
   const cur = steps[step];
@@ -434,6 +443,8 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const night = !!halqa && !exam;
   /* غرفة المشاهدة: الفيديو وحده على الجدار ⇒ الدردشة وبطاقات الدعوة بجانبه */
   const watch = tool === "video" && !x.split.b && !exam && !night && !sc.active;
+  /* ملء الشاشة، والهاتف النائم: السبورة تأخذ كلّ شيء، والأدوات عمود في الهامش */
+  const focus = (full || flat) && !exam && !night && !watch;
 
   const wall = (t: "whiteboard" | "video" | "files" | "notes") => () => { leaveHalqa(); x.pickTool(t); open(null); };
   const act = (f: () => void) => () => { open(null); f(); };
@@ -466,7 +477,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const panelTitle: Record<PanelId, string> = {
     class: others > 0 ? `الحاضرون (${others})` : "الحاضرون", chat: "الدردشة", ask: mates ? "سؤال دون اسمك" : `اسأل ${boss}`, questions: "أسئلة بلا أسماء", tools: isOwner ? "أدوات الحصّة" : "أدواتي", files: "ملفّات القسم",
     notes: "مطويّة الدرس", book: "كرّاسي", equation: edit ? "تعديل المعادلة" : "معادلة", curve: "منحنى دالّة", guide: guideTitle(kind), halqa: "الجلسة", pin: "يبقى مكتوباً", steps: "مسار الحصّة", poll: "الاستطلاع",
-    exit: isOwner && !mates ? "إنهاء الحصّة" : "الخروج من القسم", kit: "حقيبة المادّة", status: "حالتي", privacy: "نوع الغرفة", second: "شاشة ثانية", recs: "تسجيلات الحصّة",
+    exit: "الخروج من القسم", kit: "حقيبة المادّة", status: "حالتي", privacy: "نوع الغرفة", second: "شاشة ثانية", recs: "تسجيلات الحصّة",
   };
   const panelBody = (): ReactNode => {
     switch (panel) {
@@ -503,7 +514,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
       case "halqa": return <HalqaSetup onOpen={openHalqa} />;
       case "pin": return <PinForm value={q.state.pinned ?? ""} onSave={(t) => { q.patch({ pinned: t }); open(null); }} />;
       case "steps": return <StepsForm steps={steps} onClear={steps.length ? () => { q.patch({ steps: null, step: 0, stepAt: 0 }); open(null); } : undefined} onStop={running ? () => { q.patch({ stepAt: 0 }); open(null); } : undefined} onSave={(s) => { q.patch({ steps: s, step: Math.min(step, s.length - 1) }); open(null); }} />;
-      case "poll": return x.poll ? <RoomPollPanel roomId={roomId} poll={x.poll} isOwner={isOwner} myUid={user.uid} /> : null;
+      case "poll": return x.poll ? <PollCard key={x.poll.createdAt} inPanel roomId={roomId} poll={x.poll} isOwner={isOwner} myUid={user.uid} present={askable} /> : null;
       case "second": return (
         <Tools groups={[
           !!second && { t: `معاً الآن: ${exam ? "الامتحان" : WALL[tool]} و${WALL[second]}`, items: [
@@ -557,28 +568,28 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
             { g: "file", t: "الملفّات", d: "PDF أو صورة من جهازك، تُعرض للجميع", on: tool === "files", run: wall("files") },
             { g: "note", t: "مطويّة الدرس", d: "خلاصة ببطاقات ومعادلات، يحفظها التلميذ", on: tool === "notes", run: wall("notes") },
             sc.canShare && { g: "screen" as GlyphName, t: sc.sharing ? "أوقف مشاركة الشاشة" : "مشاركة الشاشة", d: "عرض شرائح أو برنامج من حاسوبك", on: sc.sharing, run: onWall(() => (sc.sharing ? sc.stop?.() : (sc.startWith ? sc.startWith("main") : sc.start?.()))) },
-            { g: "split", t: "شاشة ثانية", d: second ? `الآن: ${WALL[tool]} و${WALL[second]}` : `افتح شيئاً آخر مع ${WALL[tool]}`, on: !!second, run: () => open("second") },
+            { g: "split", t: "شاشة ثانية", d: second ? `الآن: ${WALL[tool]} و${WALL[second]}` : `افتح شيئاً آخر مع ${WALL[tool]}`, on: !!second, live: !!second, run: () => open("second") },
           ] },
           { t: "مع التلاميذ", items: [
-            { g: "poll", t: "استطلاع", d: "سؤال باختيارات والنتيجة فوراً", run: act(() => (x.poll?.open ? open("poll") : setPollNew(true))) },
+            { g: "poll", t: "استطلاع", d: "سؤال باختيارات والنتيجة فوراً", run: act(() => (x.poll?.open || x.poll?.show ? open("poll") : setPollNew(true))) },
             { g: "target", t: "تمرين مباشر", d: "كلّ تلميذ يحلّه عنده ويرسله", on: !!challenge, run: onWall(() => (challenge ? setChPanel(true) : setChNew(true))) },
             { g: "clock", t: "مؤقّت", d: "وقت ظاهر للجميع", run: act(() => setTimer(true)) },
             { g: "cap", t: exam ? "أوراق الامتحان" : "امتحان تجريبي", d: exam ? "المتابعة والتصحيح" : "موضوع كامل في ظروف البكالوريا", on: !!exam, run: act(() => (exam ? setExGrade(true) : setExSetup(true))) },
             !exam && exLeft > 0 && { g: "check" as GlyphName, t: `أوراق آخر محاكاة (${exLeft})`, d: "التصحيح وإرسال العلامات", run: act(() => setExGrade(true)) },
             exam && exam.status === "running" && { g: (isExamPaused(exam) ? "play" : "pause") as GlyphName, t: isExamPaused(exam) ? "استئناف الامتحان" : "إيقاف الوقت مؤقّتاً", d: "لتشرح نقطة للجميع", run: act(() => void (isExamPaused(exam) ? resumeExam(roomId) : pauseExam(roomId, false))) },
             { g: "q", t: "أسئلة بلا أسماء", d: "ما أرسله التلاميذ", badge: unanswered, run: () => open("questions") },
-            { g: "ring", t: "الجلسة", d: "حلقة نقاش بالدور أو مفتوحة", on: !!halqa, run: () => (halqa ? endHalqa() : open("halqa")) },
+            (!small || focus) && { g: "ring" as GlyphName, t: "الجلسة", d: "حلقة نقاش بالدور أو مفتوحة", on: !!halqa, run: () => (halqa ? endHalqa() : open("halqa")) },
           ] },
           { t: "القسم", items: [
             teacherRoom && { g: "mic" as GlyphName, t: rec.on ? "الحصّة تُسجَّل الآن" : "تسجيل الحصّة", d: rec.on ? "الإنهاء والحفظ من هنا" : "صوتك والسبورة، يعيدها التلاميذ متى شاؤوا", on: rec.on, run: () => open("recs") },
             { g: "pin", t: "يبقى مكتوباً", d: "قانون يظلّ ظاهراً طول الحصّة", on: !!q.state.pinned, run: () => open("pin") },
             { g: "flag", t: "مسار الحصّة", d: steps.length ? steps.map((k) => k.t).join("، ") : "اختياري: مراحل تحدّدها أنت", run: () => open("steps") },
             { g: "group", t: "الحاضرون", d: "الكلمة، القلم، والمشرفون", badge: x.hands.length, run: () => open("class") },
-            { g: "door", t: "نوع الغرفة", d: room.type === "private" ? "الآن: خاصّة" : "الآن: عامّة", run: () => open("privacy") },
+            { g: "door", t: "نوع الغرفة", d: room.type === "private" ? "الآن: خاصّة" : "الآن: عامّة", live: true, run: () => open("privacy") },
             room.isPaid && { g: "link" as GlyphName, t: "رابط البيع", d: "انشره: يقرأ التلميذ النبذة ويدفع", run: act(share) },
             room.isPaid && { g: "key" as GlyphName, t: "كود الدخول", d: "لتلميذ دفع ثمن الحصّة", run: act(() => void accessCode()) },
             { g: "bell", t: "حالتي", d: "متاح، مشغول، سأعود", run: () => open("status") },
-            { g: "chat", t: "الدردشة", d: "رسائل القسم", badge: x.unread, run: () => open("chat") },
+            !small && { g: "chat" as GlyphName, t: "الدردشة", d: "رسائل القسم", badge: x.unread, run: () => open("chat") },
           ] },
           { t: "على جهازي", items: [
             canHideBrowserChrome() && { g: "full" as GlyphName, t: full ? "الخروج من ملء الشاشة" : "ملء الشاشة", d: "السبورة على كامل الشاشة", on: full, run: act(goFull) },
@@ -624,7 +635,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   );
 
   /* على الهاتف تنزل بطاقة السؤال تحت السبورة: التلميذ يجيب عمّا يراه */
-  const under = small && !isOwner && !exam && !night && !watch;
+  const under = small && !isOwner && !exam && !night && !watch && !focus;
   const penning = under && canDraw && pen && onBoard;
   const tray = canDraw && (!under || penning);
   /* الهاتف: الشاشتان معاً، الفيديو أو السبورة فوق والباقي تحته. ومن يكتب، أو
@@ -666,16 +677,21 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
     return () => window.clearTimeout(t);
   }, [pres]);
 
-  const pollCard = x.poll?.open && panel !== "poll" && <PollCard key={x.poll.createdAt} roomId={roomId} poll={x.poll} isOwner={isOwner} myUid={user.uid} />;
+  const askable = Math.max(others - 1, 0);
+  const pollCard = (x.poll?.open || x.poll?.show) && panel !== "poll" && <PollCard key={x.poll.createdAt} roomId={roomId} poll={x.poll} isOwner={isOwner} myUid={user.uid} present={askable} />;
+  /* من معه الكلمة ومن ينتظرها */
+  const talking = !isOwner || x.voiceOpen ? [] : x.members.filter((m) => m.uid !== room.ownerId && mics[m.uid]?.allowed).map((m) => ({ uid: m.uid, name: m.name, on: !!mics[m.uid]?.on }));
+  const headClock = !small && !focus && !night && !exam;
 
   /* ما يخصّ الجميع الآن. أثناء الجلسة يُرسم فوقها لا خلفها على السبورة */
   const floats = (
     <>
-      {isOwner && !exam && panel !== "questions" && !(small && x.poll?.open) && (
+      {isOwner && !exam && panel !== "questions" && !(small && (x.poll?.open || x.poll?.show)) && (
         <QuestionCard calm={night} roomId={roomId} questions={x.anon} onBoard={putQuestion} onAll={() => open("questions")} />
       )}
       {!under && pollCard}
-      <RoomTimerDisplay roomId={roomId} isOwner={isOwner} hidden={!!exam} />
+      {isOwner && !exam && !night && <HandsCard hands={x.hands} talking={talking} onGive={x.grant} onEnd={x.revoke} onAll={() => open("class")} />}
+      {!headClock && !exam && <Clock roomId={roomId} isOwner={isOwner} float />}
     </>
   );
 
@@ -687,7 +703,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
     <BossWord.Provider value={boss}>
     <CopyPage.Provider value={copyDoc}>
     <main
-      ref={main} className="q-room" data-kind={isOwner ? "host" : "guest"} data-panel={docked || undefined} data-small={small || undefined} data-flat={flat || undefined}
+      ref={main} className="q-room" data-kind={isOwner ? "host" : "guest"} data-panel={docked || undefined} data-small={small || undefined} data-flat={flat || undefined} data-focus={focus ? (small && !flat ? "col" : "row") : undefined}
       data-watch={watch ? (picking ? "pick" : "on") : undefined} data-pen={penning || undefined} data-read={reading || undefined} data-fluid={fluid || undefined} data-exam={exam ? "" : undefined} data-night={night || undefined} data-kb={kb || undefined} data-wall={!exam && !watch ? tool : undefined} data-two={second || beside ? (!small ? "wide" : stack ? "stack" : "tabs") : undefined} dir="rtl"
     >
       {watch && w.thumb && <div className="q-amb" aria-hidden="true"><i style={{ backgroundImage: `url(${w.thumb})` }} /></div>}
@@ -712,6 +728,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
             ))}
           </ol>
         )}
+        {headClock && <Clock roomId={roomId} isOwner={isOwner} />}
         <div className="q-head-btns">
           {isOwner && !small && !exam && (
             <button type="button" className="q-btn q-ink" data-tour="halqa" onClick={() => (halqa ? endHalqa() : open("halqa"))}><Glyph name="ring" />{halqa ? "إنهاء الجلسة" : "افتح الجلسة"}</button>
@@ -728,7 +745,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
             : <button type="button" className="q-btn q-sq" onClick={() => open(panel === "guide" ? null : "guide")} aria-label={guideTitle(kind)} title={guideTitle(kind)}><Glyph name="q" /></button>}
           {watch && isOwner && <button type="button" className={`q-btn${small ? " q-named" : ""}`} onClick={() => x.pickTool("whiteboard")}><Glyph name="pen" />السبورة</button>}
           {small && watch && <button type="button" className="q-btn q-named" onClick={() => open("tools")}><Glyph name="apps" size={18} />{isOwner ? "الأدوات" : "أدواتي"}</button>}
-          <button type="button" className="q-btn q-sq q-out" onClick={() => open("exit")} aria-label={isOwner && !mates ? "إنهاء الحصّة" : "الخروج من القسم"}><Glyph name="out" /></button>
+          <button type="button" className="q-btn q-sq q-out" onClick={() => open("exit")} aria-label="الخروج من القسم"><Glyph name="out" /></button>
         </div>
       </header>
 
@@ -741,7 +758,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
       )}
 
       <div className="q-body">
-        {kitOpen && !panel && wide && !flat && canDraw && onBoard && !night && <KitPanel subject={subj} onInsert={insert} onEquation={() => open("equation")} onCurve={() => open("curve")} onCard={putCard} onClose={toggleKit} />}
+        {kitOpen && !panel && wide && !focus && canDraw && onBoard && !night && <KitPanel subject={subj} onInsert={insert} onEquation={() => open("equation")} onCurve={() => open("curve")} onCard={putCard} onClose={toggleKit} />}
 
         <section className="q-wall" data-tour="wall">
           <div className="q-frame">
@@ -759,7 +776,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
                 onPickTool={isOwner ? x.pickTool : undefined} onRatio={isOwner ? x.setRatio : undefined} onSwap={isOwner ? x.swapPanes : undefined}
                 onCloseSecond={isOwner ? x.closeSecond : undefined} onExpand={isOwner ? x.expandPane : undefined} examPaused={isExamPaused(exam)}
                 onVideoEnded={w.next} onVideoPicking={setPicking}
-                board={{ stack, pen: penning, picking, canDraw: tray, apiRef: board, kitOpen: (kitOpen && wide && !panel) || panel === "kit", quick: tray ? quick : undefined, onEditMath: tray ? editMath : undefined, onToggleKit: tray ? toggleKit : undefined, onRewind }}
+                board={{ stack, pen: penning, picking, canDraw: tray, apiRef: board, kitOpen: (kitOpen && wide && !panel && !focus) || panel === "kit", quick: tray ? quick : undefined, onEditMath: tray ? editMath : undefined, onToggleKit: tray ? toggleKit : undefined, onRewind, full: { on: full, toggle: goFull } }}
                 examLayer={exam ? <ExamStage roomId={roomId} roomName={room.name} session={exam} isOwner={isOwner} uid={user.uid} userName={user.displayName || "تلميذ"} present={Math.max(0, others - 1)} onLeaveRoom={() => router.push("/rooms")} /> : undefined}
               />
               {isOwner && stuck.length > 0 && !exam && (
@@ -789,7 +806,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           </section>
         )}
 
-        {!isOwner && wide && !docked && !exam && !watch && (
+        {!isOwner && wide && !docked && !exam && !watch && !focus && (
           <aside className="q-side">
             <div className="q-teacher" data-loud={ownerLoud || undefined}>
               <LiveAvatar uid={room.ownerId} name={room.ownerName || "؟"} size="lg" />
@@ -805,7 +822,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
             {!docked && <button type="button" className="q-scrim" aria-label="إغلاق" onClick={() => open(null)} />}
             <aside className="q-panel" data-p={panel} aria-label={panelTitle[panel]}>
               {!bare && <header><h2>{panelTitle[panel]}</h2><button type="button" className="q-x" onClick={() => open(null)} aria-label="إغلاق"><Glyph name="x" /></button></header>}
-              <div className="q-panel-body">{panelBody()}</div>
+              <div className="q-panel-body" key={panel}>{panelBody()}</div>
             </aside>
           </>
         )}
@@ -831,11 +848,30 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
         </section>
       )}
 
-      {!isOwner && !small && !wide && !flat && !exam && !night && !watch && matesRow()}
+      {!isOwner && !small && !wide && !focus && !exam && !night && !watch && matesRow()}
 
-      {small && isOwner && !exam && !night && !watch && <Desks peers={mates} {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods, pens: x.pens }} openTalk={x.voiceOpen} openPen={openBoard} ownerId={room.ownerId} myUid={user.uid} onGrant={x.grant} onRevoke={x.revoke} onLower={x.lower} onMod={setMod} onPen={setPenFor} onKick={kick} onAll={() => open("class")} max={30} />}
+      {small && isOwner && !exam && !night && !watch && !focus && <Desks peers={mates} {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods, pens: x.pens }} openTalk={x.voiceOpen} openPen={openBoard} ownerId={room.ownerId} myUid={user.uid} onGrant={x.grant} onRevoke={x.revoke} onLower={x.lower} onMod={setMod} onPen={setPenFor} onKick={kick} onAll={() => open("class")} onInvite={() => setInvite(true)} max={30} />}
 
-      {!(watch && small && !flat) && <footer className="q-foot">
+      {focus && <FocusDock items={isOwner ? [
+        { id: "mic", g: sc.micOn ? "mic" : "micoff", t: sc.micOn ? "مفتوح" : "مغلق", name: sc.micOn ? "إغلاق الميكروفون" : "فتح الميكروفون", on: sc.micOn, off: !sc.toggleMic || sc.micBusy, tone: "mic", run: pressMic },
+        { id: "class", g: "hand", t: "الحاضرون", name: `الحاضرون (${others})`, badge: x.hands.length, on: panel === "class", run: () => open(panel === "class" ? null : "class") },
+        { id: "ask", g: "check", t: q.state.round ? `${pulse.ok} نعم، ${pulse.no} لا` : "فهمتم؟", name: q.state.round ? `إنهاء السؤال: ${pulse.ok} نعم، ${pulse.no} لا` : "سؤال: فهمتم؟", on: !!q.state.round, run: () => { const on = !q.state.round; pulse.clear(); q.patch({ round: on ? Date.now() : 0 }); } },
+        { id: "chat", g: "chat", t: "الدردشة", badge: x.unread, on: panel === "chat", pop: chatPeek, run: () => open(panel === "chat" ? null : "chat") },
+        { id: "tools", g: "apps", t: "الأدوات", badge: unanswered, on: panel === "tools", run: () => open(panel === "tools" ? null : "tools") },
+        { id: "full", g: full ? "shrink" : "full", t: full ? "تصغير" : "تكبير", name: full ? "الخروج من ملء الشاشة" : "ملء الشاشة", run: goFull },
+        !full && { id: "out", g: "out", t: "خروج", name: "الخروج من القسم", tone: "out", run: () => open("exit") },
+      ] : [
+        { id: "hand", g: "hand", t: x.myHand ? (x.hands.length > 1 ? `دورك ${x.myHand}` : "مرفوعة") : "ارفع يدك", name: x.myHand ? "إنزال اليد" : "ارفع يدك", on: !!x.myHand, tone: "hand", run: x.toggleHand },
+        { id: "stuck", g: stuckMine ? "check" : "q", t: stuckMine ? "فهمت" : "ما فهمتش", name: stuckMine ? "فهمت" : "ما فهمتش هنا", on: stuckMine, run: pressStuck },
+        onBoard && { id: "back", g: "back", t: rewound ? "المباشر" : "قبل دقيقة", on: rewound, run: () => (rewound ? board.current?.live() : board.current?.rewind()) },
+        { id: "mic", g: sc.micOn ? "mic" : "micoff", t: sc.micOn ? "مفتوح" : canTalk ? "تكلّم" : "بإذن", name: micText, on: sc.micOn, off: !sc.toggleMic || sc.micBusy, tone: "mic", run: pressMic },
+        { id: "chat", g: "chat", t: "الدردشة", badge: x.unread, on: panel === "chat", pop: chatPeek, run: () => open(panel === "chat" ? null : "chat") },
+        (!small || flat) && { id: "tools", g: "apps", t: "أدواتي", on: panel === "tools", run: () => open(panel === "tools" ? null : "tools") },
+        { id: "full", g: full ? "shrink" : "full", t: full ? "تصغير" : "تكبير", name: full ? "الخروج من ملء الشاشة" : "ملء الشاشة", run: goFull },
+        !full && { id: "out", g: "out", t: "خروج", name: "الخروج من القسم", tone: "out", run: () => open("exit") },
+      ]} />}
+
+      {!focus && !(watch && small && !flat) && <footer className="q-foot">
         {isOwner ? (small ? (
           <>
             <button type="button" className="q-act" data-tour="halqa" onClick={() => (halqa ? endHalqa() : open("halqa"))}><Glyph name="ring" /><span>{halqa ? "إنهاء الجلسة" : "الجلسة"}</span></button>
@@ -847,7 +883,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
         ) : (
           <>
             <div className="q-micbox">{micBtn}<div><strong>{micText}</strong><span>{sc.micOn ? "اضغط لإغلاق الميكروفون" : "اضغط لتتكلّم"}</span></div></div>
-            <Desks peers={mates} {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods, pens: x.pens }} openTalk={x.voiceOpen} openPen={openBoard} ownerId={room.ownerId} myUid={user.uid} onGrant={x.grant} onRevoke={x.revoke} onLower={x.lower} onMod={setMod} onPen={setPenFor} onKick={kick} onAll={() => open("class")} max={!wide ? 4 : mid ? 6 : 11} />
+            <Desks peers={mates} {...{ members: x.members, hands: x.hands, mics, speaking, mods: x.mods, pens: x.pens }} openTalk={x.voiceOpen} openPen={openBoard} ownerId={room.ownerId} myUid={user.uid} onGrant={x.grant} onRevoke={x.revoke} onLower={x.lower} onMod={setMod} onPen={setPenFor} onKick={kick} onAll={() => open("class")} onInvite={() => setInvite(true)} max={low ? (mid ? 3 : 5) : !wide ? 4 : mid ? 6 : 11} />
             {!flat && !exam && pulseBox}
             <button type="button" className="q-btn q-toolsbtn" data-tour="tools" aria-pressed={panel === "tools"} onClick={() => open(panel === "tools" ? null : "tools")}><Glyph name="apps" />أدوات الحصّة{unanswered > 0 && <b className="q-badge">{unanswered}</b>}</button>
           </>
@@ -876,11 +912,12 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
         />
       </div>
 
-      <InviteSheet open={invite} onClose={() => setInvite(false)} roomId={roomId} roomName={room.name} />
-      {pollNew && isOwner && <CreatePollModal roomId={roomId} onClose={() => setPollNew(false)} />}
+      <InviteSheet open={invite} onClose={() => setInvite(false)} roomId={roomId} roomName={room.name} path={room.isPaid ? sellPath("room", roomId) : undefined} />
+      {pollNew && isOwner && <PollNew roomId={roomId} onClose={() => setPollNew(false)} />}
+      {timer && isOwner && <ClockSetup roomId={roomId} onClose={() => setTimer(false)} />}
+      <NetLine isOwner={isOwner} />
       {isOwner && (
         <>
-          <RoomTimerButton roomId={roomId} open={timer} onOpenChange={setTimer} hideTrigger />
           <CreateChallengeSheet roomId={roomId} open={chNew} onClose={() => setChNew(false)} />
           <ExamSetupSheet roomId={roomId} open={exSetup} onClose={() => setExSetup(false)} teacherUid={user.uid} />
           <ExamGradingSheet roomId={roomId} roomName={room.name} grader={{ uid: user.uid, name: user.displayName || "الأستاذ" }} open={exGrade} onClose={() => setExGrade(false)} />
@@ -966,9 +1003,6 @@ function PinForm({ value, onSave }: { value: string; onSave: (t: string) => void
   );
 }
 
-function minutes(n: number): string {
-  return n === 1 ? "دقيقة واحدة" : n === 2 ? "دقيقتان" : n <= 10 ? `${n} دقائق` : `${n} دقيقة`;
-}
 
 function StepsForm({ steps, onClear, onStop, onSave }: { steps: { t: string; min?: number }[]; onClear?: () => void; onStop?: () => void; onSave: (s: { t: string; min?: number }[]) => void }) {
   const [s, setS] = useState(() => (steps.length ? steps : [{ t: "" }]).map((k: { t: string; min?: number }) => ({ t: k.t, min: String(k.min || "") })));

@@ -20,7 +20,7 @@ import { PickDuration } from "@/features/exam-ui/setup";
    ════════════════════════════════════════════════════════════ */
 export function ExamSetupSheet({ roomId, open, onClose, teacherUid }: { roomId: string; open: boolean; onClose: () => void; teacherUid: string }) {
   return (
-    <BottomSheet open={open} onClose={onClose} title="محاكاة البكالوريا" maxHeight="92vh">
+    <BottomSheet open={open} onClose={onClose} title="امتحان تجريبي" maxHeight="92vh">
       {open && <Setup roomId={roomId} onClose={onClose} teacherUid={teacherUid} />}
     </BottomSheet>
   );

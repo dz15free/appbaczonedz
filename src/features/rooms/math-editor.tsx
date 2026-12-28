@@ -97,7 +97,7 @@ export function MathEditor({
               role="tab"
               aria-selected={group === g.id}
               onClick={() => setGroup(g.id)}
-              className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+              className={`shrink-0 rounded-lg px-3 py-2 text-[13px] font-bold transition ${
                 group === g.id ? "bg-[var(--bz-blue)] text-white" : "text-text-muted hover:bg-primary/10 hover:text-primary"
               }`}
             >
@@ -114,7 +114,7 @@ export function MathEditor({
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => { if (taRef.current) insertAtCursor(taRef.current, sn, onChange); }}
               title={sn.title ?? sn.insert.slice(1, -1)}
-              className="grid h-7 min-w-7 place-items-center rounded-lg bg-border px-1.5 text-xs font-bold text-text-primary transition hover:bg-primary/10 hover:text-primary active:scale-90"
+              className="grid h-10 min-w-10 place-items-center rounded-lg bg-border px-2 text-[14.5px] font-bold text-text-primary transition hover:bg-primary/10 hover:text-primary active:scale-90"
             >
               {sn.label}
             </button>
@@ -124,7 +124,7 @@ export function MathEditor({
 
       {hasMath(value) && (
         <div className="mt-2 rounded-xl border border-border bg-background p-3">
-          <p className="mb-1 text-[11px] font-bold text-text-muted">{previewLabel}</p>
+          <p className="mb-1 text-[13px] font-bold text-text-muted">{previewLabel}</p>
           <MathText text={value} className="text-sm leading-relaxed text-text-primary" />
         </div>
       )}

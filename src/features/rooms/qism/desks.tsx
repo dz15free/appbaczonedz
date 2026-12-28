@@ -10,7 +10,7 @@ import type { RaisedHand } from "@/features/rooms/rooms";
 /* الطاولات: القسم كما يراه الأستاذ من مكانه. رافعو الأيدي أوّلاً. */
 
 export function Desks({
-  members, hands, mics, speaking, ownerId, myUid, mods, pens, openTalk, openPen, onPen, onGrant, onRevoke, onLower, onMod, onKick, onAll, max, peers,
+  members, hands, mics, speaking, ownerId, myUid, mods, pens, openTalk, openPen, onPen, onGrant, onRevoke, onLower, onMod, onKick, onAll, onInvite, max, peers,
 }: {
   members: PresenceMember[];
   hands: RaisedHand[];
@@ -30,6 +30,7 @@ export function Desks({
   onMod?: (uid: string) => void;
   onKick?: (uid: string) => void;
   onAll: () => void;
+  onInvite?: () => void;
   max: number;
   peers?: boolean;
 }) {
@@ -51,7 +52,7 @@ export function Desks({
   const rest = list.length - shown.length;
 
   if (list.length === 0) {
-    return <div className="q-desks q-desks-empty" data-tour="desks"><span>القسم فارغ الآن. {peers ? "أرسل الرابط إلى زملائك" : "أرسل الرابط إلى تلاميذك"} وسيظهرون هنا.</span></div>;
+    return <div className="q-desks q-desks-empty" data-tour="desks"><span>القسم فارغ الآن.</span>{onInvite && <button type="button" className="q-btn q-soft" onClick={onInvite}><Glyph name="link" size={18} />{peers ? "أرسل الرابط إلى زملائك" : "أرسل الرابط إلى تلاميذك"}</button>}</div>;
   }
   return (
     <div className="q-desks" data-tour="desks" role="group" aria-label={`الحاضرون: ${list.length}`}>

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faClock, faPlay, faPause, faRotateLeft, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { serverNow } from "@/features/rooms/server-now";
 import { getRoomOverlayRoot } from "@/features/rooms/room-overlay";
 import { setRoomTimer, listenRoomTimer, type RoomTimer as RTimer } from "@/features/rooms/rooms";
 
@@ -53,9 +54,11 @@ export function useTimerState(roomId: string) {
     if (!timer) { setRemaining(0); return; }
     if (!active) { setRemaining(Math.max(0, duration)); return; }
 
-    alarmFired.current = false;
+    /* يرنّ لمن عاش النهاية وحده: من دخل بعدها لا يفاجئه الصوت */
+    alarmFired.current = true;
     const tick = () => {
-      const rem = Math.max(0, duration - (Date.now() - startedAt) / 1000);
+      const rem = Math.max(0, duration - (serverNow() - startedAt) / 1000);
+      if (rem > 0) alarmFired.current = false;
       setRemaining(Math.ceil(rem));
       if (rem <= 0 && !alarmFired.current) { alarmFired.current = true; playAlarm(); }
     };
@@ -93,7 +96,7 @@ export function RoomTimerButton({ roomId, onOpen, open, onOpenChange, hideTrigge
   const { timer } = useTimerState(roomId);
 
   async function start(seconds: number) {
-    const t: RTimer = { duration: seconds, startedAt: Date.now(), active: true };
+    const t: RTimer = { duration: seconds, startedAt: serverNow(), active: true };
     if (label.trim()) t.label = label.trim();
     await setRoomTimer(roomId, t);
     setShowSetup(false); setLabel("");
@@ -202,7 +205,7 @@ export function RoomTimerDisplay({ roomId, isOwner, hidden = false }: { roomId: 
   const R = 26; const C = 2 * Math.PI * R;
 
   async function pause() { if (timer) await setRoomTimer(roomId, { ...timer, active: false, duration: remaining }); }
-  async function resume() { if (timer) await setRoomTimer(roomId, { ...timer, active: true, startedAt: Date.now() }); }
+  async function resume() { if (timer) await setRoomTimer(roomId, { ...timer, active: true, startedAt: serverNow() }); }
   async function reset() { await setRoomTimer(roomId, null); }
 
   if (mini) {

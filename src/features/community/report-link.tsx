@@ -85,7 +85,7 @@ export function ReportLinkButton({
       className="bz-report-btn"
     >
       <Icon name="warn" size={13} />
-      {state === "busy" ? "جارٍ الإرسال…" : "بلّغ: الرابط لا يعمل"}
+      {state === "busy" ? "جارٍ الإرسال…" : "الرابط لا يعمل؟ بلّغنا"}
     </button>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { getFullscreenHost, useFullscreenState } from "@/lib/fullscreen";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCircleCheck, faCircleExclamation, faCircleInfo } from "@fortawesome/free-solid-svg-icons";
 
@@ -59,7 +61,9 @@ export function Toaster() {
     return () => { listeners.delete(setList); };
   }, []);
 
-  return (
+  /* ملء الشاشة لا يرسم إلّا ما بداخله: الرسالة تنتقل إليه، وإلّا ضاعت */
+  const full = useFullscreenState();
+  const view = (
     <div className="bz-toaster" aria-live="polite" aria-atomic="false">
       {list.map((t) => (
         <div key={t.id} className={`bz-toast is-${t.tone}`} role={t.tone === "error" ? "alert" : "status"}>
@@ -69,4 +73,5 @@ export function Toaster() {
       ))}
     </div>
   );
+  return full ? createPortal(view, getFullscreenHost()) : view;
 }

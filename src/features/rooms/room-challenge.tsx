@@ -58,7 +58,7 @@ function ChallengeCountdown({ deadline }: { deadline: number }) {
   const mm = Math.floor(Math.abs(left) / 60);
   const ss = Math.abs(left) % 60;
   return (
-    <div className={`mt-2 flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold ${
+    <div className={`mt-2 flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-bold ${
       over || urgent ? "bg-[var(--bz-red-050)] text-[var(--bz-red)]" : "bg-[var(--bz-blue-050)] text-[var(--bz-blue-700)]"
     }`}>
       <Icon name="timer" size={14} />
@@ -203,7 +203,7 @@ export function StudentChallengeLayer({
           {/* مساحة الحل الخاصة */}
           {canEdit ? (
             <>
-              <label className="mt-4 block text-xs font-bold text-text-muted">مساحة حلّك (لا يراها إلا أنت و{boss})</label>
+              <label className="mt-4 block text-[13px] font-bold text-text-muted">مساحة حلّك (لا يراها إلا أنت و{boss})</label>
               <MathEditor
                 taRef={answerRef}
                 value={draft}
@@ -214,21 +214,21 @@ export function StudentChallengeLayer({
 
               {/* إرفاق الحلّ: صورة الورقة أو ملفّ */}
               <div className="mt-3 rounded-xl border border-border p-3">
-                <p className="mb-2 text-[11px] font-bold text-text-muted">
+                <p className="mb-2 text-[13px] font-bold text-text-muted">
                   حللت على ورقة؟ صوّرها وأرفقها — أو أرفق ملفّاً
                 </p>
                 {myAtt ? (
                   <div className="space-y-2">
                     <AttachmentView att={myAtt} compact />
                     <button onClick={() => { if (myAtt.url !== myAnswer?.attachment?.url) dropPaper(myAtt); setMyAtt(null); }}
-                      className="flex items-center gap-1.5 text-[11px] font-bold text-text-muted hover:text-danger">
+                      className="flex items-center gap-1.5 text-[13px] font-bold text-text-muted hover:text-danger">
                       <Icon name="trash" size={12} /> إزالة المرفق
                     </button>
                   </div>
                 ) : (
                   <PaperPick busy={uploading} pct={pct} label="أرفق صورة أو ملفّاً" onFile={pickAnswerFile} />
                 )}
-                {attErr && <p className="mt-1.5 text-[11px] font-bold text-danger">{attErr}</p>}
+                {attErr && <p className="mt-1.5 text-[13px] font-bold text-danger">{attErr}</p>}
               </div>
               <button
                 onClick={send}
@@ -253,7 +253,7 @@ export function StudentChallengeLayer({
           {/* أفضل حل يعرضه الأستاذ */}
           {challenge.showcase && (
             <div className="mt-4 rounded-2xl border border-amber-400/40 bg-amber-400/10 p-3.5">
-              <p className="flex items-center gap-2 text-xs font-bold text-amber-600">
+              <p className="flex items-center gap-2 text-[13px] font-bold text-amber-600">
                 <FontAwesomeIcon icon={faTrophy} className="h-3.5 w-3.5" />
                 أفضل حل — {challenge.showcase.name}
               </p>
@@ -323,9 +323,9 @@ export function CreateChallengeSheet({ roomId, open, onClose }: {
   }
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="تحدٍّ جديد" maxHeight="80vh">
+    <BottomSheet open={open} onClose={onClose} title="تمرين مباشر" maxHeight="80vh">
       <div className="pb-2">
-        <p className="px-1 text-xs leading-relaxed text-text-muted">
+        <p className="px-1 text-[13px] leading-relaxed text-text-muted">
           اكتب التمرين. سيحصل كل تلميذ على مساحة حل خاصة، وتصلك كل الحلول في لوحة واحدة.
         </p>
         <MathEditor
@@ -340,13 +340,13 @@ export function CreateChallengeSheet({ roomId, open, onClose }: {
 
         {/* المرفق */}
         <div className="mt-3 rounded-xl border border-border p-3">
-          <p className="mb-2 text-[11px] font-bold text-text-muted">
+          <p className="mb-2 text-[13px] font-bold text-text-muted">
             أرفق صورة التمرين أو ملفّاً (اختياري)
           </p>
           {att ? (
             <div className="flex items-center gap-2 rounded-lg bg-background p-2">
               <Icon name={att.kind === "image" ? "image" : "file"} size={15} className="text-primary" />
-              <span className="min-w-0 flex-1 truncate text-xs font-semibold">{att.name}</span>
+              <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{att.name}</span>
               <button onClick={() => { dropPaper(att); setAtt(null); }} aria-label="إزالة المرفق"
                 className="text-text-muted hover:text-danger">
                 <Icon name="close" size={14} />
@@ -355,18 +355,18 @@ export function CreateChallengeSheet({ roomId, open, onClose }: {
           ) : (
             <PaperPick busy={uploading} pct={pct} label="اختر صورة أو PDF أو Word" onFile={pickFile} />
           )}
-          {upErr && <p className="mt-1 text-[11px] font-bold text-danger">{upErr}</p>}
+          {upErr && <p className="mt-1 text-[13px] font-bold text-danger">{upErr}</p>}
         </div>
 
         {/* المؤقّت — مدمج مع التحدّي كما طلبت */}
         <div className="mt-3 rounded-xl border border-border p-3">
-          <p className="mb-2 text-[11px] font-bold text-text-muted">
+          <p className="mb-2 text-[13px] font-bold text-text-muted">
             وقت الحلّ (اختياري) — يظهر عدّ تنازلي لكل التلاميذ
           </p>
           <div className="flex flex-wrap gap-1.5">
             {[0, 5, 10, 15, 20, 30, 45].map((m) => (
               <button key={m} onClick={() => setMinutes(m)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                className={`rounded-lg px-2.5 py-1 text-[13px] font-bold transition ${
                   minutes === m
                     ? "bg-[var(--bz-blue)] text-white"
                     : "border border-border text-text-muted hover:border-primary hover:text-primary"
@@ -376,7 +376,7 @@ export function CreateChallengeSheet({ roomId, open, onClose }: {
             ))}
           </div>
         </div>
-        <p className="mt-2 px-1 text-[11px] text-text-muted">
+        <p className="mt-2 px-1 text-[13px] text-text-muted">
           بدء تحدٍّ جديد يمسح حلول التحدي السابق.
         </p>
         <button
@@ -432,10 +432,10 @@ export function TeacherChallengePanel({ roomId, memberCount }: {
       <div className="rounded-2xl border border-primary/20 bg-primary/5 p-3.5">
         <MathText text={challenge.question} className="text-sm font-semibold leading-relaxed text-text-primary" />
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary">
+          <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[13px] font-bold text-primary">
             {answers.length} من {Math.max(memberCount - 1, answers.length)} سلّموا
           </span>
-          <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+          <span className={`rounded-full px-2.5 py-1 text-[13px] font-bold ${
             challenge.open ? "bg-secondary/10 text-secondary" : "bg-border text-text-muted"
           }`}>
             {challenge.open ? "التسليم مفتوح" : "التسليم مغلق"}
@@ -445,21 +445,21 @@ export function TeacherChallengePanel({ roomId, memberCount }: {
           {challenge.open ? (
             <button
               onClick={() => closeChallenge(roomId)}
-              className="rounded-lg bg-warning/10 px-3 py-1.5 text-xs font-bold text-warning active:scale-95"
+              className="rounded-lg bg-warning/10 px-3 py-1.5 text-[13px] font-bold text-warning active:scale-95"
             >
               إغلاق التسليم
             </button>
           ) : null}
           <button
             onClick={async () => { if (await bzConfirm({ title: "إنهاء التحدي؟", body: "تُحذف كل حلول التلاميذ.", confirmLabel: "إنهاء", danger: true })) endChallenge(roomId); }}
-            className="rounded-lg bg-danger/10 px-3 py-1.5 text-xs font-bold text-danger active:scale-95"
+            className="rounded-lg bg-danger/10 px-3 py-1.5 text-[13px] font-bold text-danger active:scale-95"
           >
             إنهاء التحدي
           </button>
           {challenge.showcase && (
             <button
               onClick={() => showcaseAnswer(roomId, null)}
-              className="rounded-lg bg-border px-3 py-1.5 text-xs font-bold text-text-muted active:scale-95"
+              className="rounded-lg bg-border px-3 py-1.5 text-[13px] font-bold text-text-muted active:scale-95"
             >
               إخفاء أفضل حل
             </button>
@@ -488,11 +488,11 @@ export function TeacherChallengePanel({ roomId, memberCount }: {
                     {isShowcased && <Icon name="star" size={12} className="ml-1 inline text-[#D08217]" />}{a.name}
                   </span>
                   {scores[a.uid] != null && (
-                    <span className="shrink-0 rounded-full bg-amber-400/15 px-2 py-0.5 text-[11px] font-bold text-amber-600">
+                    <span className="shrink-0 rounded-full bg-amber-400/15 px-2 py-0.5 text-[13px] font-bold text-amber-600">
                       {scores[a.uid]}/5
                     </span>
                   )}
-                  <span className="shrink-0 text-[11px] text-text-muted">{open ? "▲" : "▼"}</span>
+                  <span className="shrink-0 text-[13px] text-text-muted">{open ? "▲" : "▼"}</span>
                 </button>
 
                 {open && (
@@ -509,13 +509,13 @@ export function TeacherChallengePanel({ roomId, memberCount }: {
                       </div>
                     )}
                     <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-bold text-text-muted">التقييم:</span>
+                      <span className="text-[13px] font-bold text-text-muted">التقييم:</span>
                       {[1, 2, 3, 4, 5].map((n) => (
                         <button
                           key={n}
                           onClick={() => setAnswerScore(roomId, a.uid, scores[a.uid] === n ? null : n)}
                           aria-label={`تقييم ${n}`}
-                          className={`grid h-7 w-7 place-items-center rounded-lg text-xs font-bold transition active:scale-90 ${
+                          className={`grid h-7 w-7 place-items-center rounded-lg text-[13px] font-bold transition active:scale-90 ${
                             (scores[a.uid] ?? 0) >= n ? "bg-amber-400/20 text-amber-600" : "bg-border text-text-muted"
                           }`}
                         >
@@ -524,7 +524,7 @@ export function TeacherChallengePanel({ roomId, memberCount }: {
                       ))}
                       <button
                         onClick={() => showcaseAnswer(roomId, isShowcased ? null : a)}
-                        className={`mr-auto flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition active:scale-95 ${
+                        className={`mr-auto flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-bold transition active:scale-95 ${
                           isShowcased ? "bg-border text-text-muted" : "bg-secondary/10 text-secondary"
                         }`}
                       >

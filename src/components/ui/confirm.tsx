@@ -15,6 +15,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { getFullscreenHost } from "@/lib/fullscreen";
 
 type ConfirmOptions = {
   title: string;
@@ -35,7 +36,7 @@ type PromptOptions = ConfirmOptions & {
 function mount<T>(render: (done: (v: T) => void) => React.ReactNode): Promise<T> {
   return new Promise<T>((resolve) => {
     const host = document.createElement("div");
-    (document.fullscreenElement ?? document.body).appendChild(host);
+    getFullscreenHost().appendChild(host);
     const root = createRoot(host);
     const done = (v: T) => {
       resolve(v);

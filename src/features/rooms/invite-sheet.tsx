@@ -4,8 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faMagnifyingGlass, faCheck, faPaperPlane, faUserGroup, faXmark, faCircleCheck,
+  faMagnifyingGlass, faCheck, faPaperPlane, faXmark, faCircleCheck, faCopy, faShareNodes,
 } from "@fortawesome/free-solid-svg-icons";
+import { toast } from "@/components/ui/toast";
+import { bzPrompt } from "@/components/ui/confirm";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { LiveAvatar } from "@/components/ui/live-avatar";
 import { useAuth } from "@/features/auth/auth-provider";
@@ -52,11 +54,14 @@ export function InviteSheet({
   onClose,
   roomId,
   roomName,
+  path,
 }: {
   open: boolean;
   onClose: () => void;
   roomId: string;
   roomName: string;
+  /** رابط آخر غير رابط الغرفة: صفحة البيع للغرفة المدفوعة */
+  path?: string;
 }) {
   const { user } = useAuth();
   const profile = useProfile(user?.uid);
@@ -111,6 +116,20 @@ export function InviteSheet({
     });
   }
 
+  /* الرابط أوّلاً: تلاميذ الأستاذ في مجموعة واتساب أو تيليغرام، لا في قائمة
+     أصدقائه. كانت النافذة تقول «انسخ الرابط» ولا رابط فيها. */
+  const url = typeof window === "undefined" ? "" : `${window.location.origin}${path ?? `/rooms/${roomId}`}`;
+  const copy = () => {
+    const ask = () => void bzPrompt({ title: "رابط القسم", defaultValue: url, readOnly: true });
+    if (!navigator.clipboard) { ask(); return; }
+    navigator.clipboard.writeText(url).then(() => toast.success("نُسخ الرابط")).catch(ask);
+  };
+  const share = () => {
+    if (navigator.share) { navigator.share({ title: roomName, text: `ادخل إلى القسم: ${roomName}`, url }).catch(() => {}); return; }
+    window.open(`https://wa.me/?text=${encodeURIComponent(`ادخل إلى القسم: ${roomName}\n${url}`)}`, "_blank", "noopener");
+  };
+  const canShare = typeof navigator !== "undefined" && !!navigator.share;
+
   async function send() {
     if (!user || picked.size === 0 || sending) return;
     const me = profile?.name || user.displayName || "صديقك";
@@ -149,8 +168,21 @@ export function InviteSheet({
   }
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="دعوة أصدقاء إلى الغرفة">
+    <BottomSheet open={open} onClose={onClose} title="الدعوة إلى القسم">
       <div className="space-y-3">
+        <div className="rounded-2xl bg-primary/[0.07] p-3">
+          <p dir="ltr" className="select-all truncate rounded-xl bg-surface px-3 py-2.5 text-center text-[14px] font-semibold text-text">{url.replace(/^https?:\/\//, "")}</p>
+          <div className="mt-2 flex gap-2">
+            <button type="button" onClick={share} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-[15px] font-bold text-white transition active:scale-[0.98]">
+              <FontAwesomeIcon icon={faShareNodes} className="h-4 w-4" />{canShare ? "إرسال الرابط" : "إرسال في واتساب"}
+            </button>
+            <button type="button" onClick={copy} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-surface px-5 text-[15px] font-bold text-primary transition active:scale-[0.98]">
+              <FontAwesomeIcon icon={faCopy} className="h-4 w-4" />نسخ
+            </button>
+          </div>
+        </div>
+        {friends.length > 0 && <p className="px-1 pt-1 text-[14px] font-bold text-text">أو ادعُ أصدقاءك في المنصّة</p>}
+
         {/* نتيجة الإرسال — تبقى ظاهرة حتى يُغلق الدرج */}
         {sentCount !== null && (
           <div
@@ -170,25 +202,9 @@ export function InviteSheet({
         )}
 
         {friends.length === 0 ? (
-          /* لا أصدقاء: نُرشد إلى المكان الذي يُضافون منه بدل قائمة فارغة */
-          <div className="rounded-xl border border-border bg-surface p-5 text-center">
-            <FontAwesomeIcon icon={faUserGroup} className="h-8 w-8 text-text-muted opacity-30" />
-            <p className="mt-2.5 text-[13.5px] font-bold text-text">لا أصدقاء في قائمتك بعد</p>
-            <p className="mt-1 text-[12.5px] text-text-muted">
-              أضف أصدقاءك أوّلاً لتستطيع دعوتهم بضغطة واحدة.
-            </p>
-            <Link
-              href="/community?tab=people"
-              onClick={onClose}
-              className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg bg-gradient-primary px-4 text-[13px] font-extrabold text-white"
-            >
-              <FontAwesomeIcon icon={faUserGroup} className="h-3.5 w-3.5" />
-              ابحث عن أصدقاء
-            </Link>
-            <p className="mt-3 text-[12px] text-text-muted">
-              أو انسخ رابط الغرفة وأرسله من «مشاركة الرابط».
-            </p>
-          </div>
+          <p className="px-1 pb-1 text-[13.5px] leading-relaxed text-text-muted">
+            أرسل الرابط إلى تلاميذك في واتساب أو تيليغرام. وأصدقاؤك في المنصّة تدعوهم من هنا بضغطة: <Link href="/community?tab=people" onClick={onClose} className="font-bold text-primary underline underline-offset-4">أضف أصدقاء</Link>.
+          </p>
         ) : (
           <>
             {/* البحث + تحديد الكل */}
@@ -216,7 +232,7 @@ export function InviteSheet({
             </div>
 
             {term && (
-              <p className="text-[11.5px] text-text-muted">
+              <p className="text-[13px] text-text-muted">
                 «تحديد الكل» يشمل نتائج البحث المعروضة ({selectable.length}) فقط.
               </p>
             )}
@@ -254,7 +270,7 @@ export function InviteSheet({
                             {f.name}
                           </span>
                           {already && (
-                            <span className="shrink-0 text-[11px] font-bold text-emerald-600">
+                            <span className="shrink-0 text-[13px] font-bold text-emerald-600">
                               دُعي
                             </span>
                           )}

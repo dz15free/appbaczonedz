@@ -49,6 +49,7 @@ const P = {
   marker: '<path d="M14 4l6 6-8 8H6v-6zM4 21h10"/>',
   note: '<path d="M5 4h14v10l-5 5H5zM14 19v-5h5"/>',
   text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
+  laser: '<circle cx="8" cy="16" r="2.6" fill="currentColor"/><path d="M11.5 12.5 20 4M8 9.500v-2M3.500 11.500l1.400 1.400M1.500 16h2M12.500 16h2M8 20.500v2M11.200 19.200l1.300 1.300M4.800 19.200l-1.300 1.300"/>',
   pointer: '<path d="M6 4l12 8-5.5 1.200L10 19z"/>',
   screen: '<path d="M3 5h18v11H3zM8 20h8M12 16v4"/>',
   file: '<path d="M6 3h8l4 4v14H6zM14 3v4h4"/>',

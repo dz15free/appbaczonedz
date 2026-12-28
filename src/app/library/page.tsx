@@ -176,7 +176,7 @@ export default function LibraryPage() {
           <FontAwesomeIcon icon={faSearch} className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث عن ملخّص..." className="h-10 w-full rounded-xl border border-border bg-surface pr-10 pl-4 text-sm outline-none focus:border-primary" />
         </div>
-        <div className="mb-4 flex flex-wrap gap-2">
+        <div className="bz-chips-row mb-4 flex flex-wrap gap-2">
           {SUBJECTS.map((s) => (
             <button key={s.id} onClick={() => setSubFilter(s.id)}
               className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${subFilter === s.id ? "bg-gradient-primary text-white" : "border border-border text-text-muted hover:border-primary hover:text-primary"}`}>

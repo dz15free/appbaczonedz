@@ -83,7 +83,7 @@ export function QuestionCard({ roomId, questions, onBoard, onAll, calm }: Teache
 /* ── عند الأستاذ: كلّ الأسئلة ── */
 export function QuestionsPanel({ roomId, questions, onBoard }: TeacherProps) {
   const now = Date.now();
-  if (!questions.length) return <p className="q-qnone">لا أسئلة بعد. يرسلها التلاميذ من «المزيد»، دون أن تظهر أسماؤهم، وتراها هنا وفوق السبورة.</p>;
+  if (!questions.length) return <p className="q-qnone">لا أسئلة بعد. يرسلها التلاميذ من «أدواتي»، دون أن تظهر أسماؤهم، وتراها هنا وفوق السبورة.</p>;
   const list = [...questions].sort((a, b) => Number(!!a.answered) - Number(!!b.answered) || (a.answered ? b.at - a.at : a.at - b.at));
   return (
     <div className="q-qlist">

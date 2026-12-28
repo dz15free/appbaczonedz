@@ -50,14 +50,14 @@ export default function NewCoursePage() {
   return (
     <AppShell>
       <section className="mx-auto max-w-3xl px-4 py-4 pb-32">
-        <div className="mb-4 flex items-center gap-3">
+        <div data-app-hide="" className="mb-4 flex items-center gap-3">
           <Link href="/courses/teach" aria-label="رجوع"
             className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-text-muted transition hover:bg-primary/10 hover:text-primary">
             <FontAwesomeIcon icon={faArrowRight} className="h-4 w-4" />
           </Link>
           <div>
             <h1 className="font-display text-xl font-extrabold">إنشاء دورة جديدة</h1>
-            <p className="text-[11.5px] text-text-muted">احفظ مسوّدتك في أي لحظة — لا شيء يضيع.</p>
+            <p className="text-[13px] text-text-muted">احفظ مسوّدتك في أي لحظة — لا شيء يضيع.</p>
           </div>
         </div>
 

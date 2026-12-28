@@ -21,7 +21,7 @@ import { Recordings } from "@/features/rooms/recording/recordings";
 
 type Mic = "ok" | "denied" | "ask" | "none";
 
-export function Door({ room, name, onEnter, onBack }: { room: Room; name: string; onEnter: () => void; onBack: () => void }) {
+export function Door({ room, name, mine, onEnter, onBack }: { room: Room; name: string; /** صاحب الغرفة أمام بابه: كلام له لا للتلميذ */ mine?: boolean; onEnter: () => void; onBack: () => void }) {
   const [mic, setMic] = useState<Mic>("ask");
   const [online, setOnline] = useState<boolean | null>(null);
   const [slow, setSlow] = useState(false);
@@ -103,14 +103,14 @@ export function Door({ room, name, onEnter, onBack }: { room: Room; name: string
     <main className="q-room q-door">
       <button type="button" className="q-door-back" onClick={onBack}><Glyph name="out" />كلّ الغرف</button>
       <div className="q-door-board">
-        {soon ? <><span className="q-ch-b">تبدأ الحصّة بعد</span><strong dir="ltr" className="q-door-clock">{clock}</strong></> : <span className="q-ch-b">{subject || "مرحباً بك"}</span>}
+        {soon ? <><span className="q-ch-b">تبدأ الحصّة بعد</span><strong dir="ltr" className="q-door-clock">{clock}</strong></> : <span className="q-ch-b">{subject || (mine ? "قسمك جاهز" : "مرحباً بك")}</span>}
         <h1>{room.name}</h1>
-        <span>حضّر كرّاساً وقلماً</span>
+        <span>{mine ? "جرّب صوتك، ثمّ ابدأ" : "حضّر كرّاساً وقلماً"}</span>
       </div>
       <section className="q-door-side">
         <div className="q-door-who">
           <LiveAvatar uid={room.ownerId} name={room.ownerName || "؟"} size="lg" />
-          <div><strong>{room.ownerName || "صاحب القسم"} <OwnerRoleTag role={room.ownerRole} uid={room.ownerId} /></strong><span>{here === null ? subject : <b className="q-pres" data-s={!here ? "out" : status === "busy" || status === "brb" ? status : "in"}>{!here ? "خارج القسم الآن" : status === "brb" ? "عودة بعد قليل" : status === "busy" ? "انشغال قصير" : "في القسم الآن"}</b>}</span></div>
+          <div><strong>{room.ownerName || "صاحب القسم"} <OwnerRoleTag role={room.ownerRole} uid={room.ownerId} /></strong>{mine ? <span>هذا قسمك</span> : <span>{here === null ? subject : <b className="q-pres" data-s={!here ? "out" : status === "busy" || status === "brb" ? status : "in"}>{!here ? "خارج القسم الآن" : status === "brb" ? "عودة بعد قليل" : status === "busy" ? "انشغال قصير" : "في القسم الآن"}</b>}</span>}</div>
         </div>
         <ul>
           <li>
@@ -135,7 +135,7 @@ export function Door({ room, name, onEnter, onBack }: { room: Room; name: string
         >
           ادخل إلى القسم
         </button>
-        <p>تدخل باسم {name}.</p>
+        {!mine && <p>تدخل باسم {name}.</p>}
         {teacherRoom && <Recordings roomId={room.id} subject={room.subject} title="حصص مسجّلة" bare />}
       </section>
     </main>

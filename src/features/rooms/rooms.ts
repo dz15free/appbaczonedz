@@ -449,7 +449,16 @@ export interface RoomPoll {
   votes: Record<string, number>;
   open: boolean;
   createdAt: number;
+  /** النتيجة معروضة للجميع بعد التصويت، ومعها الجواب الصحيح إن حُدّد */
+  show?: boolean;
+  answer?: number;
 }
+
+export const showPoll = (roomId: string, answer: number) =>
+  update(ref(rtdb, `roomLive/${roomId}/poll`), { open: false, show: true, answer: answer >= 0 ? answer : null });
+export const clearPoll = (roomId: string) => set(ref(rtdb, `roomLive/${roomId}/poll`), null);
+export const reopenPoll = (roomId: string, p: RoomPoll) =>
+  set(ref(rtdb, `roomLive/${roomId}/poll`), { question: p.question, options: p.options, open: true, createdAt: Date.now() });
 
 export async function createPoll(roomId: string, question: string, options: string[]) {
   await set(ref(rtdb, `roomLive/${roomId}/poll`), {

@@ -104,6 +104,8 @@ export interface RoomStageProps {
     kitOpen: boolean;
     onToggleKit?: () => void;
     onRewind?: (on: boolean) => void;
+    /** ملء الشاشة للغرفة كلّها لا للسبورة وحدها: تبقى الأسئلة والأزرار ظاهرة */
+    full?: { on: boolean; toggle: () => void };
   };
   onVideoEnded?: () => void;
   onVideoPicking?: (open: boolean) => void;
@@ -406,7 +408,7 @@ export function RoomStage({
             canClear={isPrivileged}
             roomName={roomName}
             subject={subject}
-            {...(board ? { look: "night" as const, apiRef: board.apiRef, kitOpen: board.kitOpen, onToggleKit: board.onToggleKit, onRewind: board.onRewind, quick: board.quick, onEditMath: board.onEditMath } : {})}
+            {...(board ? { look: "night" as const, apiRef: board.apiRef, kitOpen: board.kitOpen, onToggleKit: board.onToggleKit, onRewind: board.onRewind, quick: board.quick, onEditMath: board.onEditMath, full: board.full } : {})}
           />
         </Pane>
       )}

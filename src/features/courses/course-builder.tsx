@@ -153,6 +153,24 @@ export function CourseBuilder({ course, content, teacher }: BuilderProps) {
   const lessonErrors = Object.entries(errors).filter(([k]) => k.startsWith("lesson-")).map(([, v]) => v);
   const valid = Object.keys(errors).length === 0;
 
+  /* الخطأ يظهر بعد المحاولة لا قبلها: كانت الصفحة تفتح على حقول حمراء
+     والأستاذ لم يكتب حرفاً بعد */
+  const [tried, setTried] = useState<ReadonlySet<number>>(() => new Set(course ? [1, 2, 3] : []));
+  const top = useRef<HTMLDivElement>(null);
+  const bad = (n: number) => Object.keys(errors).some((k) => (["title", "shortDesc", "subject", "branches"].includes(k) ? 1 : ["price", "oldPrice"].includes(k) ? 2 : 3) === n);
+  const shown: Record<string, string> = tried.has(step) ? errors : {};
+  function go(n: number) {
+    setTried((t) => new Set([...t, step, ...(n > 3 ? [1, 2, 3] : [])]));
+    if (n === step) return;
+    setStep(n);
+    top.current?.scrollIntoView({ block: "start" });
+  }
+  function next() {
+    if (step > 3 || !bad(step)) { go(Math.min(5, step + 1)); return; }
+    go(step);
+    window.setTimeout(() => top.current?.querySelector("[data-bad]")?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
+  }
+
   /* بعد اكتمال رفع فيديو تُحفظ المسوّدة فوراً، فلا يضيع مرجع الملفّ إن
      أُغلقت الصفحة. الأثر يعمل بعد تحديث المسوّدة، فيحفظ نسختها الجديدة. */
   useEffect(() => {
@@ -311,7 +329,7 @@ export function CourseBuilder({ course, content, teacher }: BuilderProps) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="scroll-mt-20 space-y-4" ref={top}>
       {live && (
         <div className="flex items-start gap-2.5 rounded-2xl border border-emerald-500/30 bg-emerald-500/8 p-3.5 text-[12.5px] leading-relaxed text-text-primary">
           <FontAwesomeIcon icon={faCircleInfo} className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
@@ -326,20 +344,22 @@ export function CourseBuilder({ course, content, teacher }: BuilderProps) {
         {STEPS.map((s) => (
           <li key={s.id} className="shrink-0">
             <button
-              onClick={() => setStep(s.id)}
+              onClick={() => go(s.id)}
               aria-current={step === s.id ? "step" : undefined}
               className={`flex items-center gap-2 rounded-full px-3.5 py-2 text-[12px] font-extrabold transition ${
                 step === s.id
                   ? "bg-gradient-primary text-white"
+                  : tried.has(s.id) && bad(s.id)
+                    ? "border border-danger/40 bg-danger/10 text-danger"
                   : step > s.id
                     ? "border border-emerald-500/40 bg-emerald-500/10 text-emerald-600"
                     : "border border-border bg-surface text-text-muted hover:text-primary"
               }`}
             >
               <span className={`grid h-5 w-5 place-items-center rounded-full text-[10px] ${
-                step === s.id ? "bg-white/25" : step > s.id ? "bg-emerald-500/20" : "bg-border"
+                step === s.id ? "bg-white/25" : step > s.id && !bad(s.id) ? "bg-emerald-500/20" : "bg-border"
               }`}>
-                {step > s.id ? <FontAwesomeIcon icon={faCheck} className="h-2.5 w-2.5" /> : s.id}
+                {step > s.id && !bad(s.id) ? <FontAwesomeIcon icon={faCheck} className="h-2.5 w-2.5" /> : s.id}
               </span>
               {s.label}
             </button>
@@ -350,16 +370,16 @@ export function CourseBuilder({ course, content, teacher }: BuilderProps) {
       {/* ══ الخطوة ١ — المعلومات ══ */}
       {step === 1 && (
         <Panel title="المعلومات الأساسية" hint="ما يراه التلميذ أوّلاً في بطاقة الدورة.">
-          <Field label="اسم الدورة" error={errors.title} required>
+          <Field label="اسم الدورة" error={shown.title} required>
             <input value={draft.title} onChange={(e) => set("title", e.target.value)}
               maxLength={160} placeholder="مثال: الدوال العددية — من الصفر إلى البكالوريا"
-              className={inputCls(errors.title)} />
+              className={inputCls(shown.title)} />
           </Field>
 
-          <Field label="وصف مختصر" error={errors.shortDesc} required
+          <Field label="وصف مختصر" error={shown.shortDesc} required
             hint="سطر أو سطران يظهران في البطاقة ونتائج البحث.">
             <textarea value={draft.shortDesc} onChange={(e) => set("shortDesc", e.target.value)}
-              rows={2} maxLength={300} className={inputCls(errors.shortDesc, true)} />
+              rows={2} maxLength={300} className={inputCls(shown.shortDesc, true)} />
           </Field>
 
           <Field label="وصف كامل" hint="اشرح ما تغطّيه الدورة ومنهجك فيها.">
@@ -378,8 +398,8 @@ export function CourseBuilder({ course, content, teacher }: BuilderProps) {
             )}
           </Field>
 
-          <Field label="المادة" error={errors.subject} required>
-            <select value={draft.subject} onChange={(e) => set("subject", e.target.value)} className={inputCls(errors.subject)}>
+          <Field label="المادة" error={shown.subject} required>
+            <select value={draft.subject} onChange={(e) => set("subject", e.target.value)} className={inputCls(shown.subject)}>
               <option value="">اختر المادة</option>
               {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
@@ -388,7 +408,7 @@ export function CourseBuilder({ course, content, teacher }: BuilderProps) {
           {/* الشُّعب — اختيار متعدّد حقيقي */}
           <Field
             label={`الشُّعب المستهدَفة${allBranches ? " — الجميع" : ` — ${selected.length} ${selected.length === 1 ? "شعبة" : "شعب"}`}`}
-            error={errors.branches}
+            error={shown.branches}
             required
             hint="اضغط على كل شعبة تريدها — يمكنك اختيار شعبتين أو ثلاث أو أكثر، أو «كل الشعب».">
             <div className="flex flex-wrap gap-2">
@@ -450,16 +470,16 @@ export function CourseBuilder({ course, content, teacher }: BuilderProps) {
 
           {draft.type === "paid" && (
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <Field label="السعر (دج)" error={errors.price} required>
+              <Field label="السعر (دج)" error={shown.price} required>
                 <input type="number" min={75} inputMode="numeric"
                   value={draft.price ?? ""} onChange={(e) => set("price", Number(e.target.value) || undefined)}
-                  placeholder="1500" className={inputCls(errors.price)} />
+                  placeholder="1500" className={inputCls(shown.price)} />
               </Field>
-              <Field label="السعر السابق (اختياري)" error={errors.oldPrice}
+              <Field label="السعر السابق (اختياري)" error={shown.oldPrice}
                 hint="يظهر مشطوباً بجانب السعر الحالي.">
                 <input type="number" min={0} inputMode="numeric"
                   value={draft.oldPrice ?? ""} onChange={(e) => set("oldPrice", Number(e.target.value) || undefined)}
-                  placeholder="2500" className={inputCls(errors.oldPrice)} />
+                  placeholder="2500" className={inputCls(shown.oldPrice)} />
               </Field>
             </div>
           )}
@@ -475,8 +495,8 @@ export function CourseBuilder({ course, content, teacher }: BuilderProps) {
       {/* ══ الخطوة ٣ — المحتوى ══ */}
       {step === 3 && (
         <Panel title="محتوى الدورة" hint="أقسام، وداخل كل قسم دروس. رتّبها كما يتعلّمها التلميذ.">
-          {errors.lessons && <Alert text={errors.lessons} />}
-          {errors.sections && <Alert text={errors.sections} />}
+          {shown.lessons && <Alert text={shown.lessons} />}
+          {shown.sections && <Alert text={shown.sections} />}
 
           <div className="space-y-3">
             {draft.sections.map((s, si) => (
@@ -507,7 +527,7 @@ export function CourseBuilder({ course, content, teacher }: BuilderProps) {
                       index={li}
                       total={(s.lessons ?? []).length}
                       content={draft.content[l.id] ?? {}}
-                      error={errors[`lesson-${l.id}`]}
+                      error={shown[`lesson-${l.id}`]}
                       onPatch={(p) => patchLesson(s.id, l.id, p)}
                       onContent={(p) => patchContent(l.id, p)}
                       courseId={courseId}
@@ -672,9 +692,9 @@ export function CourseBuilder({ course, content, teacher }: BuilderProps) {
       )}
 
       {/* شريط الإجراءات */}
-      <div className="sticky bottom-[76px] z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface/95 p-2.5 backdrop-blur lg:bottom-3">
+      <div data-buildbar="" className="sticky bottom-[76px] z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface/95 p-2.5 backdrop-blur lg:bottom-3">
         <button
-          onClick={() => setStep((s) => Math.max(1, s - 1))}
+          onClick={() => go(Math.max(1, step - 1))}
           disabled={step === 1}
           className="flex items-center gap-1.5 rounded-xl border border-border px-3.5 py-2.5 text-[12.5px] font-extrabold text-text-muted transition hover:border-primary hover:text-primary disabled:opacity-40"
         >
@@ -702,7 +722,7 @@ export function CourseBuilder({ course, content, teacher }: BuilderProps) {
         </span>
 
         <button
-          onClick={() => setStep((s) => Math.min(5, s + 1))}
+          onClick={next}
           disabled={step === 5}
           className="flex items-center gap-1.5 rounded-xl bg-gradient-primary px-4 py-2.5 text-[12.5px] font-extrabold text-white transition disabled:opacity-40"
         >
@@ -889,19 +909,19 @@ function Field({
 }: { label: string; hint?: string; error?: string; required?: boolean; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[12px] font-extrabold text-text-primary">
+      <span className="mb-1 block text-[14px] font-extrabold text-text-primary">
         {label} {required && <span className="text-danger">*</span>}
       </span>
-      {hint && <span className="mb-1.5 block text-[11px] leading-relaxed text-text-muted">{hint}</span>}
+      {hint && <span className="mb-1.5 block text-[13px] leading-relaxed text-text-muted">{hint}</span>}
       {children}
-      {error && <span className="mt-1 block text-[11px] font-bold text-danger">{error}</span>}
+      {error && <span data-bad="" className="mt-1 block text-[13px] font-bold text-danger">{error}</span>}
     </label>
   );
 }
 
 function Alert({ text }: { text: string }) {
   return (
-    <p className="mb-2 flex items-center gap-2 rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-[11.5px] font-bold text-danger">
+    <p data-bad="" className="mb-2 flex items-center gap-2 rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-[13px] font-bold text-danger">
       <FontAwesomeIcon icon={faTriangleExclamation} className="h-3 w-3" /> {text}
     </p>
   );
@@ -927,7 +947,7 @@ function IconBtn({
 }
 
 function inputCls(error?: string, area = false) {
-  return `w-full rounded-xl border bg-background px-3 text-[13.5px] outline-none transition ${
+  return `w-full rounded-xl border bg-background px-3 text-[16px] outline-none transition ${
     area ? "resize-y py-2.5" : "h-11"
   } ${error ? "border-danger/60 focus:border-danger" : "border-border focus:border-primary"}`;
 }

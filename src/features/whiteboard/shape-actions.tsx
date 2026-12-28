@@ -6,6 +6,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faLayerGroup, faCopy, faRobot, faTrash, faCheck,
 } from "@fortawesome/free-solid-svg-icons";
+import { bzConfirm } from "@/components/ui/confirm";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Icon } from "@/components/ui/icon";
 import { saveFlashcard } from "@/features/study/save-flashcard";
@@ -77,10 +78,14 @@ export function ShapeActionsSheet({
       .catch(() => {});
   }
 
-  function askAi() {
+  /* كان الزرّ يُخرج التلميذ من الحصّة بلا إنذار. في المتصفّح تُفتح الخبّاشة
+     في لسان آخر والقسم باقٍ، وفي التطبيق (لا ألسنة فيه) نسأله أوّلاً. */
+  async function askAi() {
     if (!shape?.text) return;
-    // نمرّر السؤال عبر الرابط — صفحة الخبّاشة تلتقطه
-    router.push(`/aibot?q=${encodeURIComponent(`اشرح لي هذا: ${shape.text}`)}`);
+    const url = `/aibot?q=${encodeURIComponent(`اشرح لي هذا: ${shape.text}`)}`;
+    if (document.documentElement.dataset.app !== "1") { window.open(url, "_blank", "noopener"); onClose(); return; }
+    onClose();
+    if (await bzConfirm({ title: "الخروج إلى الخبّاشة؟", body: "ستترك القسم الآن، ويمكنك العودة إليه متى شئت.", confirmLabel: "اسأل الخبّاشة", cancelLabel: "ابقَ في القسم" })) router.push(url);
   }
 
   return (
@@ -91,7 +96,7 @@ export function ShapeActionsSheet({
       maxHeight="80vh"
     >
       {done && (
-        <p className="mb-2 rounded-xl bg-secondary/10 px-3 py-2 text-center text-xs font-bold text-secondary">
+        <p className="mb-2 rounded-xl bg-secondary/10 px-3 py-2 text-center text-[13.5px] font-bold text-secondary">
           {done}
         </p>
       )}
@@ -112,7 +117,7 @@ export function ShapeActionsSheet({
           )}
           {canMark && onMark && (
             <div className="rounded-2xl border border-border p-2.5">
-              <p className="mb-2 px-1 text-[11px] font-bold text-text-muted">
+              <p className="mb-2 px-1 text-[13px] font-bold text-text-muted">
                 تعليم العنصر — تنتقل العلامة إلى بطاقات التلاميذ
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -122,7 +127,7 @@ export function ShapeActionsSheet({
                     <button
                       key={t.id}
                       onClick={() => { onMark(active ? null : t.id); flash(active ? "أُزيلت العلامة" : t.label); }}
-                      className="flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-bold transition active:scale-95"
+                      className="flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[13px] font-bold transition active:scale-95"
                       style={
                         active
                           ? { background: `${t.color}1f`, borderColor: t.color, color: t.color }
@@ -147,14 +152,14 @@ export function ShapeActionsSheet({
             />
           )}
           {!isText && (
-            <p className="px-2 pt-2 text-[11px] leading-relaxed text-text-muted">
-              هذا رسم لا نصّ فيه، فلا يمكن نسخه أو سؤال الخبّاشة عنه بعد.
+            <p className="px-2 pt-2 text-[13px] leading-relaxed text-text-muted">
+              هذا رسم لا نصّ فيه، فلا يمكن نسخه أو سؤال الخبّاشة عنه.
             </p>
           )}
         </div>
       ) : (
         <div className="pb-2">
-          <label className="block text-xs font-bold text-text-muted">وجه البطاقة (السؤال)</label>
+          <label className="block text-[13.5px] font-bold text-text-muted">وجه البطاقة (السؤال)</label>
           <textarea
             value={front}
             onChange={(e) => setFront(e.target.value)}
@@ -165,7 +170,7 @@ export function ShapeActionsSheet({
             className="mt-1 w-full resize-y rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
           />
 
-          <label className="mt-3 block text-xs font-bold text-text-muted">ظهر البطاقة (الجواب)</label>
+          <label className="mt-3 block text-[13.5px] font-bold text-text-muted">ظهر البطاقة (الجواب)</label>
           <textarea
             value={back}
             onChange={(e) => setBack(e.target.value)}
@@ -214,7 +219,7 @@ function Row({ icon, label, hint, onClick, danger }: {
       </span>
       <span className="min-w-0 flex-1">
         <span className={`block text-sm font-bold ${danger ? "text-danger" : "text-text-primary"}`}>{label}</span>
-        {hint && <span className="block text-[11px] text-text-muted">{hint}</span>}
+        {hint && <span className="block text-[13px] text-text-muted">{hint}</span>}
       </span>
     </button>
   );

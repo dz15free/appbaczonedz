@@ -98,14 +98,14 @@ export default function TeacherCoursesPage() {
     <AppShell>
       <section className="mx-auto max-w-4xl px-4 py-4">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <div data-app-hide="" className="flex items-center gap-3">
             <button onClick={() => router.back()} aria-label="رجوع"
               className="grid h-10 w-10 place-items-center rounded-xl text-text-muted transition hover:bg-primary/10 hover:text-primary">
               <FontAwesomeIcon icon={faArrowRight} className="h-4 w-4" />
             </button>
             <div>
               <h1 className="font-display text-xl font-extrabold">دوراتي التعليمية</h1>
-              <p className="text-[11.5px] text-text-muted">
+              <p className="text-[13px] text-text-muted">
                 {(courses ?? []).length} دورة · {counts.published ?? 0} منشورة
               </p>
             </div>
@@ -127,7 +127,7 @@ export default function TeacherCoursesPage() {
           </div>
         )}
 
-        <div className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1">
+        {(courses ?? []).length > 0 && <div className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1">
           {FILTERS.map((f) => (
             <button key={f.id} onClick={() => setFilter(f.id)}
               className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-[12px] font-extrabold transition ${
@@ -139,7 +139,7 @@ export default function TeacherCoursesPage() {
               ) : null}
             </button>
           ))}
-        </div>
+        </div>}
 
         {courses === null ? (
           <p className="py-14 text-center text-sm text-text-muted">جارٍ التحميل…</p>
