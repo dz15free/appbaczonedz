@@ -147,8 +147,8 @@ export function ChalkTray(p: ChalkTrayProps) {
         )}
         <span className="bz-tr-gap" />
         {p.tall && (
-          <button type="button" className="bz-tr-btn" onClick={p.onZoom} aria-label={p.zoomed ? "السبورة كاملة" : "كبّر السبورة"}>
-            <Glyph name="full" />
+          <button type="button" className="bz-tr-btn" onClick={p.onZoom} aria-label={p.zoomed ? "السبورة كاملة" : "كبّر السبورة"} title={p.zoomed ? "السبورة كاملة" : "كبّر السبورة"}>
+            <Glyph name={p.zoomed ? "zoomout" : "zoomin"} />
           </button>
         )}
         <div className="bz-tr-pages" role="group" aria-label="الألواح">

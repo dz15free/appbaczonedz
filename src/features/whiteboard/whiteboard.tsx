@@ -1218,6 +1218,8 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
   const [topGap, setTopGap] = useState(0);
   /** عرض الإطار حين يكون أطول من السبورة بوضوح (هاتف أو لوحيّ واقف)، وإلّا 0 */
   const [tallW, setTallW] = useState(0);
+  /* لوح لم يصل بعدُ يشبه لوحاً مُسح: نقول إنّه يُحمَّل */
+  const [arriving, setArriving] = useState(false);
   const squeezed = useRef<{ px: number; cx: number; cy: number } | null>(null);
   /* يُقرأ بعد التركيب لا في أوّل رسم: قراءته على الخادم تُنتج HTML
      مختلفاً عن العميل فيصرخ React بعدم تطابق التوليد. */
@@ -1532,7 +1534,10 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
     selectedRef.current = null;
     scheduleRedraw();
 
+    const slow = window.setTimeout(() => setArriving(true), 500);
     const unsub = onLive(strokesPath, (snap) => {
+      window.clearTimeout(slow);
+      setArriving(false);
       const val = (snap.val() as Record<string, Omit<Shape, "id">>) ?? {};
       const ids = Object.keys(val);
       const present = new Set(ids);
@@ -1572,7 +1577,7 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
         }
       }
     });
-    return () => { if (typeof unsub === "function") unsub(); };
+    return () => { window.clearTimeout(slow); setArriving(false); if (typeof unsub === "function") unsub(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roomId, activePage]);
 
@@ -3300,6 +3305,7 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
           ? "bz-nb-frame relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden"
           : "bz-stage relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden p-1 sm:p-1.5"}
       >
+        {night && arriving && <div className="bz-nb-load" role="status">نحمّل السبورة…</div>}
         {/* ══ زرّ ملء الشاشة — وهو نفسه تنبيه التلميذ متوسّعاً ══
 
             عنصر واحد في حالتين، لا عنصران:

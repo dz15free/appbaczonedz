@@ -41,6 +41,8 @@ const P = {
   lock: '<path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
   wifi: '<path d="M3 9.500a13 13 0 0 1 18 0M6.5 13.200a8 8 0 0 1 11 0M10 16.800a3 3 0 0 1 4 0M12 20v.1"/>',
   full: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+  zoomin: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5M10.5 7.8v5.4M7.8 10.5h5.4"/>',
+  zoomout: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20.5 20.5M7.8 10.5h5.4"/>',
   redo: '<path d="M15 7l5 5-5 5M20 12H10a5 5 0 0 0 0 10"/>',
   arrow: '<path d="M5 19 19 5M10 5h9v9"/>',
   rect: '<path d="M4 6h16v12H4z"/>',

@@ -90,6 +90,9 @@ const SECONDS: { id: WallId; g: GlyphName; d: string }[] = [
   { id: "notes", g: "note", d: "نصّ الدرس يُقرأ مع الشرح" },
 ];
 
+/* ما يقرؤه التلاميذ حين يغيب صاحب القسم: الجملة نفسها يراها هو قبل أن يختار */
+const AWAY_SAYS = { brb: "عودة بعد قليل. القسم يبقى مفتوحاً.", busy: "انشغال قصير. اكتب سؤالك وسيصل." };
+
 export function QismRoom({ room, user, role, access, onClassic }: {
   room: Room; user: User; role?: string; access: boolean; onClassic?: () => void;
 }) {
@@ -477,7 +480,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
   const panelTitle: Record<PanelId, string> = {
     class: others > 0 ? `الحاضرون (${others})` : "الحاضرون", chat: "الدردشة", ask: mates ? "سؤال دون اسمك" : `اسأل ${boss}`, questions: "أسئلة بلا أسماء", tools: isOwner ? "أدوات الحصّة" : "أدواتي", files: "ملفّات القسم",
     notes: "مطويّة الدرس", book: "كرّاسي", equation: edit ? "تعديل المعادلة" : "معادلة", curve: "منحنى دالّة", guide: guideTitle(kind), halqa: "الجلسة", pin: "يبقى مكتوباً", steps: "مسار الحصّة", poll: "الاستطلاع",
-    exit: "الخروج من القسم", kit: "حقيبة المادّة", status: "حالتي", privacy: "نوع الغرفة", second: "شاشة ثانية", recs: "تسجيلات الحصّة",
+    exit: "الخروج من القسم", kit: "حقيبة المادّة", status: "سأغيب قليلاً", privacy: "نوع الغرفة", second: "شاشة ثانية", recs: "تسجيلات الحصّة",
   };
   const panelBody = (): ReactNode => {
     switch (panel) {
@@ -529,9 +532,12 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
         ].filter(Boolean) as ToolGroup[]} />
       );
       case "status": return (
-        <div className="q-pad q-list">
-          {([["available", "متاح", "يرى التلاميذ أنّك في القسم."], ["busy", "مشغول", "شريط فوق السبورة: لا ردّ الآن."], ["brb", "سأعود بعد قليل", "شريط فوق السبورة، حتى ينتظرك الجميع."]] as [OwnerStatus, string, string][]).map(([id, t, d]) => (
-            <button key={id} type="button" aria-pressed={x.ownerStatus === id} onClick={() => { void setOwnerStatus(roomId, id); open(null); }}><strong>{t}</strong>{d}</button>
+        <div className="q-pad q-list q-leave">
+          <p>اختر، فتظهر الجملة فوق السبورة عند الجميع. القسم يبقى مفتوحاً.</p>
+          {([["brb", "سأعود بعد قليل", AWAY_SAYS.brb], ["busy", "لا أستطيع الردّ الآن", AWAY_SAYS.busy], ["available", "أنا هنا", ""]] as [OwnerStatus, string, string][]).map(([id, t, d]) => (
+            <button key={id} type="button" aria-pressed={x.ownerStatus === id} onClick={() => { void setOwnerStatus(roomId, id); open(null); }}>
+              <strong>{t}</strong>{d ? <>يقرأ التلاميذ: <q>{ownerName}: {d}</q></> : "لا تظهر أيّ جملة"}
+            </button>
           ))}
         </div>
       );
@@ -562,36 +568,38 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
       case "recs": return <div className="q-pad"><Recordings roomId={roomId} subject={room.subject} isOwner={isOwner} rec={isOwner ? rec : undefined} paid={!!room.isPaid} /></div>;
       case "tools": return (
         <Tools groups={isOwner ? [
-          { t: "على الجدار", items: [
+          { t: "ما يراه القسم الآن", look: "board", items: [
             { g: "pen", t: "السبورة", d: "اكتب واشرح", on: tool === "whiteboard", run: wall("whiteboard") },
             { g: "play", t: "فيديو", d: "يوتيوب أو Drive، يُعرض عند الجميع معاً", on: tool === "video", run: wall("video") },
             { g: "file", t: "الملفّات", d: "PDF أو صورة من جهازك، تُعرض للجميع", on: tool === "files", run: wall("files") },
             { g: "note", t: "مطويّة الدرس", d: "خلاصة ببطاقات ومعادلات، يحفظها التلميذ", on: tool === "notes", run: wall("notes") },
             sc.canShare && { g: "screen" as GlyphName, t: sc.sharing ? "أوقف مشاركة الشاشة" : "مشاركة الشاشة", d: "عرض شرائح أو برنامج من حاسوبك", on: sc.sharing, run: onWall(() => (sc.sharing ? sc.stop?.() : (sc.startWith ? sc.startWith("main") : sc.start?.()))) },
-            { g: "split", t: "شاشة ثانية", d: second ? `الآن: ${WALL[tool]} و${WALL[second]}` : `افتح شيئاً آخر مع ${WALL[tool]}`, on: !!second, live: !!second, run: () => open("second") },
+            { g: "split", t: "شاشة ثانية", d: second ? `الآن: ${WALL[tool]} و${WALL[second]}` : `افتح شيئاً آخر مع ${WALL[tool]}`, on: !!second, run: () => open("second") },
           ] },
           { t: "مع التلاميذ", items: [
-            { g: "poll", t: "استطلاع", d: "سؤال باختيارات والنتيجة فوراً", run: act(() => (x.poll?.open || x.poll?.show ? open("poll") : setPollNew(true))) },
-            { g: "target", t: "تمرين مباشر", d: "كلّ تلميذ يحلّه عنده ويرسله", on: !!challenge, run: onWall(() => (challenge ? setChPanel(true) : setChNew(true))) },
+            { g: "poll", c: "amber", t: "استطلاع", d: "سؤال باختيارات والنتيجة فوراً", run: act(() => (x.poll?.open || x.poll?.show ? open("poll") : setPollNew(true))) },
+            { g: "target", c: "coral", t: "تمرين مباشر", d: "كلّ تلميذ يحلّه عنده ويرسله", on: !!challenge, run: onWall(() => (challenge ? setChPanel(true) : setChNew(true))) },
             { g: "clock", t: "مؤقّت", d: "وقت ظاهر للجميع", run: act(() => setTimer(true)) },
-            { g: "cap", t: exam ? "أوراق الامتحان" : "امتحان تجريبي", d: exam ? "المتابعة والتصحيح" : "موضوع كامل في ظروف البكالوريا", on: !!exam, run: act(() => (exam ? setExGrade(true) : setExSetup(true))) },
+            { g: "cap", c: "navy", t: exam ? "أوراق الامتحان" : "امتحان تجريبي", d: exam ? "المتابعة والتصحيح" : "موضوع بوقته الرسمي", on: !!exam, run: act(() => (exam ? setExGrade(true) : setExSetup(true))) },
             !exam && exLeft > 0 && { g: "check" as GlyphName, t: `أوراق آخر محاكاة (${exLeft})`, d: "التصحيح وإرسال العلامات", run: act(() => setExGrade(true)) },
             exam && exam.status === "running" && { g: (isExamPaused(exam) ? "play" : "pause") as GlyphName, t: isExamPaused(exam) ? "استئناف الامتحان" : "إيقاف الوقت مؤقّتاً", d: "لتشرح نقطة للجميع", run: act(() => void (isExamPaused(exam) ? resumeExam(roomId) : pauseExam(roomId, false))) },
             { g: "q", t: "أسئلة بلا أسماء", d: "ما أرسله التلاميذ", badge: unanswered, run: () => open("questions") },
             (!small || focus) && { g: "ring" as GlyphName, t: "الجلسة", d: "حلقة نقاش بالدور أو مفتوحة", on: !!halqa, run: () => (halqa ? endHalqa() : open("halqa")) },
           ] },
-          { t: "القسم", items: [
+          { t: "القسم", look: "rows", items: [
             teacherRoom && { g: "mic" as GlyphName, t: rec.on ? "الحصّة تُسجَّل الآن" : "تسجيل الحصّة", d: rec.on ? "الإنهاء والحفظ من هنا" : "صوتك والسبورة، يعيدها التلاميذ متى شاؤوا", on: rec.on, run: () => open("recs") },
             { g: "pin", t: "يبقى مكتوباً", d: "قانون يظلّ ظاهراً طول الحصّة", on: !!q.state.pinned, run: () => open("pin") },
             { g: "flag", t: "مسار الحصّة", d: steps.length ? steps.map((k) => k.t).join("، ") : "اختياري: مراحل تحدّدها أنت", run: () => open("steps") },
             { g: "group", t: "الحاضرون", d: "الكلمة، القلم، والمشرفون", badge: x.hands.length, run: () => open("class") },
-            { g: "door", t: "نوع الغرفة", d: room.type === "private" ? "الآن: خاصّة" : "الآن: عامّة", live: true, run: () => open("privacy") },
+            { g: "door", t: "نوع الغرفة", d: "من يستطيع الدخول", now: room.type === "private" ? "خاصّة" : "عامّة", run: () => open("privacy") },
             room.isPaid && { g: "link" as GlyphName, t: "رابط البيع", d: "انشره: يقرأ التلميذ النبذة ويدفع", run: act(share) },
             room.isPaid && { g: "key" as GlyphName, t: "كود الدخول", d: "لتلميذ دفع ثمن الحصّة", run: act(() => void accessCode()) },
-            { g: "bell", t: "حالتي", d: "متاح، مشغول، سأعود", run: () => open("status") },
+            away
+              ? { g: "check" as GlyphName, t: "عدتُ إلى القسم", d: "تختفي الجملة من فوق السبورة", on: true, run: act(() => void setOwnerStatus(roomId, "available")) }
+              : { g: "clock" as GlyphName, t: "سأغيب قليلاً", d: "جملة فوق السبورة تخبر التلاميذ", run: () => open("status") },
             !small && { g: "chat" as GlyphName, t: "الدردشة", d: "رسائل القسم", badge: x.unread, run: () => open("chat") },
           ] },
-          { t: "على جهازي", items: [
+          { t: "على جهازي", look: "pills", items: [
             canHideBrowserChrome() && { g: "full" as GlyphName, t: full ? "الخروج من ملء الشاشة" : "ملء الشاشة", d: "السبورة على كامل الشاشة", on: full, run: act(goFull) },
             { g: "book", t: "كرّاسي", d: "صور السبورة وملاحظاتي", run: () => open("book") },
             { g: "q", t: guideTitle(kind), d: "دليل قصير والتلميحات", run: () => open("guide") },
@@ -599,14 +607,14 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
           ] },
         ] : [
           { t: "الحصّة", items: [
-            { g: "q", t: mates ? "سؤال دون اسمك" : `اسأل ${boss}`, d: mates ? `يصل إلى ${boss}` : "سؤال مكتوب دون اسمك", run: () => open("ask") },
+            { g: "q", lead: true, t: mates ? "سؤال دون اسمك" : `اسأل ${boss}`, d: mates ? `يصل إلى ${boss}` : "سؤال مكتوب دون اسمك", run: () => open("ask") },
             { g: "file", t: "ملفّات القسم", d: "الدروس والتمارين", run: () => open("files") },
-            teacherRoom && { g: "play" as GlyphName, t: "الحصص المسجّلة", d: "أعد مشاهدة ما فاتك", run: () => open("recs") },
-            { g: "note", t: "مطويّة الدرس", d: `ما كتبه ${boss}`, run: () => open("notes") },
+            teacherRoom && { g: "play" as GlyphName, c: "coral", t: "الحصص المسجّلة", d: "أعد مشاهدة ما فاتك", run: () => open("recs") },
+            { g: "note", c: "amber", t: "مطويّة الدرس", d: `ما كتبه ${boss}`, run: () => open("notes") },
             { g: "group", t: "الحاضرون", d: "من معك في القسم", run: () => open("class") },
             { g: "chat", t: "الدردشة", d: "رسائل القسم", badge: small ? 0 : x.unread, run: () => open("chat") },
           ] },
-          { t: "على جهازي", items: [
+          { t: "على جهازي", look: "pills", items: [
             { g: "book", t: "كرّاسي", d: "صور السبورة وملاحظاتي", run: () => open("book") },
             canHideBrowserChrome() && { g: "full" as GlyphName, t: full ? "الخروج من ملء الشاشة" : "ملء الشاشة", d: "السبورة على كامل الشاشة", on: full, run: act(goFull) },
             { g: "link", t: "رابط القسم", d: "أرسله إلى زميلك", run: act(share) },
@@ -711,7 +719,7 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
         <div className="q-title">
           <h1>{q.state.topic || room.name}</h1>{!small && recBadge}
           <p>
-            {isOwner ? !small && <button type="button" className="q-pres" data-s={away ? pres : "in"} onClick={() => open("status")} title="حالتي كما يراها الجميع">{x.ownerStatus === "busy" ? "مشغول" : x.ownerStatus === "brb" ? "سأعود بعد قليل" : "متاح"}<Glyph name="down" size={14} /></button>
+            {isOwner ? !small && <button type="button" className="q-pres" data-s={away ? pres : "in"} onClick={() => open("status")} title="أخبر التلاميذ إن كنت ستغيب قليلاً">{x.ownerStatus === "busy" ? "لا أستطيع الردّ" : x.ownerStatus === "brb" ? "سأعود بعد قليل" : "أنا هنا"}<Glyph name="down" size={14} /></button>
               : (!small || away || gone) && <b className="q-pres" data-s={pres}>{small ? presText : <span><bdi>{ownerName}</bdi>: {presText}</span>}</b>}
             {small && recBadge}
             {small ? !recBadge && (isOwner || !(away || gone)) && (stepLine || subject) : <><span>{subject}</span>{others > 0 && (isOwner || !!exam || night || !!watch || docked) && <button type="button" className="q-count" onClick={() => open(panel === "class" ? null : "class")} title="كلّ الحاضرين"><Glyph name="group" size={16} />{others} في القسم</button>}</>}
@@ -752,8 +760,8 @@ function Inside({ room, user, role, access, onClassic }: { room: Room; user: Use
       {away && (
         <div className="q-away" role="status">
           <Glyph name={pres === "brb" ? "clock" : "bell"} size={18} />
-          <span>{isOwner ? (pres === "brb" ? "يرى الجميع: عودة بعد قليل" : "يرى الجميع: انشغال قصير") : <><strong>{ownerName}</strong>: {pres === "brb" ? "عودة بعد قليل. القسم يبقى مفتوحاً." : "انشغال قصير. اكتب سؤالك وسيصل."}</>}</span>
-          {isOwner && <button type="button" onClick={() => void setOwnerStatus(roomId, "available")}>أنا هنا</button>}
+          <span>{isOwner ? <>يقرأ التلاميذ: {AWAY_SAYS[pres]}</> : <><strong>{ownerName}</strong>: {AWAY_SAYS[pres]}</>}</span>
+          {isOwner && <button type="button" onClick={() => void setOwnerStatus(roomId, "available")}>عدتُ</button>}
         </div>
       )}
 
