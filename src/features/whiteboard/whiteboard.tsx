@@ -3372,7 +3372,7 @@ export function Whiteboard({ roomId, canDraw = true, canClear = canDraw, roomNam
             التلميذ ظاهراً: رسالتان بالمعنى نفسه على شاشة واحدة تُقرأ
             خللاً لا تأكيداً. */}
         {isFs && portrait && (!canLock || document.documentElement.dataset.app === "1") && !showHint && (
-          <div className="pointer-events-none absolute bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-slate-900/80 px-4 py-2 text-[14px] font-extrabold text-white backdrop-blur-sm">
+          <div className="bz-turnhint pointer-events-none absolute bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-slate-900/80 px-4 py-2 text-[14px] font-extrabold text-white backdrop-blur-sm">
             <Icon name="expand" size={12} />
             أدر هاتفك أفقياً ليكبر اللوح
           </div>
