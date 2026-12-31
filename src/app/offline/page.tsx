@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 
    تُعرض من الكاش بلا JavaScript الموقع (ملفّاته غير محفوظة)، لذلك:
    • لا أزرار تحتاج React: «أعد المحاولة» رابطٌ عاديّ.
-   • سكربت صغير مضمَّن يُعيد التحميل وحده حين يعود الاتّصال.
+   • سكربت صغير مضمَّن يسأل الموقع ويُعيد فتح الصفحة وحده حين يجيب.
    • التنسيق من design-v9.css (يحفظه خادم الخدمة مع الصفحة).
    ولا وعود كاذبة: الأدوات تحتاج الإنترنت، فلا نقول غير ذلك.
    ════════════════════════════════════════════════════════════ */
@@ -17,10 +17,37 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-static";
 
+/* 🐛 كانت تنتظر حدث `online` وحده، وهو لا يأتي لمن لم تنقطع شبكته أصلاً (طلب
+   واحد تعثّر): فيبقى التلميذ أمام «غير متّصل» وهو متّصل. الآن نسأل الموقع كلّ بضع
+   ثوانٍ، وحين يجيب نعيد فتح الصفحة نفسها (الغرفة لا الرئيسية). والعدّاد يباعد
+   بين الإعادات إن أجاب الموقع وبقيت الصفحة تتعثّر، فلا تدور بلا توقّف. */
 const reconnectScript = `
 (function(){
-  function back(){ location.replace(document.referrer && document.referrer.indexOf(location.origin)===0 ? document.referrer : '/home'); }
-  window.addEventListener('online', function(){ setTimeout(function(){ location.pathname === '/offline' ? back() : location.reload(); }, 400); });
+  var KEY='bz-offline-tries', busy=false, timer;
+  function store(v){ try { if(v===undefined) return JSON.parse(sessionStorage.getItem(KEY)||'null'); sessionStorage.setItem(KEY, JSON.stringify(v)); } catch(e){} return null; }
+  function target(){
+    if (location.pathname !== '/offline') return location.href;
+    return document.referrer && document.referrer.indexOf(location.origin+'/')===0 && document.referrer.indexOf('/offline')<0 ? document.referrer : '/home';
+  }
+  function open(){ location.pathname === '/offline' ? location.replace(target()) : location.reload(); }
+  var last = store(), n = last && Date.now()-last.at < 120000 ? last.n : 0;
+  function again(){
+    if (busy) return; busy = true; clearTimeout(timer);
+    var ctl = window.AbortController ? new AbortController() : null, late = setTimeout(function(){ ctl && ctl.abort(); }, 8000);
+    fetch('/icon-72.png?ping='+Date.now(), { method:'HEAD', cache:'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function(r){ if(!r.ok) throw 0; store({ n:n+1, at:Date.now() }); open(); })
+      .catch(function(){ timer = setTimeout(again, 4000); })
+      .then(function(){ clearTimeout(late); busy = false; });
+  }
+  timer = setTimeout(again, Math.min(1500 * Math.pow(2, n), 30000));
+  window.addEventListener('online', function(){ setTimeout(again, 400); });
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && n < 3) again(); });
+  if (navigator.onLine !== false) {
+    document.getElementById('bz-off-h').textContent = 'تعذّر الوصول إلى المنصّة';
+    document.getElementById('bz-off-p').textContent = 'الشبكة ضعيفة أو تعثّرت لحظة. نعيد المحاولة وحدنا، ونرجعك إلى الصفحة نفسها.';
+    document.getElementById('bz-off-w').textContent = 'نعيد المحاولة…';
+  }
+  document.getElementById('bz-off-b').addEventListener('click', function(e){ e.preventDefault(); open(); });
 })();
 `;
 
@@ -34,14 +61,14 @@ export default function OfflinePage() {
           <span className="bz-offline-dot" />
         </div>
 
-        <h1>أنت غير متّصل بالإنترنت</h1>
-        <p className="bz-offline-lede">
+        <h1 id="bz-off-h" suppressHydrationWarning>أنت غير متّصل بالإنترنت</h1>
+        <p id="bz-off-p" className="bz-offline-lede" suppressHydrationWarning>
           لا بأس — حين يعود الاتّصال نُعيدك إلى حيث كنت تلقائياً.
         </p>
 
-        <p className="bz-offline-wait"><span aria-hidden="true" /> ننتظر عودة الاتّصال…</p>
+        <p className="bz-offline-wait"><span aria-hidden="true" /> <b id="bz-off-w" style={{ font: "inherit" }} suppressHydrationWarning>ننتظر عودة الاتّصال…</b></p>
 
-        <a href="/home" className="bz-offline-btn">أعد المحاولة</a>
+        <a id="bz-off-b" href="/home" className="bz-offline-btn">أعد المحاولة</a>
 
         <div className="bz-offline-tips">
           <p className="bz-offline-tips-h">في الأثناء</p>

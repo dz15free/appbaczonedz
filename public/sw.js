@@ -1,7 +1,7 @@
 // خادم الخدمة — BacZoneDZ
 // يتعامل مع: Push Notifications + Offline Support
 
-const CACHE_NAME = "baczone-v3";
+const CACHE_NAME = "baczone-v4";
 const OFFLINE_URL = "/offline";
 
 /* صفحة «لا اتّصال» تُحفظ **مع ملفّات CSS التي تطلبها** وأيقونة المنصّة —
@@ -41,6 +41,23 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+/* 🐛 طلب واحد يتعثّر (شبكة هاتف ضعيفة وقت الحصّة) كان يكفي لتظهر «أنت غير متّصل»
+   لمن شبكته تعمل. نعيد المحاولة مرّتين قبل أن نقولها، والمنقطع فعلاً لا ينتظر. */
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+async function openPage(req, init) {
+  for (const pause of req.method === "GET" ? [600, 1800] : []) {
+    try { return await fetch(req, init); } catch { /* نعيد المحاولة */ }
+    if (self.navigator.onLine === false) break;
+    await wait(pause);
+  }
+  return fetch(req, init);
+}
+/* نسخة بلا كاش: تعيد فتح الصفحة نفسها كلّ 6 ثوانٍ */
+const bareOffline = () => new Response(
+  '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="6"><title>نعيد المحاولة</title><body style="font-family:sans-serif;text-align:center;padding:20vh 24px"><h1 style="font-size:20px">تعذّر الوصول إلى المنصّة</h1><p>نعيد المحاولة وحدنا بعد لحظات…</p></body></html>',
+  { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } },
+);
+
 /* ─── اعتراض الطلبات: اعرض Offline عند انقطاع الشبكة ─── */
 self.addEventListener("fetch", (event) => {
   const req = event.request;
@@ -51,9 +68,7 @@ self.addEventListener("fetch", (event) => {
        no-cache = اسأل الخادم أوّلاً. الرجوع في السجلّ (force-cache) يبقى كما هو. */
     const fresh = req.method === "GET" && req.cache === "default" ? { cache: "no-cache" } : undefined;
     event.respondWith(
-      fetch(req, fresh).catch(() =>
-        caches.match(OFFLINE_URL).then((r) => r ?? new Response("Offline", { status: 503 }))
-      )
+      openPage(req, fresh).catch(() => caches.match(OFFLINE_URL).then((r) => r ?? bareOffline()))
     );
     return;
   }
