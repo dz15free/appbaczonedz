@@ -42,12 +42,18 @@ const reconnectScript = `
   timer = setTimeout(again, Math.min(1500 * Math.pow(2, n), 30000));
   window.addEventListener('online', function(){ setTimeout(again, 400); });
   document.addEventListener('visibilitychange', function(){ if (!document.hidden && n < 3) again(); });
-  if (navigator.onLine !== false) {
-    document.getElementById('bz-off-h').textContent = 'تعذّر الوصول إلى المنصّة';
-    document.getElementById('bz-off-p').textContent = 'الشبكة ضعيفة أو تعثّرت لحظة. نعيد المحاولة وحدنا، ونرجعك إلى الصفحة نفسها.';
-    document.getElementById('bz-off-w').textContent = 'نعيد المحاولة…';
+  /* إن كانت ملفّات الموقع محفوظة في الهاتف أعاد React رسم الصفحة، فيضيع النصّ
+     ومستمع الزرّ: نكتب النصّ دورياً ونسمع النقر من المستند نفسه */
+  var words = { h:'تعذّر الوصول إلى المنصّة', p:'الشبكة ضعيفة أو تعثّرت لحظة. نعيد المحاولة وحدنا، ونرجعك إلى الصفحة نفسها.', w:'نعيد المحاولة…' };
+  function paint(){
+    if (navigator.onLine === false) return;
+    for (var k in words) { var el = document.getElementById('bz-off-'+k); if (el && el.textContent !== words[k]) el.textContent = words[k]; }
   }
-  document.getElementById('bz-off-b').addEventListener('click', function(e){ e.preventDefault(); open(); });
+  paint(); setInterval(paint, 300);
+  document.addEventListener('click', function(e){
+    if (!e.target || !e.target.closest || !e.target.closest('#bz-off-b')) return;
+    e.preventDefault(); e.stopPropagation(); open();
+  }, true);
 })();
 `;
 
