@@ -3,13 +3,14 @@
 import "./room-files.css";
 import { useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { onValue, ref } from "firebase/database";
-import { bzConfirm, bzPrompt } from "@/components/ui/confirm";
+import { bzConfirm } from "@/components/ui/confirm";
 import { toast, errorText } from "@/components/ui/toast";
 import { rtdb } from "@/lib/firebase/config";
-import { roomFileType, sizeText } from "@/lib/room-file-types";
+import { ROOM_VIDEO_UPLOAD, isVideoFile, roomFileType, sizeText } from "@/lib/room-file-types";
 import { useAuth } from "@/features/auth/auth-provider";
 import { addRoomFile, deleteRoomFile, getAttachment, listenActiveFile, listenRoomFiles, setActiveFile, type RoomFile } from "@/features/rooms/rooms";
-import { RefusedFile, driveIdOf, fileLinks, uploadRoomFile } from "@/features/rooms/room-file-client";
+import { RefusedFile, fileLinks, uploadRoomFile } from "@/features/rooms/room-file-client";
+import { DriveGuide, DriveMark } from "@/features/video/drive-guide";
 import { CopyPage } from "@/features/rooms/copy-page";
 import { DocView } from "@/features/rooms/doc-view";
 import { Glyph, type GlyphName } from "@/features/rooms/qism/glyph";
@@ -141,6 +142,8 @@ export function RoomFiles({ roomId, isOwner = false }: { roomId: string; isOwner
   const [sel, setSel] = useState<string | null>(null);
   const [shown, setShown] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
+  /* شرح Drive مفتوح: من زرّه، أو لأنّه اختار فيديو من جهازه */
+  const [guide, setGuide] = useState<{ name?: string; note?: string } | null>(null);
   const mine = useSyncExternalStore(listen, () => ups, () => none).filter((u) => u.roomId === roomId);
   const canAdd = isOwner || mod;
 
@@ -160,16 +163,21 @@ export function RoomFiles({ roomId, isOwner = false }: { roomId: string; isOwner
     setSel(id);
     if (isOwner) void setActiveFile(roomId, id).catch(() => toast.error("لم يصل الملفّ إلى التلاميذ. تحقّق من الإنترنت."));
   };
-  const add = (f: File[]) => enqueue(roomId, f);
-  const addLink = async () => {
-    const link = await bzPrompt({ title: "إضافة رابط من Google Drive", body: "اجعل الملفّ في Drive متاحاً لأيّ شخص لديه الرابط، ثمّ ألصق رابطه هنا.", placeholder: "https://drive.google.com/…", confirmLabel: "إضافة" });
-    if (!link || !user) return;
-    const driveId = driveIdOf(link);
-    if (!driveId) { toast.error("هذا ليس رابط ملفّ من Google Drive."); return; }
-    const name = await bzPrompt({ title: "اسم الملفّ عند التلاميذ", placeholder: "مثال: تمارين المتتاليات", confirmLabel: "حفظ" });
-    if (!name?.trim()) return;
-    addRoomFile(roomId, { uploaderId: user.uid, uploaderName: user.displayName || "أستاذ", name: name.trim().slice(0, 140), driveId })
-      .then(() => toast.success("أُضيف الملفّ")).catch((e) => toast.error(errorText(e, "لم يُضف الملفّ. أعد المحاولة.")));
+  const add = (f: File[]) => {
+    const videos = ROOM_VIDEO_UPLOAD ? [] : f.filter((x) => isVideoFile(x.name, x.type));
+    const rest = f.filter((x) => !videos.includes(x));
+    if (videos.length) setGuide({
+      name: videos.length === 1 ? titleOf(videos[0].name).replace(/^(VID|video|MOV)[-_ ]?[\d-_ ]*$/i, "") : "",
+      note: `الفيديو لا يُرفع هنا مباشرة. ارفعه في Drive بهذه الخطوات ثمّ ألصق رابطه.${rest.length ? " وباقي ملفّاتك تُرفع الآن." : ""}`,
+    });
+    if (rest.length) enqueue(roomId, rest);
+  };
+  const addDrive = async (d: { driveId: string; name: string }) => {
+    if (!user) return;
+    try { await addRoomFile(roomId, { uploaderId: user.uid, uploaderName: user.displayName || "أستاذ", name: d.name, driveId: d.driveId }); }
+    catch (e) { throw new Error(errorText(e, "لم يُضف الفيديو. أعد المحاولة.")); }
+    setGuide(null);
+    toast.success(isOwner ? "أُضيف الفيديو. اضغط عليه ليظهر أمام القسم." : "أُضيف الفيديو إلى ملفّات القسم.");
   };
   const del = async (f: RoomFile) => {
     if (!(await bzConfirm({ title: "حذف الملفّ؟", body: `«${f.name}» يختفي عند الجميع.`, confirmLabel: "حذف", danger: true }))) return;
@@ -196,7 +204,7 @@ export function RoomFiles({ roomId, isOwner = false }: { roomId: string; isOwner
 
   return (
     <div
-      className="bz-rf" data-open={file ? "" : undefined} data-drag={drag || undefined}
+      className="bz-rf" data-open={file || guide ? "" : undefined} data-drag={drag || undefined}
       onDragOver={canAdd ? (e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDrag(true); } } : undefined}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrag(false); }}
       onDrop={canAdd ? (e) => { e.preventDefault(); setDrag(false); if (e.dataTransfer.files.length) pick([...e.dataTransfer.files]); } : undefined}
@@ -207,7 +215,7 @@ export function RoomFiles({ roomId, isOwner = false }: { roomId: string; isOwner
             <Pick onFiles={pick} className="bz-rf-drop">
               <span className="bz-rf-ic"><Glyph name="plus" size={30} /></span>
               <strong>اختر ملفّات من جهازك</strong>
-              <span>PDF، صور، Word، PowerPoint، صوت أو فيديو. حتّى 50 ميغابايت للملفّ.</span>
+              <span>PDF، صور، Word، PowerPoint أو صوت. حتّى 50 ميغابايت للملفّ.</span>
             </Pick>
           ) : <Pick onFiles={pick} className="bz-rf-btn bz-rf-add"><Glyph name="plus" />إضافة ملفّات</Pick>)}
 
@@ -242,8 +250,9 @@ export function RoomFiles({ roomId, isOwner = false }: { roomId: string; isOwner
             );
           })}
           {empty && !canAdd && <div className="bz-rf-msg"><span className="bz-rf-ic"><Glyph name="file" size={30} /></span><p>لا ملفّات بعد. حين يضيف الأستاذ درساً أو تمارين تجدها هنا.</p></div>}
-          {canAdd && <button type="button" className="bz-rf-link" onClick={() => void addLink()}><Glyph name="link" size={17} />إضافة برابط Google Drive</button>}
+          {canAdd && <button type="button" className="bz-rf-video" onClick={() => setGuide({})}><DriveMark className="bz-rf-drive" /><span><strong>عندك فيديو؟</strong><small>أضفه من Google Drive برابط</small></span></button>}
         </section>
+        {guide && !file && <section className="bz-rf-side bz-rf-guide"><DriveGuide {...guide} askName cta="أضفه إلى القسم" busyText="نفحص الرابط…" onAdd={addDrive} onClose={() => setGuide(null)} /></section>}
         {file && <section className="bz-rf-side"><Preview key={file.id} file={file} roomId={roomId} isOwner={isOwner} onClose={() => open(null)} /></section>}
       </div>
       {drag && <div className="bz-rf-dropping" aria-hidden="true">أفلت الملفّات هنا</div>}

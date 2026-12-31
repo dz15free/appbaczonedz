@@ -480,8 +480,7 @@ export function VideoSync({ roomId, isOwner, onEnded, onPicking }: {
             src={state?.videoUrl}
             className="absolute inset-0 h-full w-full border-0"
             allow="autoplay"
-            title="Google Drive Video"
-            style={{ pointerEvents: isOwner ? "auto" : "none" }}
+            title="فيديو من Google Drive"
           />
         )}
 
@@ -550,7 +549,8 @@ export function VideoSync({ roomId, isOwner, onEnded, onPicking }: {
         )}
 
         {/* حاجب تفاعل التلاميذ، وفوقه زرّ الصوت */}
-        {!isOwner && <div className="absolute inset-0 z-10" style={{ touchAction: "none" }} onClick={() => { if (asksSound) toggleSound(); }} onContextMenu={(e) => e.preventDefault()} />}
+        {/* مشغّل Drive لا يُدار من عندنا: بلا حاجب، يضغط التلميذ ▶ بنفسه */}
+        {!isOwner && src !== "gdrive" && <div className="absolute inset-0 z-10" style={{ touchAction: "none" }} onClick={() => { if (asksSound) toggleSound(); }} onContextMenu={(e) => e.preventDefault()} />}
         {!isOwner && hasVideo && src !== "gdrive" && (state?.muted ? (
           <span className="pointer-events-none absolute bottom-3 left-3 z-20 flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-xs font-bold text-white" dir="rtl">
             <FontAwesomeIcon icon={faVolumeXmark} className="h-3.5 w-3.5" />الصوت مغلق للجميع

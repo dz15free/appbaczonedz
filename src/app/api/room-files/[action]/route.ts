@@ -4,7 +4,7 @@ import { tooMany } from "@/lib/firebase/server-auth";
 import { STUDENT_LIMIT, HttpError, addUsage, fileUrl, headObject, isId, newVid, presignPut, quotaOf, requireUid } from "@/lib/video/server";
 import { roomAccess as room } from "@/lib/storage/room-access";
 import { WORK_TTL, dropUpload, type Upload } from "@/lib/storage/uploads";
-import { MAX_GROUP_FILE, MAX_ROOM_FILE, MAX_WORK_FILE, isWorkType, roomFileType, sizeText } from "@/lib/room-file-types";
+import { MAX_GROUP_FILE, MAX_ROOM_FILE, MAX_WORK_FILE, ROOM_VIDEO_UPLOAD, isVideoFile, isWorkType, roomFileType, sizeText } from "@/lib/room-file-types";
 
 /* ════════════════════════════════════════════════════════════
    /api/room-files/<action> — ما يُرفع من الجهاز مباشرة
@@ -17,6 +17,7 @@ import { MAX_GROUP_FILE, MAX_ROOM_FILE, MAX_WORK_FILE, isWorkType, roomFileType,
      POST finish   يتحقّق من وصول الملفّ بحجمه، ثمّ يضيفه إلى قائمته
      POST open     رابط مؤقّت للعرض أو التنزيل، لمن له حقّ رؤيته وحده
      POST delete   يحذفه: صاحب المكان، أو من رفعه، أو admin
+     POST drive    هل يفتح رابط Drive هذا لأيّ شخص؟ وما اسم الملفّ
 
    الأنواع (`kind`) وما يراه كلّ واحد: انظر lib/storage/uploads.ts
    ════════════════════════════════════════════════════════════ */
@@ -62,6 +63,8 @@ async function start(uid: string, b: Record<string, unknown>) {
   if (tooMany(`room-file:${uid}`, 60, 10 * 60_000)) throw new HttpError(429, "ملفّات كثيرة في وقت قصير. انتظر بضع دقائق.");
   const name = String(b.name ?? "").replace(/[\u0000-\u001f\u007f/\\]/g, " ").trim().slice(-140);
   const type = roomFileType(name), paper = kind === "work" || kind === "task";
+  /* التطبيق يعرض هذه الرسالة كما هي */
+  if (kind === "room" && !ROOM_VIDEO_UPLOAD && isVideoFile(name)) throw new HttpError(415, "الفيديو يُضاف برابط: ارفعه إلى Google Drive، اجعله متاحاً «لأيّ شخص لديه الرابط»، ثمّ ألصق رابطه هنا.");
   if (!type || (paper && !isWorkType(name))) throw new HttpError(415, paper ? "أرفق صورة أو PDF أو Word." : "هذا النوع من الملفّات غير مقبول. ارفع PDF أو صورة أو Word أو PowerPoint أو Excel أو صوتاً أو فيديو.");
   const size = Math.floor(Number(b.size)), max = paper ? MAX_WORK_FILE : kind === "group" ? MAX_GROUP_FILE : MAX_ROOM_FILE;
   if (!(size > 0)) throw new HttpError(400, "الملفّ فارغ.");
@@ -134,7 +137,24 @@ async function remove(uid: string, b: Record<string, unknown>) {
   return { ok: true };
 }
 
-const ACTIONS: Record<string, (uid: string, b: Record<string, unknown>) => Promise<unknown>> = { start, finish, open, delete: remove };
+const plainText = (s: string) => s.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Math.min(+n, 0x10ffff))).replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+
+/** نفتح صفحة الملفّ بلا حساب، كما يفتحها التلميذ. تعثّر الفحص لا يمنع الإضافة: `unknown` */
+async function drive(uid: string, b: Record<string, unknown>) {
+  const id = String(b.id ?? "");
+  if (!/^[\w-]{20,120}$/.test(id)) throw new HttpError(400, "رابط غير صالح.");
+  if (tooMany(`drive-check:${uid}`, 40, 10 * 60_000)) return { state: "unknown" };
+  try {
+    const r = await fetch(`https://drive.google.com/file/d/${id}/view`, { redirect: "manual", signal: AbortSignal.timeout(7000), cache: "no-store" });
+    if (r.status === 404 || r.status === 400) return { state: "missing" };
+    if (r.status === 401 || r.status === 403 || (r.status >= 300 && r.status < 400 && /accounts\.google\.com/.test(r.headers.get("location") ?? ""))) return { state: "private" };
+    if (r.status !== 200) return { state: "unknown" };
+    const name = /<meta property="og:title" content="([^"]{1,300})"/.exec(await r.text())?.[1];
+    return name ? { state: "ok", name: plainText(name).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 140) } : { state: "unknown" };
+  } catch { return { state: "unknown" }; }
+}
+
+const ACTIONS: Record<string, (uid: string, b: Record<string, unknown>) => Promise<unknown>> = { start, finish, open, delete: remove, drive };
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ action: string }> }) {
   try {

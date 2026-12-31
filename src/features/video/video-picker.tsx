@@ -3,16 +3,18 @@
 /* ════════════════════════════════════════════════════════════════
    منتقي الفيديو — ما يراه المالك على مسرح فارغ (أو عند «تغيير الفيديو»).
 
-   المسرح نفسه هو المنتقي، بثلاث علامات:
+   المسرح نفسه هو المنتقي، بعلامتين:
    • YouTube: بحث داخل الغرفة كغرف المشاهدة الجماعية — نتائج بصورها
      ومدّتها، ضغطة واحدة تشغّل للجميع. ولصق رابط في خانة البحث يشغّله
      مباشرة. قبل البحث: «شوهدت مؤخّراً» واقتراحات للبكالوريا.
-   • Google Drive / MP4: لصق الرابط يشغّله وحده، مع شرح قصير لما يلزم.
+   • Google Drive: شرح الرفع والمشاركة، ومكان لصق الرابط (drive-guide.tsx).
+   رابط mp4 مباشر يعمل إن أُلصق في خانة YouTube، بلا علامة تخصّه.
    إن لم يكن البحث مفعّلاً على الخادم يختفي بهدوء ويبقى اللصق.
    «شوهدت مؤخّراً» محفوظة في الجهاز وحده.
    ════════════════════════════════════════════════════════════════ */
 
 import { useEffect, useRef, useState } from "react";
+import { DriveGuide, DriveMark } from "./drive-guide";
 
 const KEY = "bz-recent-videos";
 const MAX = 8;
@@ -111,14 +113,7 @@ function SourceMark({ kind }: { kind: Kind }) {
     );
   if (kind === "gdrive")
     return (
-      <svg viewBox="0 0 87.3 78" className="h-7 w-8" aria-hidden="true">
-        <path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8H0c0 1.55.4 3.1 1.2 4.5z" fill="#0066da" />
-        <path d="M43.65 25 29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3L1.2 48.5A9 9 0 0 0 0 53h27.5z" fill="#00ac47" />
-        <path d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5H59.8l5.85 11.5z" fill="#ea4335" />
-        <path d="M43.65 25 57.4 1.2C56.05.4 54.5 0 52.9 0H34.4c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d" />
-        <path d="M59.8 53H27.5L13.75 76.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc" />
-        <path d="M73.4 26.5 60.7 4.5c-.8-1.4-1.95-2.5-3.3-3.3L43.65 25 59.8 53h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00" />
-      </svg>
+      <DriveMark className="h-7 w-8" />
     );
   return (
     <svg viewBox="0 0 28 28" className="h-7 w-7" aria-hidden="true">
@@ -131,8 +126,7 @@ function SourceMark({ kind }: { kind: Kind }) {
 
 const SOURCES: { id: Kind; label: string; sub: string }[] = [
   { id: "youtube", label: "YouTube", sub: "ابحث وشغّل" },
-  { id: "gdrive", label: "Google Drive", sub: "رابط ملفّ" },
-  { id: "direct", label: "رابط MP4", sub: "رابط مباشر" },
+  { id: "gdrive", label: "Google Drive", sub: "فيديو من جهازك" },
 ];
 
 async function authHeader(): Promise<Record<string, string>> {
@@ -230,7 +224,7 @@ export function VideoPicker({ onPick, onCancel }: { onPick: (url: string, title?
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-extrabold leading-tight">ماذا ستشاهدون معاً؟</h2>
-            <p className="mt-0.5 text-xs text-text-muted">يبدأ عند الجميع في اللحظة نفسها</p>
+            <p className="mt-0.5 text-xs text-text-muted">{tab === "gdrive" ? "يظهر عند الجميع، ويشغّله كلّ واحد بنفسه" : "يبدأ عند الجميع في اللحظة نفسها"}</p>
           </div>
           {onCancel && (
             <button type="button" onClick={onCancel} className="shrink-0 rounded-full border border-border px-3.5 py-1.5 text-xs font-bold text-text-muted transition hover:text-text-primary">
@@ -240,7 +234,7 @@ export function VideoPicker({ onPick, onCancel }: { onPick: (url: string, title?
         </div>
 
         {/* المصادر: بطاقات كبيرة بألوان كلّ خدمة */}
-        <div className="grid grid-cols-3 gap-2" role="tablist">
+        <div className="grid grid-cols-2 gap-2" role="tablist">
           {SOURCES.map((src) => {
             const on = tab === src.id;
             return (
@@ -387,15 +381,19 @@ export function VideoPicker({ onPick, onCancel }: { onPick: (url: string, title?
               </>
             )}
           </>
+        ) : tab === "gdrive" ? (
+          <>
+            <DriveGuide cta="اعرضه للقسم" busyText="نفحص الرابط…" onAdd={(d) => onPick(d.url, d.name)} />
+            <RecentRow recent={recent.filter((r) => r.kind === "gdrive")} onPick={onPick} />
+          </>
         ) : (
           <LinkTab
-            kind={tab}
             link={link}
             setLink={setLink}
             onPick={onPick}
             pasteAndPlay={pasteAndPlay}
             clipFailed={clipFailed}
-            recent={recent.filter((r) => tab === "youtube" || r.kind === tab)}
+            recent={recent}
           />
         )}
       </div>
@@ -403,16 +401,10 @@ export function VideoPicker({ onPick, onCancel }: { onPick: (url: string, title?
   );
 }
 
-function LinkTab({ kind, link, setLink, onPick, pasteAndPlay, clipFailed, recent }: {
-  kind: Kind; link: string; setLink: (s: string) => void; onPick: (u: string) => void;
+function LinkTab({ link, setLink, onPick, pasteAndPlay, clipFailed, recent }: {
+  link: string; setLink: (s: string) => void; onPick: (u: string) => void;
   pasteAndPlay: () => void; clipFailed: boolean; recent: Recent[];
 }) {
-  const hint =
-    kind === "gdrive"
-      ? "في Drive: مشاركة ← «أيّ شخص لديه الرابط» ← نسخ الرابط."
-      : kind === "direct"
-        ? "رابط مباشر ينتهي بـ ‎.mp4‎ — قد يكون أبطأ من YouTube حسب الاستضافة."
-        : "الصق رابط فيديو YouTube.";
   return (
     <div className="flex flex-col gap-4">
       <div className="rounded-2xl border border-border bg-surface p-3">
@@ -427,7 +419,7 @@ function LinkTab({ kind, link, setLink, onPick, pasteAndPlay, clipFailed, recent
               setLink(v);
             }}
             onKeyDown={(e) => e.key === "Enter" && link.trim() && onPick(link.trim())}
-            placeholder={kind === "gdrive" ? "https://drive.google.com/…" : kind === "direct" ? "https://…/video.mp4" : "https://youtube.com/…"}
+            placeholder="https://youtube.com/…"
             className="h-12 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-sm placeholder:text-text-muted focus:border-primary focus:outline-none"
           />
           <button
@@ -447,7 +439,7 @@ function LinkTab({ kind, link, setLink, onPick, pasteAndPlay, clipFailed, recent
           📋 الصق من الحافظة وشغّل
         </button>
         <p className="mt-2 text-center text-[11.5px] leading-relaxed text-text-muted">
-          {clipFailed ? "الصق الرابط في الحقل (ضغطة مطوّلة ← لصق) ويبدأ وحده." : hint}
+          {clipFailed ? "الصق الرابط في الحقل (ضغطة مطوّلة ← لصق) ويبدأ وحده." : "الصق رابط فيديو YouTube."}
         </p>
       </div>
       <RecentRow recent={recent} onPick={onPick} />

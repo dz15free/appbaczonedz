@@ -5,6 +5,9 @@ export const MAX_ROOM_FILE = 50 * 1024 * 1024;
 export const MAX_GROUP_FILE = 10 * 1024 * 1024;
 /** ورقة تلميذ أو مرفق تمرين */
 export const MAX_WORK_FILE = 8 * 1024 * 1024;
+/** رفع الفيديو من الجهاز إلى الغرفة: موقوف حتّى يكبر التخزين. طريقه الآن رابط
+    Google Drive أو YouTube (features/video/drive-guide.tsx). ما رُفع سابقاً يبقى يُعرض */
+export const ROOM_VIDEO_UPLOAD = false;
 
 export type RoomFileView = "pdf" | "image" | "audio" | "video" | "doc";
 
@@ -25,6 +28,9 @@ export const roomFileType = (name: string): { ext: string; mime: string; view: R
   const ext = extOf(name), t = Object.hasOwn(T, ext) ? T[ext] : null;
   return t && { ext, mime: t[0], view: t[1] };
 };
+
+/** فيديو، ولو بصيغة لا نعرضها (mov من iPhone) أو باسم بلا امتداد */
+export const isVideoFile = (name: string, mime = "") => /^video\//i.test(mime) || /^(mp4|webm|mov|m4v|mkv|avi|3gp|wmv|mpe?g)$/.test(extOf(name));
 
 export const isWorkType = (name: string) => /^(pdf|jpe?g|png|webp|gif|docx?|odt)$/.test(extOf(name));
 

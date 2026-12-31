@@ -84,7 +84,7 @@ export async function uploadFile(to: UploadTo, picked: File, signal: AbortSignal
   const light = await (paper || group ? lighten(picked, 2000, 0.72, 0.6) : lighten(picked));
   const name = nameWithExt(light.name, light.type), max = paper ? MAX_WORK_FILE : group ? MAX_GROUP_FILE : MAX_ROOM_FILE;
   if (paper && !isWorkType(name)) throw new RefusedFile("أرفق صورة أو PDF أو Word.");
-  if (!roomFileType(name)) throw new RefusedFile("نوع غير مقبول. ارفع PDF أو صورة أو Word أو PowerPoint أو Excel أو صوتاً أو فيديو.");
+  if (!roomFileType(name)) throw new RefusedFile(`نوع غير مقبول. ارفع PDF أو صورة أو Word أو PowerPoint أو Excel أو صوتاً${group ? " أو فيديو" : ""}.`);
   if (light.size > max) throw new RefusedFile(`أكبر حجم ${sizeText(max)}. ${paper ? "صوّر الورقة بدل إرسالها ملفّاً." : group ? "قسّم الملفّ أو صغّره." : "قسّم الملفّ أو أضفه برابط Drive."}`);
   /* ملفّات Drive والسحابة تُقرأ مرّة واحدة على بعض اللوحيّات: نسخة في الذاكرة،
      وبلا نوع كي لا تُضاف ترويسة ليست في التوقيع */
@@ -112,4 +112,9 @@ export const uploadIdOf = (url: string) => /^bz:([\w-]+)$/.exec(url)?.[1] ?? nul
 export function driveIdOf(link: string): string | null {
   const m = /^https:\/\/(?:drive|docs)\.google\.com\/\S*?(?:\/d\/|[?&]id=)([\w-]{20,})/.exec(link.trim());
   return m ? m[1] : null;
+}
+
+/** هل يفتح ملفّ Drive هذا لأيّ شخص؟ تعثّر الفحص = `unknown`، ولا يمنع الإضافة */
+export async function checkDriveLink(id: string): Promise<{ state: "ok" | "private" | "missing" | "unknown"; name?: string }> {
+  try { return await api("drive", { id }); } catch { return { state: "unknown" }; }
 }
