@@ -58,8 +58,9 @@ export function FloatingDock() {
   return (
     <>
       {/* الهاتف: مرفوعة فوق شريط التنقّل السفلي.
-          الحاسوب: قريبة من الزاوية السفلية كالمواقع الاحترافية (لا شريط سفلي هناك). */}
-      <div className="bz-dock fixed left-4 z-30 flex items-end gap-3 lg:left-6">
+          الحاسوب: عمود واحد في الهامش. متجاورين كانا بعرض 114px فيغطّيان
+          حافّة المحتوى، وفوق بعضهما 56px يسعها الهامش. */}
+      <div className="bz-dock fixed left-4 z-30 flex items-end gap-3 lg:flex-col lg:items-center">
         {/* ── الخبّاشة (الشات بوت) — الأبرز، وفوقه الفقاعة ── */}
         <div className="relative flex flex-col items-center gap-1.5">
           {/* الفقاعة التعريفية — ملتصقة بزر الخبّاشة */}
@@ -68,8 +69,10 @@ export function FloatingDock() {
               key={animKey}
               /* كانت الفقاعة مُوسَّطة على زرّ يبعد ١٦px عن حافّة الشاشة، فيخرج
                  نصفها خارج الشاشة على الهاتف ويُقصّ نصّها. الآن تبدأ من
-                 حافّة الزرّ وتمتدّ نحو الداخل. */
-              className="animate-bubble-in absolute bottom-full left-0 mb-2 w-max max-w-[min(220px,calc(100vw-3.5rem))] rounded-2xl rounded-bl-sm border border-border bg-surface px-3 py-1.5 shadow-glass"
+                 حافّة الزرّ وتمتدّ نحو الداخل.
+                 وعلى الحاسوب عرضها عرض الهامش (المحتوى 72rem في الوسط)
+                 فلا تغطّي بطاقة، وحيث يضيق الهامش عنها لا تظهر. */
+              className="animate-bubble-in absolute bottom-full left-0 mb-2 w-max max-w-[min(220px,calc(100vw-3.5rem))] rounded-2xl rounded-bl-sm border border-border bg-surface px-3 py-1.5 shadow-glass lg:hidden min-[1360px]:block min-[1360px]:max-w-[min(220px,calc(50vw-36rem-12px))] min-[1360px]:px-2"
             >
               <button
                 onClick={(e) => { e.preventDefault(); setDismissed(true); markBubbleSeen(); }}
@@ -78,7 +81,7 @@ export function FloatingDock() {
               >
                 <FontAwesomeIcon icon={faXmark} className="h-2 w-2" />
               </button>
-              <p className={`text-[11px] font-bold leading-snug text-text-primary sm:text-xs ${showSecondary ? "" : "whitespace-nowrap"}`}>
+              <p className={`text-[11px] font-bold leading-snug text-text-primary sm:text-xs ${showSecondary ? "" : "whitespace-nowrap lg:whitespace-normal"}`}>
                 {showSecondary ? MSG_SECONDARY : MSG_PRIMARY}
               </p>
               <span className="absolute -bottom-1.5 left-6 h-3 w-3 rotate-45 border-b border-l border-border bg-surface" />

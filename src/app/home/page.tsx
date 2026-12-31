@@ -238,7 +238,8 @@ export default function HomePage() {
     <AppShell>
       <OpenFromApp uid={user.uid} />
       {/* ══════════ نسخة الحاسوب ══════════ */}
-      <div className="bz-v9-home mx-auto hidden max-w-6xl gap-6 px-5 py-6 lg:grid lg:grid-cols-3">
+      {/* دون 1280 لا هامش للأزرار العائمة، فنتركه لها هنا */}
+      <div className="bz-v9-home mx-auto hidden max-w-6xl gap-6 px-5 py-6 lg:grid lg:grid-cols-3 lg:max-xl:pl-[84px]">
         {/* العمود الرئيسي */}
         <div className="space-y-6 lg:col-span-2">
           <HomeHeroSlider name={name} welcomeTitle={settings.homeWelcomeTitle} examNote={settings.bacExamNote} resultsNote={settings.bacResultsNote} />
