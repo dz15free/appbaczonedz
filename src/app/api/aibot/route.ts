@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { tooMany, verifyFirebaseIdToken } from "@/lib/firebase/server-auth";
+import { askGemini, thinkingFor } from "@/features/ai/gemini";
 import { KHABBASHA_SYSTEM as SYSTEM } from "@/features/ai/khabbasha-system";
 import { curriculumKnowledge } from "@/features/ai/curriculum-knowledge";
 import { guideDetails, platformKnowledge } from "@/features/ai/platform-knowledge";
@@ -10,7 +11,6 @@ import { TRACKS } from "@/lib/constants";
 export const runtime = "nodejs";
 
 const KEY = process.env.GEMINI_API_KEY;
-const MODEL = "gemini-2.5-flash";
 const DB = (process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL || "").replace(/\/+$/, "");
 const MAX_HISTORY = 12;
 const MAX_INLINE_BYTES = 8 * 1024 * 1024;
@@ -211,48 +211,18 @@ export async function POST(req: NextRequest) {
   if (currentParts.length) contents.push({ role: "user", parts: currentParts });
   if (!contents.length) return Response.json({ error: "لا توجد رسالة قابلة للتحليل." }, { status: 400 });
 
-  const requestBody = (model: string) => JSON.stringify({
-    system_instruction: { parts: [{ text: systemText }] },
-    contents,
-    generationConfig: {
-      temperature: 0.4,
-      maxOutputTokens: 4096,
-      ...(model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 512 } } : {}),
-    },
-  });
-
-  async function callGemini(model: string) {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": KEY! },
-      body: requestBody(model),
-    });
-    const data: any = await response.json();
-    return { response, data };
-  }
-
   try {
-    let lastErr = "";
-    for (const model of [MODEL, "gemini-2.5-flash-lite", "gemini-2.0-flash"]) {
-      const { response, data } = await callGemini(model);
-      if (response.ok) {
-        const reply = data?.candidates?.[0]?.content?.parts?.filter((p: any) => !p.thought).map((p: any) => p.text).filter(Boolean).join("") ?? "";
-        if (reply.trim()) return Response.json({ text: sealScripture(reply, mentionsScripture(reply) ? await scriptureSource() : null) });
-        const reason = data?.candidates?.[0]?.finishReason;
-        if (reason === "SAFETY" || reason === "RECITATION") {
-          return Response.json({ text: "عذراً، لا أستطيع الإجابة عن هذا الطلب. جرّب سؤالاً آخر متعلّقاً بدراستك 📚" });
-        }
-        lastErr = "empty";
-      } else {
-        const raw = String(data?.error?.message ?? "").toLowerCase();
-        lastErr = response.status === 429 ? "quota" : raw || "transient";
-        const transient = response.status === 429 || response.status === 503 || /quota|rate limit|overload|demand|unavailable/.test(raw);
-        console.error("[AiBot] Gemini error:", model, response.status, raw.slice(0, 120));
-        if (!transient) break;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 600));
+    const answer = await askGemini(KEY, (model) => ({
+      system_instruction: { parts: [{ text: systemText }] },
+      contents,
+      generationConfig: { temperature: 0.4, maxOutputTokens: 4096, ...thinkingFor(model, 512) },
+    }), "AiBot");
+    const reply = answer.text;
+    if (reply) return Response.json({ text: sealScripture(reply, mentionsScripture(reply) ? await scriptureSource() : null) });
+    if (answer.finishReason === "SAFETY" || answer.finishReason === "RECITATION") {
+      return Response.json({ text: "عذراً، لا أستطيع الإجابة عن هذا الطلب. جرّب سؤالاً آخر متعلّقاً بدراستك 📚" });
     }
-    return Response.json({ text: lastErr === "quota" ? "⏳ الخباشة مشغولة بطلبات كثيرة الآن. انتظر دقيقة وأعد المحاولة!" : "⏳ خدمة الخباشة مزدحمة لحظياً. حاول مجدداً بعد ثوانٍ قليلة 🙏" });
+    return Response.json({ text: answer.quota ? "⏳ الخباشة مشغولة بطلبات كثيرة الآن. انتظر دقيقة وأعد المحاولة!" : "⏳ خدمة الخباشة مزدحمة لحظياً. حاول مجدداً بعد ثوانٍ قليلة 🙏" });
   } catch (error) {
     console.error("[AiBot] fetch error:", error);
     return Response.json({ text: "تعذّر الاتصال بالخباشة الآن. تحقّق من اتصالك وأعد المحاولة 🙏" });

@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { thinkingFor } from "@/features/ai/gemini";
 import { bearerUid, tooMany } from "@/lib/firebase/server-auth";
 
 export const runtime = "nodejs";
@@ -19,7 +20,7 @@ export const runtime = "nodejs";
 ════════════════════════════════════════════════════════════ */
 
 const KEY = process.env.GEMINI_API_KEY;
-const MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+const MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.1-flash-lite"];
 
 /* التعليمات صارمة عمداً: أيّ شرح أو أسوار كود تُفسد الإخراج، لأنّ
    الناتج يُمرَّر مباشرة إلى KaTeX. */
@@ -82,7 +83,7 @@ export async function POST(req: NextRequest) {
   }
 
   const mime = /^data:(image\/(?:png|jpeg|webp));/.exec(image)?.[1] ?? "image/png";
-  const payload = {
+  const payloadFor = (model: string) => ({
     contents: [
       {
         role: "user",
@@ -94,9 +95,9 @@ export async function POST(req: NextRequest) {
     ],
     generationConfig: board
       /* نسخ لا تفكير: بلا هذا يستهلك التفكير حدّ الإخراج فيُقطع النصّ */
-      ? { temperature: 0, maxOutputTokens: 2048, thinkingConfig: { thinkingBudget: 0 } }
+      ? { temperature: 0, maxOutputTokens: 2048, ...thinkingFor(model, 0, "minimal") }
       : { temperature: 0, maxOutputTokens: 256 },
-  };
+  });
 
   let lastErr = "";
   for (const model of MODELS) {
@@ -106,7 +107,7 @@ export async function POST(req: NextRequest) {
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          body: JSON.stringify(payloadFor(model)),
         },
       );
       if (!r.ok) {

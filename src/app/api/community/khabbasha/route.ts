@@ -17,6 +17,7 @@ import {
   postPrompt,
 } from "@/features/ai/community-reply";
 
+import { askGemini, thinkingFor } from "@/features/ai/gemini";
 import { scriptureSource } from "@/features/ai/scripture-source";
 
 export const runtime = "nodejs";
@@ -39,7 +40,6 @@ export const runtime = "nodejs";
    ════════════════════════════════════════════════════════════ */
 
 const KEY = process.env.GEMINI_API_KEY;
-const MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
 const MAX_AGE_MS = 15 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DB = (process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL || "").replace(/\/+$/, "");
@@ -165,38 +165,13 @@ async function firstImage(post: StoredPost): Promise<{ mime_type: string; data: 
 }
 
 async function callGemini(parts: Record<string, unknown>[], system: string): Promise<string> {
-  for (const model of MODELS) {
-    const thinking = model.startsWith("gemini-2.5")
-      // تفكير قبل الإجابة: الردّ علنيّ، والدقّة أهمّ من السرعة هنا.
-      ? { thinkingConfig: { thinkingBudget: model.includes("lite") ? 512 : 2048 } }
-      : {};
-    try {
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": KEY! },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: system }] },
-          contents: [{ role: "user", parts }],
-          generationConfig: { temperature: 0.3, maxOutputTokens: 4096, ...thinking },
-        }),
-      });
-      const data = (await response.json()) as {
-        candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[];
-      };
-      if (response.ok) {
-        const out = data.candidates?.[0]?.content?.parts
-          ?.filter((p) => !p.thought)
-          .map((p) => p.text ?? "")
-          .join("") ?? "";
-        return out.trim();
-      }
-      if (response.status !== 429 && response.status !== 503) return "";
-    } catch {
-      /* نجرّب النموذج التالي */
-    }
-    await new Promise((r) => setTimeout(r, 800));
-  }
-  return "";
+  const { text } = await askGemini(KEY!, (model) => ({
+    system_instruction: { parts: [{ text: system }] },
+    contents: [{ role: "user", parts }],
+    // تفكير قبل الإجابة: الردّ علنيّ، والدقّة أهمّ من السرعة هنا.
+    generationConfig: { temperature: 0.3, maxOutputTokens: 4096, ...thinkingFor(model, model.includes("lite") ? 512 : 2048) },
+  }), "Khabbasha community");
+  return text;
 }
 
 /** إشعار هاتف/متصفّح لصاحب المنشور — برمزه هو، كما في /api/push */
