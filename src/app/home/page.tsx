@@ -17,6 +17,7 @@ import { useProfile } from "@/features/auth/use-profile";
 import { useSiteSettings } from "@/features/settings/use-site-settings";
 import { AppShell } from "@/components/app-shell";
 import { HomeHeroSlider } from "@/components/ui/home-hero-slider";
+import { StickyRail } from "@/components/ui/sticky-rail";
 import { SocialLinks, AdvertiseCard, SponsorSpot, YoutubeSourceCard, NotificationToggle } from "@/components/ui/home-feature-sections";
 import { QuickAccess } from "@/components/ui/quick-access";
 import { AppPromoCard } from "@/components/ui/app-promo-card";
@@ -287,7 +288,7 @@ export default function HomePage() {
         </div>
 
         {/* العمود الجانبي */}
-        <aside className="space-y-6">
+        <StickyRail className="space-y-6">
           <MiniLeaderboard />
           {!isTeacher && <AppPromoCard variant="compact" />}
           <SocialLinks />
@@ -358,7 +359,7 @@ export default function HomePage() {
           </div>
           {/* المقالات صارت في القائمة الرئيسية؛ مكانها هنا موضع إعلاني */}
           <SponsorSpot />
-        </aside>
+        </StickyRail>
       </div>
 
       {/* ══════════ نسخة الهاتف ══════════ */}
